@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Callable
+from itertools import pairwise
 from typing import TypedDict
 
 from . import cache
@@ -24,12 +25,10 @@ from .clock import (
     utc_timestamp,
 )
 from .numbers import round_int
+from .periods import LIGHTS, Span, light_of
 from .strings import STRINGS, DayFactKind
 
 S = STRINGS
-
-# A calendar period: start, end, and the instants that bound it ("sunrise", "solar_noon", ...)
-Span = tuple[int, int, str, str]
 
 
 class Carriers(TypedDict):
@@ -66,6 +65,8 @@ class DayContext(TypedDict):
     spans_tomorrow: dict[str, Span | None] | None
     daylight: DaylightInfo
     night: NightInfo
+    # The 📊 block: the date's 24 hours as a bar, with each kind of light's share
+    hours: str
 
 
 # ============================================================================
@@ -172,6 +173,49 @@ def format_range_bar(seconds: int, shortest: int, longest: int, width: int = 10)
     filled = round_int((seconds - shortest) / span * width) if span > 0 else width // 2
     filled = max(0, min(width, filled))
     return format_duration(shortest) + " ▕" + "█" * filled + "░" * (width - filled) + "▏ " + format_duration(longest)
+
+
+def format_hours_block(timeline: dict, day: LocalDate) -> str:
+    """The date's hours as a bar of two-hour cells from midnight to midnight, then each kind of light
+    with its length and share: "00 ⬛⬛⬛🟦🟨🟨🟨🟨🟦⬛⬛⬛ 24", "🟨 Daylight · 8h 59m · 37%".
+
+    A cell shows the light that fills most of it, the brighter on a tie. A light the date has always
+    gets a cell, the one it fills most, so an hour of polar daylight still shows. Kinds the date lacks
+    are left out of the list: under the midnight sun it is daylight alone.
+    """
+    texts = S["hours"]
+    midnights = (day.set_time(0, 0).ts, day.add_days(1).set_time(0, 0).ts)
+    bounds = [day.set_time(hour, 0).ts for hour in range(0, 24, 2)] + [midnights[1]]
+    overlaps = []
+    for cell_start, cell_end in pairwise(bounds):
+        overlap = dict.fromkeys(LIGHTS, 0)
+        for start, end, kind in timeline["segments"]:
+            overlap[light_of(kind)] += max(0, min(end, cell_end) - max(start, cell_start))
+        overlaps.append(overlap)
+    cells = [max(LIGHTS, key=overlap.__getitem__) for overlap in overlaps]
+    for light in LIGHTS:
+        if light not in cells:
+            # The cell it fills most, among those it is in whose light keeps another cell
+            spare = [
+                (overlaps[i][light], i)
+                for i, cell in enumerate(cells)
+                if overlaps[i][light] > 0 and cells.count(cell) > 1
+            ]
+            if spare:
+                cells[max(spare)[1]] = light
+
+    lines = [
+        S["headers"]["hours"].format(round_int((midnights[1] - midnights[0]) / 3600)),
+        texts["bar"].format("".join(texts["cells"][cell] for cell in cells)),
+    ]
+    for light in LIGHTS:
+        seconds = timeline["seconds"][light]
+        if seconds > 0:
+            share = f"{timeline['percent'][light]}%"
+            lines.append(
+                texts["line"].format(texts["cells"][light], texts["names"][light], format_duration(seconds), share)
+            )
+    return "\n".join(lines)
 
 
 def format_extremes(
@@ -933,8 +977,9 @@ def sun_peak_lines(ev: dict) -> list[str]:
     return [labels["sun_peak"].format(format_local(ev["solar_noon"]), noon)]
 
 
-def night_details(c: DayContext) -> str:
-    """Night facts with the moon, shared by the Night event and the evening schedule."""
+def night_details(c: DayContext, header: str | None = None) -> str:
+    """Night facts with the moon, shared by the Night event and the evening schedule; the facts go
+    under header when given."""
     span = c["spans"]["night"]
     if span is None:
         raise ValueError("night_details() needs a day with a night")
@@ -965,6 +1010,8 @@ def night_details(c: DayContext) -> str:
         if not c["year"]["polar"] and not c["year"]["white_nights"]:
             lines += format_extremes("night", n["seconds"], shortest, longest, list(nights.values()))
 
+    if header is not None and lines:
+        lines.insert(0, header)
     return ("" if not lines else "\n".join(lines) + "\n\n") + format_moon_section(n["moon"])
 
 
@@ -1043,6 +1090,7 @@ def build_supplemental(
     if with_period and not c["enabled"]["daylight"] and span is not None:
         text = daylight_details(c) if period == "daylight" else night_details(c)
         details = S["headers"][f"{period}_details"].format(format_span_range(span)) + "\n" + text.rstrip("\n")
+        details = c["hours"] + "\n\n" + details
     entries.sort(key=lambda e: e[0])
     schedule = "" if not entries else S["headers"][header] + "\n" + "".join(e[1] for e in entries).rstrip("\n")
     return schedule, details

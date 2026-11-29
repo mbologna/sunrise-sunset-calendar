@@ -197,7 +197,7 @@ def test_midnight_sun_has_all_day_daylight_and_no_twilight() -> None:
     daylight = events_of_type(ics, "daylight")[0]
     length = ical_timestamp(daylight["DTEND"]) - ical_timestamp(daylight["DTSTART"])
     assert length == 86400
-    assert daylight["DESCRIPTION"].startswith("Midnight sun: the sun does not set today.")
+    assert r"\n\n🔆 Day length\nMidnight sun: the sun does not set today." in daylight["DESCRIPTION"]
     assert "of the year" not in daylight["DESCRIPTION"], "No rank among tied 24-hour days"
 
     types = [
@@ -347,8 +347,11 @@ def test_descriptions_dont_repeat_the_event_times_or_name_instants() -> None:
 def test_daylight_shows_change_and_place_in_the_year() -> None:
     description = text(events_of_type(feed(today="2026-11-15", window_days=0), "daylight")[0])
 
-    # What changed since yesterday and where the day sits in the year, then what the sun does
-    assert description.startswith(
+    # The date's hours, then what changed since yesterday and where the day sits in the year, then
+    # what the sun does
+    assert description.startswith("📊 24 hours\n")
+    assert (
+        "\n\n🔆 Day length\n"
         "vs yesterday: −2m 07s (−0.4%)\n"
         "Year: 9h 08m ▕█░░░░░░░░░▏ 15h 14m\n"
         "Longer than 72 of 365 days (20%)\n"
@@ -358,7 +361,7 @@ def test_daylight_shows_change_and_place_in_the_year() -> None:
         "Sunrise: 1m 13s later than yesterday\n"
         "Highest at 11:54, 30° up\n"
         "Sunset: 53s earlier than yesterday\n\n"
-    )
+    ) in description
     assert "📅" not in description
 
 
@@ -553,7 +556,7 @@ def test_a_sunset_that_crosses_midnight_moves_the_short_way() -> None:
     ics = feed(lat=78.2232, lon=15.6267, timezone="Arctic/Longyearbyen", today="2026-04-17", window_days=0)
 
     daylight = text(events_of_type(ics, "daylight")[0])
-    assert daylight.startswith("vs yesterday: +48m 16s (+3.8%)\n")
+    assert "🔆 Day length\nvs yesterday: +48m 16s (+3.8%)\n" in daylight
     # From ten minutes, to the minute
     assert "Sunrise: 20m earlier than yesterday\n" in daylight
     assert "Sunset: 28m later than yesterday\n" in daylight
@@ -686,7 +689,7 @@ def test_blue_and_golden_hour_come_with_the_daylight_block_without_a_daylight_ev
     assert re.search(
         r"⚓ Nautical\n.+\n\d\d:\d\d–(\d\d:\d\d) 📷 Blue hour\n\u00a0\u00a0Deep, even blue sky\n"
         r"\1–\d\d:\d\d 📷 Golden hour\n\u00a0\u00a0Warm, low light, long shadows\n\n"
-        r"☀️ Sun\nSunrise: .+ than yesterday\nHighest at .+\n\n🔆 Daylight ",
+        r"☀️ Sun\nSunrise: .+ than yesterday\nHighest at .+\n\n📊 24 hours\n(?:.+\n)+\n🔆 Daylight ",
         dawn,
     )
     assert "📷 Golden hour" not in dawn[dawn.find("🔆 Daylight ") :], "Only the morning"
@@ -697,7 +700,7 @@ def test_blue_and_golden_hour_come_with_the_daylight_block_without_a_daylight_ev
         r"\2–\d\d:\d\d ⚓ Nautical\n",
         dusk,
     )
-    assert re.search(r"\n\n☀️ Sun\nSunset: .+ than yesterday\n\n🌙 Night ", dusk)
+    assert re.search(r"\n\n☀️ Sun\nSunset: .+ than yesterday\n\n📊 24 hours\n(?:.+\n)+\n🌙 Night ", dusk)
 
     # Without evening civil twilight, the evening light stays in the morning schedule, and the
     # nautical twilights say how sunrise and sunset moved
@@ -759,7 +762,10 @@ def test_deep_polar_night_lasts_around_the_clock() -> None:
     for i in range(3, len(nights)):
         assert nights[i - 1]["DTEND"] == nights[i]["DTSTART"], "Nights join up without gaps"
     assert r"all day tomorrow\, so this night lasts until solar noon." in nights[2]["DESCRIPTION"]
-    assert nights[3]["DESCRIPTION"].startswith("Polar night: the sun stays more than 18° below the horizon all day")
+    assert (
+        r"🌙 Night length\nPolar night: the sun stays more than 18° below the horizon all day"
+        in nights[3]["DESCRIPTION"]
+    )
     assert "this year's nights" not in nights[3]["DESCRIPTION"]
     assert " Night · 24h 00m" in nights[4]["SUMMARY"]
 

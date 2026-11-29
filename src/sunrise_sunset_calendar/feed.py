@@ -11,7 +11,6 @@ from .astronomy import get_accurate_moon_phase, moon_phases_between, moon_rise_s
 from .clock import BASIC_DATE, ICAL_UTC, ISO_DATE, LocalDate, format_local_time, format_utc_time, use_zone, zone
 from .helpers import (
     DayContext,
-    Span,
     build_dawn_supplemental,
     build_dusk_supplemental,
     build_twilight_schedule,
@@ -20,6 +19,7 @@ from .helpers import (
     daylight_details,
     format_comparison,
     format_duration,
+    format_hours_block,
     format_light_block,
     format_local,
     format_percent,
@@ -42,7 +42,7 @@ from .helpers import (
     year_summary,
 )
 from .numbers import format_coordinate, round_int
-from .periods import solar_spans
+from .periods import Span, day_timeline, solar_spans
 from .strings import STRINGS as S
 
 
@@ -172,6 +172,7 @@ def _render(o: Options, now: int) -> bytes:
         prev = sun_events(day.add_days(-1), lat, lon)
         nxt = sun_events(day.add_days(1), lat, lon)
         spans = solar_spans(ev, nxt)
+        timeline = day_timeline(day, lat, lon)
         year_info = year_summary(lat, lon, year, ev["utc_offset"])
 
         daylight_seconds = round_int(ev["daylength_h"] * 3600)
@@ -231,6 +232,7 @@ def _render(o: Options, now: int) -> bytes:
                 else None,
                 "moon": moon,
             },
+            "hours": format_hours_block(timeline, day),
         }
 
         # Weekly summary: an all-day event spanning Sunday through Saturday, in the sections the
@@ -333,7 +335,8 @@ def _render(o: Options, now: int) -> bytes:
             start, end = spans["daylight"][0], spans["daylight"][1]
             # This evening's twilights follow Daylight; tomorrow morning's too when no Night comes between
             parts = [
-                daylight_details(c).rstrip(),
+                c["hours"],
+                S["headers"]["day_length"] + "\n" + daylight_details(c).rstrip(),
                 sun_section(c, "day"),
                 format_light_block(ev),
                 build_twilight_schedule(c, "this_evening"),
@@ -357,7 +360,13 @@ def _render(o: Options, now: int) -> bytes:
             # Tomorrow morning's twilights follow the night; this evening's go here only when
             # there is no Daylight event today to carry them (polar night)
             earlier = build_twilight_schedule(c, "this_evening", "earlier_today") if spans["daylight"] is None else ""
-            parts = [night_details(c).rstrip(), earlier, build_twilight_schedule(c, "tomorrow_morning"), night_about()]
+            parts = [
+                c["hours"],
+                night_details(c, S["headers"]["night_length"]).rstrip(),
+                earlier,
+                build_twilight_schedule(c, "tomorrow_morning"),
+                night_about(),
+            ]
             desc = "\n\n".join(part for part in parts if part) + offset_note(o.set_offset, o.rise_offset) + custom_note
             out.append(
                 ical_event(

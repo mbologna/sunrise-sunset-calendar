@@ -76,6 +76,13 @@ class Meteorological(TypedDict):
     marks: dict[str, str]
 
 
+class HoursStrings(TypedDict):
+    bar: str
+    line: str
+    cells: dict[str, str]
+    names: dict[str, str]
+
+
 class DayFacts(TypedDict):
     sunrise_latest: DayFact
     sunrise_earliest: DayFact
@@ -154,6 +161,7 @@ class Strings(TypedDict):
     instants: dict[str, str]
     sequence: dict[str, str]
     headers: dict[str, str]
+    hours: HoursStrings
     schedule: dict[str, str]
     labels: dict[str, str]
     clock: dict[str, str]
@@ -249,9 +257,12 @@ STRINGS: Strings = {
         "evening_nautical": "Nautical",
         "evening_astronomical": "Astro",
     },
-    # Section headers. Each emoji means one thing in every event: ☀️ the sun, 🔆 daylight, 🌙 night,
-    # the phase emoji the moon, 🕒 a schedule, 📷 photo light
+    # Section headers. Each emoji means one thing in every event: 📊 the date's hours, ☀️ the sun,
+    # 🔆 daylight, 🌙 night, the phase emoji the moon, 🕒 a schedule, 📷 photo light
     "headers": {
+        "hours": "📊 {} hours",  # {} = the date's hours: 24, or 23 or 25 across a DST change
+        "day_length": "🔆 Day length",  # the numbers on the Daylight event
+        "night_length": "🌙 Night length",  # the numbers on the Night event
         "about": "ℹ️ About",
         "moon": "{} Moon",  # {} = moon phase emoji
         "sun": "☀️ Sun",
@@ -267,6 +278,13 @@ STRINGS: Strings = {
         "daylight_details": "🔆 Daylight {}",
         "night_details": "🌙 Night {}",
         "daylight_plain": "🔆 Daylight",  # a section without a time range (weekly summary, seasons)
+    },
+    # The 📊 block: the date as two-hour cells from midnight to midnight, then each kind of light
+    "hours": {
+        "bar": "00 {} 24",  # the cells
+        "line": "{} {} · {} · {}",  # cell, name, length, share: "🟨 Daylight · 8h 59m · 37%"
+        "cells": {"daylight": "🟨", "twilight": "🟦", "night": "⬛"},
+        "names": {"daylight": "Daylight", "twilight": "Twilight", "night": "Night"},
     },
     # Schedule entries: "06:37–06:49 📷 Blue hour", then an optional indented note
     "schedule": {

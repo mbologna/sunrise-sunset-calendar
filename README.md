@@ -8,7 +8,7 @@ An [iCalendar](https://en.wikipedia.org/wiki/ICalendar) feed of sunrise, sunset,
 
 ## What the feed contains
 
-- Daylight and night as events, each titled with its length. The description gives the change since yesterday with its percentage, the day's rank among the year's, and how it compares with the year's shortest and longest.
+- Daylight and night as events, each titled with its length. Both open with the date's 24 hours as a bar of two-hour cells, from midnight to midnight (`00 ⬛⬛⬛🟦🟨🟨🟨🟨🟦⬛⬛⬛ 24`), and the length and share of daylight, twilight and night (`🟨 Daylight · 8h 59m · 37%`). A cell shows the light that fills most of it, and a light the date has always gets one, so an hour of polar daylight still shows. Shares are of the date, which has 23 or 25 hours across a DST change, and each rounds on its own, so the three can add up to 99% or 101%. The description gives the change since yesterday with its percentage, the day's rank among the year's, and how it compares with the year's shortest and longest.
 - Morning and evening civil, nautical and astronomical twilight, each as its own event, opening with how it changes the sky ("Horizon appears as stars fade"). Civil twilight runs from first light to sunrise and from sunset to last light, as weather apps such as Apple Weather use the terms; the military uses them for nautical twilight's 12°.
 - On Daylight: what the sun does (how far sunrise and sunset moved on the clock, and its highest point) and the morning and evening blue and golden hours.
 - On Night: the moon's phase and illumination, and the moonless part of the night.
@@ -133,7 +133,7 @@ On a twilight-only calendar, daylight rides on the last morning twilight and nig
 
 ## Events
 
-Each event is a period titled with its name. Every description keeps one layout: the schedule (`🕒`), what the sun does (`☀️ Sun`), the period's numbers (`🔆 Daylight`, `🌙 Night`), the moon (`🌔 Moon`), and a closing plain-language explanation (`ℹ️ About`); each emoji means the same thing in every event. The numbers open with the change since yesterday (`vs yesterday: −1m 50s (−0.3%)`), then a `Year:` bar between the year's shortest and longest (`9h 08m ▕█░░░░░░░░░▏ 15h 14m`, linear, both ends labelled), the rank among the year's days (`Longer than 58 of 365 days (16%)`) and the comparison with each extreme (`vs shortest (Dec 21): +29m (+5.2%)`). Data lines stay within 38 columns, so they don't wrap in macOS Calendar's popover, on an iPhone or in Google Calendar's popup; only prose does.
+Each event is a period titled with its name. Every description keeps one layout: the date's hours (`📊 24 hours`), the schedule (`🕒`), what the sun does (`☀️ Sun`), the period's numbers (`🔆 Daylight`, `🌙 Night`), the moon (`🌔 Moon`), and a closing plain-language explanation (`ℹ️ About`); each emoji means the same thing in every event. The numbers open with the change since yesterday (`vs yesterday: −1m 50s (−0.3%)`), then a `Year:` bar between the year's shortest and longest (`9h 08m ▕█░░░░░░░░░▏ 15h 14m`, linear, both ends labelled), the rank among the year's days (`Longer than 58 of 365 days (16%)`) and the comparison with each extreme (`vs shortest (Dec 21): +29m (+5.2%)`). Data lines stay within 38 columns, so they don't wrap in macOS Calendar's popover, on an iPhone or in Google Calendar's popup; only prose does.
 
 | Event | Title | From | To |
 |-------|-------|------|----|

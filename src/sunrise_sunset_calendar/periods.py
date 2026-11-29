@@ -2,7 +2,28 @@
 
 from __future__ import annotations
 
-from .helpers import Span
+from itertools import pairwise
+
+from .astronomy import sun_events
+from .clock import LocalDate
+from .numbers import round_int
+
+# A calendar period: start, end, and the instants that bound it ("sunrise", "solar_noon", ...)
+Span = tuple[int, int, str, str]
+
+# What each calendar period is, by the sun's altitude, as the JSON names it
+PERIOD_KINDS = {
+    "morning_astronomical": "astronomical_twilight",
+    "morning_nautical": "nautical_twilight",
+    "morning_civil": "civil_twilight",
+    "daylight": "daylight",
+    "evening_civil": "civil_twilight",
+    "evening_nautical": "nautical_twilight",
+    "evening_astronomical": "astronomical_twilight",
+    "night": "night",
+}
+# The three kinds of light a day is split into, brightest first
+LIGHTS = ("daylight", "twilight", "night")
 
 
 def solar_spans(ev: dict, nxt: dict) -> dict[str, Span | None]:
@@ -83,3 +104,63 @@ def solar_spans(ev: dict, nxt: dict) -> dict[str, Span | None]:
     spans["daylight"] = daylight
     spans["night"] = night
     return spans
+
+
+def light_of(kind: str) -> str:
+    """The kind of light of a period kind: "daylight", "twilight" or "night"."""
+    return "twilight" if kind.endswith("_twilight") else kind
+
+
+def day_timeline(day: LocalDate, lat: float, lon: float) -> dict:
+    """A local date from midnight to midnight, as the periods the sun goes through.
+
+    "segments" lists (start, end, kind) in time order, without gaps, from the date's midnight to
+    the next; "seconds" totals them by kind of light, "length" is the date's (23 or 25 hours across
+    a DST change), and "percent" gives each total's share() of it. The periods come from the solar
+    days before, of and after the date, since a clock day straddles two.
+    """
+    start = day.set_time(0, 0).ts
+    end = day.add_days(1).set_time(0, 0).ts
+    events = [sun_events(day.add_days(i), lat, lon) for i in range(-1, 3)]
+    pieces = []
+    for ev, nxt in pairwise(events):
+        for key, span in solar_spans(ev, nxt).items():
+            if span is not None and span[1] > start and span[0] < end:
+                pieces.append((max(span[0], start), min(span[1], end), PERIOD_KINDS[key]))
+    pieces.sort()
+
+    # Solar midnight stands in for a boundary the sun doesn't cross, and it drifts by seconds from
+    # one solar day to the next: close those gaps and overlaps so the segments tile the date
+    segments: list[list] = []
+    for piece_start, piece_end, kind in pieces:
+        if segments and piece_end <= segments[-1][1]:
+            continue
+        if segments:
+            piece_start = segments[-1][1]
+        if segments and segments[-1][2] == kind:
+            segments[-1][1] = piece_end
+        else:
+            segments.append([piece_start, piece_end, kind])
+    if not segments:
+        segments = [[start, end, "night"]]
+    segments[0][0] = start
+    segments[-1][1] = end
+
+    seconds = dict.fromkeys(LIGHTS, 0)
+    for seg_start, seg_end, kind in segments:
+        seconds[light_of(kind)] += seg_end - seg_start
+    return {
+        "segments": [tuple(s) for s in segments],
+        "seconds": seconds,
+        "length": end - start,
+        "percent": {light: share(total, end - start) for light, total in seconds.items()},
+    }
+
+
+def share(seconds: int, length: int) -> int:
+    """A length as a whole percentage of a date's.
+
+    Each share rounds on its own, so that a title's share matches the length beside it (9h 01m is
+    38% of 24 hours); the three of a date may then add up to 99 or 101.
+    """
+    return round_int(100 * seconds / length)
