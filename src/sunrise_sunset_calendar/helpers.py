@@ -221,9 +221,9 @@ def format_hours_block(timeline: dict, day: LocalDate) -> str:
 def format_extremes(
     kind: str, seconds: int, shortest: tuple[int, int], longest: tuple[int, int], lengths: list[int]
 ) -> list[str]:
-    """Today among the year's days (or nights): its rank, then the shortest and the longest.
+    """Today among the year's days (or nights): the shortest and the longest, then its rank.
 
-    "Longer than 58 of 365 days (16%)", "vs shortest (Dec 21): +29m (+5.2%)". On the extreme day itself, a
+    "Shortest Dec 21 · +29m (+5.2%)", "Longer than 58 of 365 days (16%)". On the extreme day itself, a
     line naming it stands in for the rank and for that extreme.
     """
     texts = S["year"][kind]
@@ -243,7 +243,7 @@ def format_extremes(
         return [texts["is_longest"], versus(texts["shortest"], shortest)]
     shorter = sum(1 for length in lengths if length < seconds)
     rank = texts["rank"].format(shorter, len(lengths), f"{round_int(100 * shorter / len(lengths))}%")
-    return [rank, versus(texts["shortest"], shortest), versus(texts["longest"], longest)]
+    return [versus(texts["shortest"], shortest), versus(texts["longest"], longest), rank]
 
 
 def format_comparison(diff_seconds: int, referent: str, base: int) -> str:
@@ -277,7 +277,7 @@ def format_percent(diff: float, base: float) -> str | None:
 
 
 def format_clock_shift(shift_seconds: int) -> str:
-    """How far an event moved on the clock since the day before: "1m 18s later than yesterday".
+    """How far an event moved on the clock since the day before: "1m 18s later".
 
     From ten minutes (polar days, where sunrise can move by most of an hour), to the minute.
     """
@@ -326,6 +326,10 @@ def format_moon_section(moon: dict) -> str:
         for phase in moon_phases_between(moon["night"][0], moon["night"][1]):
             lines.append(texts["exact"].format(moon_phase_name(phase["name"]), format_local(phase["timestamp"])))
     if moon.get("rise_set") is not None and moon.get("night") is not None:
+        lines += [
+            (texts["rise"] if kind == "rise" else texts["set"]).format(format_local(at))
+            for kind, at in moon["rise_set"]["events"]
+        ]
         windows = moonless_windows(moon["rise_set"], moon["night"][0], moon["night"][1])
         whole = moon["night"][1] - moon["night"][0]
         if not windows:
@@ -757,10 +761,10 @@ def missing_boundaries(key: str, span: Span) -> tuple[bool, bool]:
     return span[2 if morning else 3] == "solar_midnight", span[3 if morning else 2] == "solar_noon"
 
 
-def twilight_details(key: str, span: Span, ev: dict) -> str:
-    """The data lines of a twilight event: how it changes the sky, then the sun's path on a day it misses
-    one of the boundaries."""
-    lines = [twilight_note(key, span)]
+def twilight_details(key: str, span: Span, ev: dict, spans: dict[str, Span | None]) -> str:
+    """The data lines of a twilight event: how it changes the sky, where it sits among today's twilights,
+    then the sun's path on a day it misses one of the boundaries."""
+    lines = [twilight_note(key, span), format_sequence(key, spans)]
     path = twilight_path(key, span, ev)
     if path is not None:
         lines.append(path)
@@ -903,24 +907,14 @@ def twilight_path(key: str, span: Span, ev: dict) -> str | None:
     return texts["polar_night"] + path[:1].lower() + path[1:] if civil and high_missing else path
 
 
-def twilight_about(key: str, span: Span, spans: dict[str, Span | None]) -> str:
-    """The "About" section of a twilight: what is happening and what it is good for."""
+def twilight_about(key: str, span: Span) -> str:
+    """The "About" section of a twilight, one paragraph: the sun's path, what you see and what it is good for."""
     about = S["about"][key]
     deep_missing, high_missing = missing_boundaries(key, span)
     # The usual angles are wrong on a day the data lines describe a different path
     angles = "" if (deep_missing or high_missing) else about["angles"] + " "
-    return (
-        S["headers"]["about"]
-        + "\n"
-        + format_sequence(key, spans)
-        + "\n\n"
-        + angles
-        + about["text"]
-        + "\n\n"
-        + S["about_dynamic"]["length_morning" if key.startswith("morning") else "length_evening"]
-        + "\n\n"
-        + S["labels"]["good_for"].format(about["good_for"])
-    )
+    good_for = S["labels"]["good_for"].format(about["good_for"])
+    return S["headers"]["about"] + "\n" + angles + about["text"] + " " + good_for
 
 
 def daylight_details(c: DayContext) -> str:
@@ -946,14 +940,21 @@ def sun_section(c: DayContext, part: str) -> str:
     """☀️ Sun: the sun's own events. "morning" has sunrise and the sun's highest point, "evening" sunset,
     "day" (the Daylight event) all three. "" when there is nothing to say."""
     d = c["daylight"]
+    ev = c["ev"]
     labels = S["labels"]
+
+    def crossing(name: str, shift: int | None) -> str:
+        """Sunrise or sunset at its time, with how far it moved when yesterday had one too."""
+        line = labels[name].format(format_local(ev[name]))
+        return line if shift is None else labels["shifted"].format(line, format_clock_shift(shift))
+
     lines = []
-    if part in ("morning", "day") and d["sunrise_shift"] is not None:
-        lines.append(labels["sunrise_shift"].format(format_clock_shift(d["sunrise_shift"])))
+    if part in ("morning", "day") and ev["sunrise"] is not None:
+        lines.append(crossing("sunrise", d["sunrise_shift"]))
     if part in ("morning", "day") and c["spans"]["daylight"] is not None:
-        lines += sun_peak_lines(c["ev"])
-    if part in ("evening", "day") and d["sunset_shift"] is not None:
-        lines.append(labels["sunset_shift"].format(format_clock_shift(d["sunset_shift"])))
+        lines += sun_peak_lines(ev)
+    if part in ("evening", "day") and ev["sunset"] is not None:
+        lines.append(crossing("sunset", d["sunset_shift"]))
     return "" if not lines else S["headers"]["sun"] + "\n" + "\n".join(lines)
 
 

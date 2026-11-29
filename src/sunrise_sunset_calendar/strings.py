@@ -20,6 +20,8 @@ from typing import Literal, TypedDict
 
 class MoonStrings(TypedDict):
     current: str
+    rise: str
+    set: str
     moonless: str
     moonless_all: str
     moonless_none: str
@@ -301,14 +303,16 @@ STRINGS: Strings = {
     # Data lines
     "labels": {
         "over_year": "Year: {}",  # range bar
-        # Sunrise on the morning event nearest it, sunset on the evening one, both on the Daylight event
-        "sunrise_shift": "Sunrise: {}",
-        "sunset_shift": "Sunset: {}",
-        "sun_peak": "Highest at {}, {:d}° up",
-        "sun_low": "Lowest at {}, {}",  # under the midnight sun
-        "sun_low_up": "still {:d}° up",
+        # Sunrise on the morning event nearest it, sunset on the evening one, both on the Daylight event:
+        # the time, then how far it moved since yesterday ("Sunrise 07:40 · 1m 13s later")
+        "sunrise": "Sunrise {}",
+        "sunset": "Sunset {}",
+        "shifted": "{} · {}",  # the line, the move
+        "sun_peak": "Noon {} · {:d}° high",
+        "sun_low": "Lowest {} · {}",  # under the midnight sun
+        "sun_low_up": "{:d}° high",
         "sun_low_skimming": "skimming the horizon",
-        "sun_peak_skimming": "Highest at {}, skimming the horizon",
+        "sun_peak_skimming": "Noon {} · skimming the horizon",
         "sun_skimming_all_day": "The sun circles the sky skimming the horizon all day.",
         "midnight_sun": "Midnight sun: the sun does not set today.",
         "night_all_day": "Polar night: the sun stays more than 18° below the horizon all day, so night lasts "
@@ -316,26 +320,26 @@ STRINGS: Strings = {
         "offset_note": "Calendar times shifted from the actual times: start {}, end {}.",
         "good_for": "Good for: {}",
     },
-    # How far sunrise or sunset moved on the clock since yesterday ("1m 11s later than yesterday")
+    # How far sunrise or sunset moved on the clock since yesterday ("1m 11s later")
     "clock": {
-        "later": "{} later than yesterday",
-        "earlier": "{} earlier than yesterday",
-        "same": "the same time as yesterday",
+        "later": "{} later",
+        "earlier": "{} earlier",
+        "same": "same as yesterday",
     },
-    # Today among the year's days or nights: its rank, then the shortest and longest (date, signed
-    # length, percentage)
+    # Today among the year's days or nights: the shortest and longest (date, signed length,
+    # percentage), then its rank
     "year": {
         "daylight": {
             "rank": "Longer than {} of {} days ({})",
-            "shortest": "vs shortest ({}): {}",
-            "longest": "vs longest ({}): {}",
+            "shortest": "Shortest {} · {}",
+            "longest": "Longest {} · {}",
             "is_shortest": "The shortest day of the year",
             "is_longest": "The longest day of the year",
         },
         "night": {
             "rank": "Longer than {} of {} nights ({})",
-            "shortest": "vs shortest ({}): {}",
-            "longest": "vs longest ({}): {}",
+            "shortest": "Shortest {} · {}",
+            "longest": "Longest {} · {}",
             "is_shortest": "The shortest night of the year",
             "is_longest": "The longest night of the year",
         },
@@ -359,74 +363,54 @@ STRINGS: Strings = {
         "yesterday": "yesterday",
         "last_night": "last night",
     },
-    # What each period is, in plain language. 'angles' describes the sun's path on a
-    # normal day; when solar noon or midnight stands in for a boundary, the
-    # about_dynamic 'path_*' sentence describes that day's path instead.
+    # What each period is, in plain language, in a sentence or two: the About section closes every
+    # event, every day, so it stays short. 'angles' describes the sun's path on a normal day; when
+    # solar noon or midnight stands in for a boundary, the about_dynamic 'path_*' sentence, among the
+    # data lines, describes that day's path instead.
     "about": {
         "morning_astronomical": {
-            "angles": "The sun climbs from 18° to 12° below the horizon (nearly two fists to just over one, "
-            "at arm's length).",
-            "text": "It is named for astronomers: the faintest galaxies and nebulae need the sun at least 18° "
-            "down, so they begin to fade as this twilight starts. To the eye the sky still looks like "
-            "night, especially under light pollution; under a dark sky a faint glow grows where the sun "
-            "will rise, and the faintest stars fade first.",
-            "good_for": "the last dark-sky observing; planets and bright stars are still easy to see.",
+            "angles": "The sun climbs from 18° to 12° below the horizon.",
+            "text": "To the eye it is still night; under a dark sky a faint glow grows where the sun will rise, "
+            "and the faintest stars and galaxies fade.",
+            "good_for": "the last dark-sky observing.",
         },
         "morning_nautical": {
-            "angles": "The sun climbs from 12° to 6° below the horizon (just over one fist to about three "
-            "fingers, at arm's length).",
-            "text": "It is named for navigation at sea: the horizon becomes visible while bright stars are "
-            "still out, so sailors could measure star altitudes with a sextant. On land, trees and "
-            "buildings show as silhouettes against a deep blue sky, but most tasks still need a light.",
-            "good_for": "bright stars and planets against a blue sky; silhouette photos.",
+            "angles": "The sun climbs from 12° to 6° below the horizon.",
+            "text": "The horizon appears while bright stars are still out, as sailors needed for star sights; "
+            "trees and buildings stand out as silhouettes.",
+            "good_for": "bright planets and silhouette photos.",
         },
         "morning_civil": {
-            "angles": "The sun climbs from 6° below the horizon (about three fingers at arm's length) to sunrise.",
-            "text": 'It is named for everyday ("civil") activity: there is enough light to be outdoors '
-            "without lamps under a clear sky; clouds, trees or hills make it come later. Colours return, only "
-            "the brightest stars and planets remain, and streetlights typically switch off. Aviation rules in "
-            "many countries count the night "
-            "as ending when this twilight begins. Weather apps call its start first light. The military uses "
-            "the term for the start of nautical twilight, with the sun 12° below.",
-            "good_for": "early walks and runs; seeing the first colours of the day.",
+            "angles": "The sun climbs from 6° below the horizon to sunrise.",
+            "text": "Under a clear sky there is enough light to be outdoors without lamps; colours return and "
+            "streetlights switch off. Weather apps call its start first light.",
+            "good_for": "early walks and runs.",
         },
         "evening_civil": {
-            "angles": "The sun sinks from sunset to 6° below the horizon (about three fingers at arm's length).",
-            "text": 'It is named for everyday ("civil") activity: until the sun is 6° down there is still '
-            "enough light to be outdoors without lamps under a clear sky; clouds, trees or hills make it run out "
-            "sooner. Colours fade, the brightest stars and planets appear, and streetlights typically switch on. "
-            "Aviation rules in many countries count the night "
-            "as starting when this twilight ends. Weather apps call its end last light; the military uses the "
-            "term for the end of nautical twilight, with the sun 12° below.",
-            "good_for": "evening walks; the first bright stars and planets.",
+            "angles": "The sun sinks from sunset to 6° below the horizon.",
+            "text": "Under a clear sky there is enough light to be outdoors without lamps; colours fade and "
+            "streetlights switch on. Weather apps call its end last light.",
+            "good_for": "evening walks and the first bright planets.",
         },
         "evening_nautical": {
-            "angles": "The sun sinks from 6° to 12° below the horizon (about three fingers to just over one "
-            "fist, at arm's length).",
-            "text": "It is named for navigation at sea: the horizon is still visible while bright stars are "
-            "out, so sailors could take star sights with a sextant. Most tasks now need a light. "
-            "Satellites, including the International Space Station, are often visible: they are still "
-            "sunlit high overhead.",
-            "good_for": "bright stars and planets; spotting satellites.",
+            "angles": "The sun sinks from 6° to 12° below the horizon.",
+            "text": "The horizon stays visible while bright stars come out, and most tasks need a light. "
+            "Satellites, still sunlit high up, are easy to spot.",
+            "good_for": "bright stars, planets and satellites.",
         },
         "evening_astronomical": {
-            "angles": "The sun sinks from 12° to 18° below the horizon (just over one fist to nearly two, at "
-            "arm's length).",
-            "text": "The last sunlight fades from the sky low where the sun set. Most people already see full "
-            "night, but the sky is not at its darkest until this twilight ends with the sun 18° down. "
-            "It is named for astronomers, who need that darkness for the faintest galaxies and nebulae.",
-            "good_for": "setting up a telescope; under a dark, moonless sky the Milky Way emerges once the sun "
-            "is 18° down.",
+            "angles": "The sun sinks from 12° to 18° below the horizon.",
+            "text": "Most people already see night, but the last glow leaves the horizon only as it ends; "
+            "then, away from city lights, the faintest galaxies and the Milky Way can show.",
+            "good_for": "setting up a telescope.",
         },
         "daylight": {
-            "text": "Daylight runs from sunrise to sunset, while any part of the sun is above the horizon. "
-            "Times assume a flat, open horizon at sea level; hills, buildings and your own height change "
-            "what you see.",
+            "text": "Sunrise to sunset, while any part of the sun is above a flat, sea-level horizon; hills, "
+            "buildings and your own height change what you see.",
         },
         "night": {
-            "text": "This is astronomical night: the sun is more than 18° below the horizon, too deep for the air "
-            "to scatter its light into the sky. What glow remains comes from the moon, light pollution, natural "
-            "airglow and, under the darkest skies, zodiacal light: sunlight scattered by dust between the planets.",
+            "text": "The sun is more than 18° below the horizon, too deep to light the sky: what glow remains "
+            "comes from the moon, light pollution and the air itself.",
         },
     },
     # Sentences that depend on the day
@@ -447,15 +431,7 @@ STRINGS: Strings = {
         "polar_night": "Polar night: ",
         # What the photo-light times mean
         "light": "Blue hour (sun 6° to 4° below) and golden hour (4° below to 6° above) are photographers' "
-        "rules of thumb, not fixed boundaries: a deep, even blue sky, then warm, low light with long "
-        "shadows, if the weather allows.",
-        # Why a twilight's length changes over the year
-        "length_morning": "Its length changes over the year because the sun rises at a different angle: "
-        "the more gently it rises, the longer twilight lasts. It is shortest a little before the spring "
-        "equinox and a little after the autumn one, and longest in midsummer.",
-        "length_evening": "Its length changes over the year because the sun sets at a different angle: "
-        "the more gently it sets, the longer twilight lasts. It is shortest a little before the spring "
-        "equinox and a little after the autumn one, and longest in midsummer.",
+        "rules of thumb: a deep, even blue sky, then warm, low light, if the weather allows.",
     },
     # When the sun stays more than 18° below the horizon all day, solar noon bounds the night
     "no_crossing": {
@@ -490,8 +466,8 @@ STRINGS: Strings = {
     # The weekly summary, Sunday to Saturday
     "week": {
         "range": "Sunday → Saturday",
-        "sunrise": "Sunrise: {} → {}",
-        "sunset": "Sunset: {} → {}",
+        "sunrise": "Sunrise {} → {}",
+        "sunset": "Sunset {} → {}",
         "daylight": "{} → {}",  # Sunday's length, Saturday's
     },
     # Moon phase emojis (as seen from the northern hemisphere, then the southern) and
@@ -510,15 +486,18 @@ STRINGS: Strings = {
     "moon_phase_unknown": ("🌙", "🌙", "Moon"),
     # Moon
     "moon": {
-        "current": "{}, {:d}% lit",  # phase name, illumination
+        "current": "{} · {:d}% lit",  # phase name, illumination
+        # The moon rising or setting during the night
+        "rise": "Moonrise {}",
+        "set": "Moonset {}",
         "moonless": "Moonless sky: {}",  # time windows
         "moonless_all": "Moonless sky: all night",
         "moonless_none": "Moonless sky: none, moon up all night",
         # How much the moon brightens the sky while up, by illumination (under 25%, up to 75%, above)
         "impact": {
-            "dark": "Too thin to brighten the sky much, even while up.",
-            "partial": "While up, its light washes out the faintest stars and galaxies.",
-            "bright": "While up, it washes out all but the brighter stars: a good night to look at the moon itself.",
+            "dark": "Too thin to brighten the sky much.",
+            "partial": "While up, it washes out the faintest stars.",
+            "bright": "While up, it hides all but the brighter stars: a night for the moon itself.",
         },
         "exact": "{} at {}",  # phase name, time: on the night a principal phase happens, on its own line
         "phase_at": "{}: {}",  # phase name, date (weekly summary)

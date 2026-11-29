@@ -308,7 +308,7 @@ def _render(o: Options, now: int) -> bytes:
                 continue
             offset = o.rise_offset if band["morning"] else o.set_offset
 
-            # Data first, then the schedule, the sun, the period it leads to, and the explanation.
+            # Data first (with the sequence), then the schedule, the sun, the period it leads to, and the explanation.
             # Without a Daylight event, the twilight nearest sunrise or sunset says how that moved.
             schedule, period = build_dawn_supplemental(c, key) if band["morning"] else build_dusk_supplemental(c, key)
             sun = ""
@@ -317,7 +317,7 @@ def _render(o: Options, now: int) -> bytes:
                     sun = sun_section(c, "morning")
                 elif key == c["carriers"]["sunset"]:
                     sun = sun_section(c, "evening")
-            parts = [twilight_details(key, span, ev), schedule, sun, period, twilight_about(key, span, spans)]
+            parts = [twilight_details(key, span, ev, spans), schedule, sun, period, twilight_about(key, span)]
             desc = "\n\n".join(part for part in parts if part) + offset_note(offset, offset)
 
             out.append(
@@ -336,8 +336,8 @@ def _render(o: Options, now: int) -> bytes:
             # This evening's twilights follow Daylight; tomorrow morning's too when no Night comes between
             parts = [
                 c["hours"],
-                S["headers"]["day_length"] + "\n" + daylight_details(c).rstrip(),
                 sun_section(c, "day"),
+                S["headers"]["day_length"] + "\n" + daylight_details(c).rstrip(),
                 format_light_block(ev),
                 build_twilight_schedule(c, "this_evening"),
                 build_twilight_schedule(c, "tomorrow_morning") if spans["night"] is None else "",
