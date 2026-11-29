@@ -184,6 +184,7 @@ CI runs ruff and the tests through `mbologna/.github`'s `python-ci`, then builds
 │   ├── api.py          # the JSON endpoint: the sun and the moon at a moment
 │   ├── feed.py         # generate_calendar(): builds the VCALENDAR
 │   ├── helpers.py      # iCalendar escaping and folding, descriptions, year statistics
+│   ├── periods.py      # a solar day's periods: daylight, twilights, night
 │   ├── astronomy.py    # skyfield: sun_events(), twilight, equinoxes and solstices, moon phases, moonrise and moonset
 │   ├── clock.py        # dates and times in the feed's zone, on datetime and zoneinfo
 │   ├── numbers.py      # rounding, and how coordinates are written
