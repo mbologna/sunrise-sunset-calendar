@@ -189,14 +189,19 @@ API = f"token={TOKEN.decode()}&lat=41.9028&lon=12.4964&zone=Europe%2FRome"
 
 
 def test_api_now(config: Config) -> None:
-    status, headers, body = call(config, "/api/v1/now", query=API)
+    status, headers, body = call(config, "/api/v2/now", query=API)
     assert status == "200 OK"
     assert headers[:6] == [*SECURITY, ("Content-Type", "application/json"), NO_STORE]
     data = json.loads(body)
     assert data["at"] == "2026-03-29T12:00:00+02:00"
     assert data["location"] == {"lat": 41.9028, "lon": 12.4964, "zone": "Europe/Rome"}
     assert data["sun"]["period"] == "daylight" and data["sun"]["up"] is True
-    assert call(config, "/api/v1/now", query=API, method="HEAD")[2] == b""
+    assert data["day"]["date"] == "2026-03-29"
+    assert call(config, "/api/v2/now", query=API, method="HEAD")[2] == b""
+
+
+def test_api_v1_is_gone(config: Config) -> None:
+    assert call(config, "/api/v1/now", query=API)[0] == "404 Not Found"
 
 
 @pytest.mark.parametrize(
@@ -204,14 +209,14 @@ def test_api_now(config: Config) -> None:
     [("1767268800", "2026-01-01T13:00:00+01:00"), ("2026-07-01T06:30", "2026-07-01T06:30:00+02:00")],
 )
 def test_api_now_at_a_moment(config: Config, at: str, expected: str) -> None:
-    status, _, body = call(config, "/api/v1/now", query=f"{API}&at={at}")
+    status, _, body = call(config, "/api/v2/now", query=f"{API}&at={at}")
     assert status == "200 OK"
     assert json.loads(body)["at"] == expected
 
 
 @pytest.mark.parametrize("authorization", ["", "Bearer wrong", f"Basic {TOKEN.decode()}"])
 def test_api_needs_the_token(config: Config, authorization: str) -> None:
-    status, headers, body = call(config, "/api/v1/now", query="lat=1&lon=2&zone=UTC", HTTP_AUTHORIZATION=authorization)
+    status, headers, body = call(config, "/api/v2/now", query="lat=1&lon=2&zone=UTC", HTTP_AUTHORIZATION=authorization)
     assert status == "401 Unauthorized"
     assert headers[:7] == [*SECURITY, ("Content-Type", "application/json"), NO_STORE, ("WWW-Authenticate", "Bearer")]
     assert json.loads(body) == {"error": "Invalid authentication token"}
@@ -220,11 +225,11 @@ def test_api_needs_the_token(config: Config, authorization: str) -> None:
 @pytest.mark.parametrize("authorization", [f"Bearer {TOKEN.decode()}", f"bearer  {TOKEN.decode()} "])
 def test_api_takes_the_token_from_a_bearer_header(config: Config, authorization: str) -> None:
     query = "lat=41.9028&lon=12.4964&zone=Europe%2FRome"
-    assert call(config, "/api/v1/now", query=query, HTTP_AUTHORIZATION=authorization)[0] == "200 OK"
+    assert call(config, "/api/v2/now", query=query, HTTP_AUTHORIZATION=authorization)[0] == "200 OK"
 
 
 def test_a_bearer_header_wins_over_the_query(config: Config) -> None:
-    status = call(config, "/api/v1/now", query=API, HTTP_AUTHORIZATION="Bearer wrong")[0]
+    status = call(config, "/api/v2/now", query=API, HTTP_AUTHORIZATION="Bearer wrong")[0]
     assert status == "401 Unauthorized"
 
 
@@ -241,7 +246,7 @@ def test_a_bearer_header_wins_over_the_query(config: Config) -> None:
     ],
 )
 def test_api_refuses_what_it_cannot_read(config: Config, query: str, message: str) -> None:
-    status, headers, body = call(config, "/api/v1/now", query=f"token={TOKEN.decode()}&{query}")
+    status, headers, body = call(config, "/api/v2/now", query=f"token={TOKEN.decode()}&{query}")
     assert status == "400 Bad Request"
     assert ("Content-Type", "application/json") in headers
     assert json.loads(body)["error"].startswith(message)
@@ -435,7 +440,7 @@ def test_text_stays_plain_otherwise(config: Config, accept: str) -> None:
 
 
 def test_small_responses_and_errors_stay_plain(config: Config) -> None:
-    for path, query in (("/health", ""), ("/api/v1/now", "lat=1&lon=2&zone=UTC"), ("/nowhere", "")):
+    for path, query in (("/health", ""), ("/api/v2/now", "lat=1&lon=2&zone=UTC"), ("/nowhere", "")):
         _, headers, _ = call(config, path, query=query, HTTP_ACCEPT_ENCODING="gzip")
         assert "Content-Encoding" not in dict(headers) and "Vary" not in dict(headers), path
     _, headers, body = call(config, "/assets/script.js", HTTP_ACCEPT_ENCODING="gzip")

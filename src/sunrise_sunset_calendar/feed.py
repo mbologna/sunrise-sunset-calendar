@@ -11,7 +11,6 @@ from .astronomy import get_accurate_moon_phase, moon_phases_between, moon_rise_s
 from .clock import BASIC_DATE, ICAL_UTC, ISO_DATE, LocalDate, format_local_time, format_utc_time, use_zone, zone
 from .helpers import (
     DayContext,
-    Span,
     build_dawn_supplemental,
     build_dusk_supplemental,
     build_twilight_schedule,
@@ -20,6 +19,7 @@ from .helpers import (
     daylight_details,
     format_comparison,
     format_duration,
+    format_hours_block,
     format_light_block,
     format_local,
     format_percent,
@@ -42,6 +42,7 @@ from .helpers import (
     year_summary,
 )
 from .numbers import format_coordinate, round_int
+from .periods import Span, day_timeline, share, solar_spans
 from .strings import STRINGS as S
 
 
@@ -66,86 +67,6 @@ class Options:
     today: str | None = None
     # Seconds since the epoch for DTSTAMP and "today"; the current time when None
     now: int | None = None
-
-
-def solar_spans(ev: dict, nxt: dict) -> dict[str, Span | None]:
-    """Split one day into calendar periods, from morning astronomical twilight to night.
-
-    When the sun never crosses one of a twilight's altitudes, solar noon or
-    solar midnight stands in, so polar days and white nights yield
-    continuous, well-ordered periods. Each period also names the instants
-    that bound it: (start, end, start instant, end instant).
-    """
-    noon = ev["solar_noon"]
-    # At a pole the year's one sunrise or sunset can come on the other side of noon: it bounds the
-    # day's daylight, but not civil twilight, which keeps to its side
-    sunrise = ev["sunrise"] if ev["sunrise"] is not None and ev["sunrise"] <= noon else None
-    sunset = ev["sunset"] if ev["sunset"] is not None and ev["sunset"] >= noon else None
-    crossings = (
-        (-18.0, ev["astro_begin"], ev["astro_end"], "astronomical_dawn", "astronomical_dusk"),
-        (-12.0, ev["nautical_begin"], ev["nautical_end"], "nautical_dawn", "nautical_dusk"),
-        (-6.0, ev["civil_begin"], ev["civil_end"], "civil_dawn", "civil_dusk"),
-        (0.0, sunrise, sunset, "sunrise", "sunset"),
-    )
-
-    spans: dict[str, Span | None] = {}
-    for i, band in enumerate(("astronomical", "nautical", "civil")):
-        low_alt, low_rise, low_set, low_dawn, low_dusk = crossings[i]
-        high_alt, high_rise, high_set, high_dawn, high_dusk = crossings[i + 1]
-        # A half-day that crosses neither altitude has the sun inside the band throughout, or never.
-        # The halves are separate: the day a polar day or night starts or ends, only one crosses.
-        in_band = ev["midnight_elevation"] > low_alt and ev["noon_elevation"] < high_alt
-        if low_rise is None and high_rise is None:
-            spans[f"morning_{band}"] = (noon - 43200, noon, "solar_midnight", "solar_noon") if in_band else None
-        else:
-            spans[f"morning_{band}"] = (
-                low_rise if low_rise is not None else noon - 43200,
-                high_rise if high_rise is not None else noon,
-                "solar_midnight" if low_rise is None else low_dawn,
-                "solar_noon" if high_rise is None else high_dawn,
-            )
-        if high_set is None and low_set is None:
-            spans[f"evening_{band}"] = (noon, noon + 43200, "solar_noon", "solar_midnight") if in_band else None
-        else:
-            spans[f"evening_{band}"] = (
-                high_set if high_set is not None else noon,
-                low_set if low_set is not None else noon + 43200,
-                "solar_noon" if high_set is None else high_dusk,
-                "solar_midnight" if low_set is None else low_dusk,
-            )
-
-    daylight: Span | None = None
-    if ev["sunrise"] is not None or ev["sunset"] is not None:
-        # Without a sunrise (or a sunset) the sun is up from (or until) solar midnight
-        daylight = (
-            ev["sunrise"] if ev["sunrise"] is not None else noon - 43200,
-            ev["sunset"] if ev["sunset"] is not None else noon + 43200,
-            "sunrise" if ev["sunrise"] is not None else "solar_midnight",
-            "sunset" if ev["sunset"] is not None else "solar_midnight",
-        )
-    elif ev["polar"] == "day":
-        daylight = (noon - 43200, noon + 43200, "solar_midnight", "solar_midnight")
-
-    # Night runs from astronomical dusk to the next astronomical dawn. On a day the sun stays
-    # more than 18° below the horizon, solar noon stands in, so nights join up in polar night.
-    def all_dark(e: dict) -> bool:
-        return e["astro_begin"] is None and e["noon_elevation"] < -18
-
-    night_start = ev["astro_end"] if ev["astro_end"] is not None else (noon if all_dark(ev) else None)
-    night_end = nxt["astro_begin"] if nxt["astro_begin"] is not None else (nxt["solar_noon"] if all_dark(nxt) else None)
-    night = (
-        (
-            night_start,
-            night_end,
-            "astronomical_dusk" if ev["astro_end"] is not None else "solar_noon",
-            "astronomical_dawn" if nxt["astro_begin"] is not None else "solar_noon",
-        )
-        if night_start is not None and night_end is not None
-        else None
-    )
-    spans["daylight"] = daylight
-    spans["night"] = night
-    return spans
 
 
 def ical_duration(seconds: int) -> str:
@@ -251,6 +172,7 @@ def _render(o: Options, now: int) -> bytes:
         prev = sun_events(day.add_days(-1), lat, lon)
         nxt = sun_events(day.add_days(1), lat, lon)
         spans = solar_spans(ev, nxt)
+        timeline = day_timeline(day, lat, lon)
         year_info = year_summary(lat, lon, year, ev["utc_offset"])
 
         daylight_seconds = round_int(ev["daylength_h"] * 3600)
@@ -310,6 +232,7 @@ def _render(o: Options, now: int) -> bytes:
                 else None,
                 "moon": moon,
             },
+            "hours": format_hours_block(timeline, day),
         }
 
         # Weekly summary: an all-day event spanning Sunday through Saturday, in the sections the
@@ -385,7 +308,7 @@ def _render(o: Options, now: int) -> bytes:
                 continue
             offset = o.rise_offset if band["morning"] else o.set_offset
 
-            # Data first, then the schedule, the sun, the period it leads to, and the explanation.
+            # Data first (with the sequence), then the schedule, the sun, the period it leads to, and the explanation.
             # Without a Daylight event, the twilight nearest sunrise or sunset says how that moved.
             schedule, period = build_dawn_supplemental(c, key) if band["morning"] else build_dusk_supplemental(c, key)
             sun = ""
@@ -394,7 +317,7 @@ def _render(o: Options, now: int) -> bytes:
                     sun = sun_section(c, "morning")
                 elif key == c["carriers"]["sunset"]:
                     sun = sun_section(c, "evening")
-            parts = [twilight_details(key, span, ev), schedule, sun, period, twilight_about(key, span, spans)]
+            parts = [twilight_details(key, span, ev, spans), schedule, sun, period, twilight_about(key, span)]
             desc = "\n\n".join(part for part in parts if part) + offset_note(offset, offset)
 
             out.append(
@@ -412,8 +335,9 @@ def _render(o: Options, now: int) -> bytes:
             start, end = spans["daylight"][0], spans["daylight"][1]
             # This evening's twilights follow Daylight; tomorrow morning's too when no Night comes between
             parts = [
-                daylight_details(c).rstrip(),
+                c["hours"],
                 sun_section(c, "day"),
+                S["headers"]["day_length"] + "\n" + daylight_details(c).rstrip(),
                 format_light_block(ev),
                 build_twilight_schedule(c, "this_evening"),
                 build_twilight_schedule(c, "tomorrow_morning") if spans["night"] is None else "",
@@ -424,7 +348,9 @@ def _render(o: Options, now: int) -> bytes:
                 ical_event(
                     f"daylight-{date_str}-{uid_suffix}",
                     timed(start + o.rise_offset, end + o.set_offset),
-                    S["summaries"]["daylight"].format(format_duration(daylight_seconds)),
+                    S["summaries"]["daylight"].format(
+                        format_duration(daylight_seconds), f"{share(daylight_seconds, timeline['length'])}%"
+                    ),
                     desc,
                     dtstamp,
                 )
@@ -436,14 +362,22 @@ def _render(o: Options, now: int) -> bytes:
             # Tomorrow morning's twilights follow the night; this evening's go here only when
             # there is no Daylight event today to carry them (polar night)
             earlier = build_twilight_schedule(c, "this_evening", "earlier_today") if spans["daylight"] is None else ""
-            parts = [night_details(c).rstrip(), earlier, build_twilight_schedule(c, "tomorrow_morning"), night_about()]
+            parts = [
+                c["hours"],
+                night_details(c, S["headers"]["night_length"]).rstrip(),
+                earlier,
+                build_twilight_schedule(c, "tomorrow_morning"),
+                night_about(),
+            ]
             desc = "\n\n".join(part for part in parts if part) + offset_note(o.set_offset, o.rise_offset) + custom_note
             out.append(
                 ical_event(
                     f"night-{date_str}-{uid_suffix}",
                     timed(start + o.set_offset, end + o.rise_offset),
                     S["summaries"]["night"].format(
-                        get_moon_phase_emoji(moon["phase_name"], lat), format_duration(night_seconds)
+                        get_moon_phase_emoji(moon["phase_name"], lat),
+                        format_duration(night_seconds),
+                        f"{share(night_seconds, timeline['length'])}%",
                     ),
                     desc,
                     dtstamp,

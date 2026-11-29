@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from itertools import pairwise
+
 from sunrise_sunset_calendar import api, clock
 from sunrise_sunset_calendar.astronomy import get_accurate_moon_phase, sun_events
 from sunrise_sunset_calendar.feed import Options, generate_calendar
+from sunrise_sunset_calendar.helpers import format_duration
 
 ROME = (41.9028, 12.4964, "Europe/Rome")
 
@@ -26,10 +29,12 @@ def test_noon_in_rome() -> None:
     with clock.use_zone("Europe/Rome"):
         events = sun_events(clock.LocalDate.parse("2026-11-20", clock.zone("Europe/Rome")), 41.9028, 12.4964)
     sunrise = clock.LocalDate.from_timestamp(events["sunrise"], clock.zone("Europe/Rome")).wall.isoformat()
-    assert sun["today"]["sunrise"].startswith(sunrise)
-    assert sun["today"]["nautical_dawn"] < sun["today"]["civil_dawn"] < sun["today"]["sunrise"]
+    day = data["day"]
+    assert day["date"] == "2026-11-20"
+    assert day["events"]["sunrise"].startswith(sunrise)
+    assert day["events"]["nautical_dawn"] < day["events"]["civil_dawn"] < day["events"]["sunrise"]
     # Weather apps' first light is civil dawn, already there: no separate key
-    assert "first_light" not in sun["today"]
+    assert "first_light" not in day["events"]
 
 
 def test_night_in_rome() -> None:
@@ -41,10 +46,11 @@ def test_night_in_rome() -> None:
 def test_polar_night_in_tromso() -> None:
     with clock.use_zone("Europe/Oslo"):
         ts = clock.LocalDate.parse("2026-12-21", clock.zone("Europe/Oslo")).set_time(12, 0).ts
-    sun = api.now_json(69.6492, 18.9553, "Europe/Oslo", ts)["sun"]
-    assert sun["today"]["sunrise"] is None and sun["today"]["sunset"] is None
-    assert sun["today"]["polar"] == "night"
-    assert sun["period"] == "civil_twilight", "The sun climbs to about 3° below the horizon at noon"
+    data = api.now_json(69.6492, 18.9553, "Europe/Oslo", ts)
+    assert data["day"]["events"]["sunrise"] is None and data["day"]["events"]["sunset"] is None
+    assert data["day"]["polar"] == "night"
+    assert data["day"]["hours"]["daylight"] == {"seconds": 0, "percent": 0.0}
+    assert data["sun"]["period"] == "civil_twilight", "The sun climbs to about 3° below the horizon at noon"
 
 
 def test_moon_agrees_with_the_phase_calculation() -> None:
@@ -58,7 +64,7 @@ def test_moon_agrees_with_the_phase_calculation() -> None:
 
 
 def test_day_length_against_yesterday_and_the_year() -> None:
-    today = rome_at("2026-11-22 12:00")["sun"]["today"]
+    today = rome_at("2026-11-22 12:00")["day"]["daylight"]
     assert today["vs_yesterday"] == {"seconds": -110, "percent": -0.32}
     assert today["year"] == {
         "shortest": {"date": "2026-12-21", "day_length": 32854},
@@ -70,7 +76,7 @@ def test_day_length_against_yesterday_and_the_year() -> None:
 
 def test_day_length_comparisons_match_the_feed() -> None:
     """The API's numbers are the ones the feed's Daylight event shows, unrounded."""
-    today = rome_at("2026-11-22 12:00")["sun"]["today"]
+    today = rome_at("2026-11-22 12:00")["day"]["daylight"]
     enabled = {"civil": False, "nautical": False, "astro": False, "daylight": True}
     ics = generate_calendar(Options(*ROME, enabled=enabled, past_days=0, window_days=0, today="2026-11-22")).replace(
         "\r\n ", ""
@@ -83,8 +89,48 @@ def test_day_length_in_a_polar_year() -> None:
     """Days tie at 0 and 24 hours: the extremes are the first such days, and nothing compares with 0."""
     with clock.use_zone("Europe/Oslo"):
         ts = clock.LocalDate.parse("2026-12-21", clock.zone("Europe/Oslo")).set_time(12, 0).ts
-    today = api.now_json(69.6492, 18.9553, "Europe/Oslo", ts)["sun"]["today"]
+    today = api.now_json(69.6492, 18.9553, "Europe/Oslo", ts)["day"]["daylight"]
     assert today["vs_yesterday"] == {"seconds": 0, "percent": None}
     assert today["year"]["shortest"]["day_length"] == 0
     assert today["year"]["longest"]["day_length"] == 86400
     assert today["year"]["shorter_days"] == 0
+
+
+def test_the_dates_hours_tile_it_and_match_the_feed() -> None:
+    """The timeline runs midnight to midnight without gaps, and its hours are the feed's 📊 block, unrounded."""
+    day = rome_at("2026-11-22 12:00")["day"]
+    timeline = day["timeline"]
+    assert timeline[0]["start"] == "2026-11-22T00:00:00+01:00" and timeline[-1]["end"] == "2026-11-23T00:00:00+01:00"
+    assert all(a["end"] == b["start"] for a, b in pairwise(timeline))
+    assert [s["period"] for s in timeline][:5] == [
+        "night",
+        "astronomical_twilight",
+        "nautical_twilight",
+        "civil_twilight",
+        "daylight",
+    ]
+    hours = day["hours"]
+    assert sum(h["seconds"] for h in hours.values()) == 86400
+    assert abs(sum(h["percent"] for h in hours.values()) - 100) < 0.02
+    enabled = {"civil": False, "nautical": False, "astro": False, "daylight": True}
+    ics = generate_calendar(Options(*ROME, enabled=enabled, past_days=0, window_days=0, today="2026-11-22"))
+    assert (
+        f"🟨 Daylight · {format_duration(hours['daylight']['seconds'])} · {round(hours['daylight']['percent'])}%" in ics
+    )
+
+
+def test_tonight_against_last_night() -> None:
+    night = rome_at("2026-11-22 12:00")["day"]["night"]
+    assert night["start"].startswith("2026-11-22T18:") and night["end"].startswith("2026-11-23T05:")
+    assert night["vs_last_night"]["seconds"] > 0, "Nights still lengthen in November"
+
+
+def test_no_night_under_the_midnight_sun() -> None:
+    with clock.use_zone("Arctic/Longyearbyen"):
+        ts = clock.LocalDate.parse("2026-06-21", clock.zone("Arctic/Longyearbyen")).set_time(12, 0).ts
+    day = api.now_json(78.2232, 15.6267, "Arctic/Longyearbyen", ts)["day"]
+    assert day["night"] is None
+    assert day["timeline"] == [
+        {"period": "daylight", "start": "2026-06-21T00:00:00+02:00", "end": "2026-06-22T00:00:00+02:00"}
+    ]
+    assert day["hours"]["daylight"] == {"seconds": 86400, "percent": 100.0}

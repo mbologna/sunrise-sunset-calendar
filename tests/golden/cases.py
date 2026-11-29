@@ -284,18 +284,20 @@ def _cases() -> list[Case]:
     # G. The JSON endpoint: a place, polar day and night, a pole on a zone 12 hours off, a set moment
     api = f"token={TOKEN}"
     cases += [
-        Case("api-rome", "api", f"{api}&lat=41.9028&lon=12.4964&zone=Europe%2FRome", path="/api/v1/now"),
+        Case("api-rome", "api", f"{api}&lat=41.9028&lon=12.4964&zone=Europe%2FRome", path="/api/v2/now"),
         Case(
-            "api-longyearbyen", "api", f"{api}&lat=78.2232&lon=15.6267&zone=Arctic%2FLongyearbyen", path="/api/v1/now"
+            "api-longyearbyen", "api", f"{api}&lat=78.2232&lon=15.6267&zone=Arctic%2FLongyearbyen", path="/api/v2/now"
         ),
-        Case("api-south-pole", "api", f"{api}&lat=-90&lon=0&zone=Antarctica%2FMcMurdo", path="/api/v1/now"),
+        Case("api-south-pole", "api", f"{api}&lat=-90&lon=0&zone=Antarctica%2FMcMurdo", path="/api/v2/now"),
         Case(
             "api-at",
             "api",
             f"{api}&lat=40.7128&lon=-74.006&zone=America%2FNew_York&at=2026-12-21T23:30",
-            path="/api/v1/now",
+            path="/api/v2/now",
         ),
-        Case("api-bad-zone", "api", f"{api}&lat=1&lon=2&zone=Nowhere", path="/api/v1/now"),
+        Case("api-bad-zone", "api", f"{api}&lat=1&lon=2&zone=Nowhere", path="/api/v2/now"),
+        # Version 1 is gone
+        Case("api-v1", "api", f"{api}&lat=41.9028&lon=12.4964&zone=Europe%2FRome", path="/api/v1/now"),
     ]
     return cases
 
