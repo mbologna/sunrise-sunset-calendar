@@ -42,7 +42,7 @@ from .helpers import (
     year_summary,
 )
 from .numbers import format_coordinate, round_int
-from .periods import Span, day_timeline, share, solar_spans
+from .periods import Span, day_timeline, solar_spans
 from .strings import STRINGS as S
 
 
@@ -349,7 +349,7 @@ def _render(o: Options, now: int) -> bytes:
                     f"daylight-{date_str}-{uid_suffix}",
                     timed(start + o.rise_offset, end + o.set_offset),
                     S["summaries"]["daylight"].format(
-                        format_duration(daylight_seconds), f"{share(daylight_seconds, timeline['length'])}%"
+                        format_duration(daylight_seconds), f"{timeline['percent']['daylight']}%"
                     ),
                     desc,
                     dtstamp,
@@ -377,7 +377,7 @@ def _render(o: Options, now: int) -> bytes:
                     S["summaries"]["night"].format(
                         get_moon_phase_emoji(moon["phase_name"], lat),
                         format_duration(night_seconds),
-                        f"{share(night_seconds, timeline['length'])}%",
+                        f"{timeline['percent']['night']}%",
                     ),
                     desc,
                     dtstamp,
