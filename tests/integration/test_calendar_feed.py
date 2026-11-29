@@ -253,7 +253,7 @@ def test_night_duration_matches_event_span() -> None:
     night = events_of_type(feed(window_days=0), "night")[0]
     minutes = round_int((ical_timestamp(night["DTEND"]) - ical_timestamp(night["DTSTART"])) / 60)
 
-    assert " Night · " + format_duration(minutes * 60) in night["SUMMARY"]
+    assert f" {format_duration(minutes * 60)} night · " in night["SUMMARY"]
 
 
 def test_supplemental_schedule_lists_only_disabled_types() -> None:
@@ -581,9 +581,9 @@ def test_a_day_with_one_sunrise_or_sunset_keeps_it() -> None:
 
     last_sunrise = daylight["20260417T233922Z"]
     assert last_sunrise["DTEND"] == "20260418T225649Z", "Up until solar midnight"
-    assert last_sunrise["SUMMARY"] == "🔆 Daylight · 23h 17m"
+    assert last_sunrise["SUMMARY"] == "🔆 23h 17m daylight · 97%"
     first_sunset = next(e for e in daylight.values() if e["DTEND"] == "20260824T222904Z")
-    assert first_sunset["SUMMARY"] == "🔆 Daylight · 23h 29m", "Up since solar midnight"
+    assert first_sunset["SUMMARY"] == "🔆 23h 29m daylight · 98%", "Up since solar midnight"
     assert [e["DTSTART"] for e in events_of_type(ics, "evening-civil-twilight") if e["DTSTART"].startswith("20260824")]
 
 
@@ -656,8 +656,8 @@ def test_moon_emoji_is_mirrored_south_of_the_equator() -> None:
 
     rome = night()
     sydney = night(lat=-33.8688, lon=151.2093, timezone="Australia/Sydney")
-    assert rome["SUMMARY"].startswith("🌒 Night")
-    assert sydney["SUMMARY"].startswith("🌘 Night")
+    assert rome["SUMMARY"].startswith("🌒 ") and " night · " in rome["SUMMARY"]
+    assert sydney["SUMMARY"].startswith("🌘 ") and " night · " in sydney["SUMMARY"]
     assert r"🌘 Moon\nWaxing Crescent" in sydney["DESCRIPTION"]
 
 
@@ -767,7 +767,7 @@ def test_deep_polar_night_lasts_around_the_clock() -> None:
         in nights[3]["DESCRIPTION"]
     )
     assert "this year's nights" not in nights[3]["DESCRIPTION"]
-    assert " Night · 24h 00m" in nights[4]["SUMMARY"]
+    assert " 24h 00m night · 100%" in nights[4]["SUMMARY"]
 
 
 def test_night_length_sits_between_the_years_shortest_and_longest() -> None:

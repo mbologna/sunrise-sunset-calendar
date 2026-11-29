@@ -8,7 +8,7 @@ An [iCalendar](https://en.wikipedia.org/wiki/ICalendar) feed of sunrise, sunset,
 
 ## What the feed contains
 
-- Daylight and night as events, each titled with its length. Both open with the date's 24 hours as a bar of two-hour cells, from midnight to midnight (`00 ⬛⬛⬛🟦🟨🟨🟨🟨🟦⬛⬛⬛ 24`), and the length and share of daylight, twilight and night (`🟨 Daylight · 8h 59m · 37%`). A cell shows the light that fills most of it, and a light the date has always gets one, so an hour of polar daylight still shows. Shares are of the date, which has 23 or 25 hours across a DST change, and each rounds on its own, so the three can add up to 99% or 101%. The description gives the change since yesterday with its percentage, the day's rank among the year's, and how it compares with the year's shortest and longest.
+- Daylight and night as events, each titled with its length first and its share of the date's 24 hours (`🔆 9h 01m daylight · 38%`), so a month or week view that cuts titles short still shows them. Both open with the date's 24 hours as a bar of two-hour cells, from midnight to midnight (`00 ⬛⬛⬛🟦🟨🟨🟨🟨🟦⬛⬛⬛ 24`), and the length and share of daylight, twilight and night (`🟨 Daylight · 8h 59m · 37%`). A cell shows the light that fills most of it, and a light the date has always gets one, so an hour of polar daylight still shows. Shares are of the date, which has 23 or 25 hours across a DST change, and each rounds on its own, so the three can add up to 99% or 101%. The description gives the change since yesterday with its percentage, the day's rank among the year's, and how it compares with the year's shortest and longest.
 - Morning and evening civil, nautical and astronomical twilight, each as its own event, opening with how it changes the sky ("Horizon appears as stars fade"). Civil twilight runs from first light to sunrise and from sunset to last light, as weather apps such as Apple Weather use the terms; the military uses them for nautical twilight's 12°.
 - On Daylight: what the sun does (how far sunrise and sunset moved on the clock, and its highest point) and the morning and evening blue and golden hours.
 - On Night: the moon's phase and illumination, and the moonless part of the night.
@@ -133,18 +133,18 @@ On a twilight-only calendar, daylight rides on the last morning twilight and nig
 
 ## Events
 
-Each event is a period titled with its name. Every description keeps one layout: the date's hours (`📊 24 hours`), the schedule (`🕒`), what the sun does (`☀️ Sun`), the period's numbers (`🔆 Daylight`, `🌙 Night`), the moon (`🌔 Moon`), and a closing plain-language explanation (`ℹ️ About`); each emoji means the same thing in every event. The numbers open with the change since yesterday (`vs yesterday: −1m 50s (−0.3%)`), then a `Year:` bar between the year's shortest and longest (`9h 08m ▕█░░░░░░░░░▏ 15h 14m`, linear, both ends labelled), the rank among the year's days (`Longer than 58 of 365 days (16%)`) and the comparison with each extreme (`vs shortest (Dec 21): +29m (+5.2%)`). Data lines stay within 38 columns, so they don't wrap in macOS Calendar's popover, on an iPhone or in Google Calendar's popup; only prose does.
+Each event is a period with a short title: the twilights are named dawn and dusk, so a title seen without its time (in an agenda, a notification or a search) still says morning or evening. Each twilight runs between the instant it is named after and the next one on the sun's side, as the table shows. Daylight and night lead with their length and its share of the date's hours, which the 📊 block breaks down. Every description keeps one layout: the date's hours (`📊 24 hours`), the schedule (`🕒`), what the sun does (`☀️ Sun`), the period's numbers (`🔆 Daylight`, `🌙 Night`), the moon (`🌔 Moon`), and a closing plain-language explanation (`ℹ️ About`); each emoji means the same thing in every event. The numbers open with the change since yesterday (`vs yesterday: −1m 50s (−0.3%)`), then a `Year:` bar between the year's shortest and longest (`9h 08m ▕█░░░░░░░░░▏ 15h 14m`, linear, both ends labelled), the rank among the year's days (`Longer than 58 of 365 days (16%)`) and the comparison with each extreme (`vs shortest (Dec 21): +29m (+5.2%)`). Data lines stay within 38 columns, so they don't wrap in macOS Calendar's popover, on an iPhone or in Google Calendar's popup; only prose does.
 
 | Event | Title | From | To |
 |-------|-------|------|----|
-| Morning astronomical twilight | 🌌 Morning Astronomical Twilight | astronomical dawn (sun 18° below) | nautical dawn (12° below) |
-| Morning nautical twilight | ⚓ Morning Nautical Twilight | nautical dawn | civil dawn (6° below) |
-| Morning civil twilight | 🌅 Morning Civil Twilight | civil dawn | sunrise |
-| Daylight | 🔆 Daylight · *length* | sunrise | sunset |
-| Evening civil twilight | 🌇 Evening Civil Twilight | sunset | civil dusk (6° below) |
-| Evening nautical twilight | ⚓ Evening Nautical Twilight | civil dusk | nautical dusk (12° below) |
-| Evening astronomical twilight | 🌌 Evening Astronomical Twilight | nautical dusk | astronomical dusk (18° below) |
-| Night | *moon phase* Night · *length* | astronomical dusk | the next astronomical dawn |
+| Morning astronomical twilight | 🌌 Astronomical dawn | astronomical dawn (sun 18° below) | nautical dawn (12° below) |
+| Morning nautical twilight | ⚓ Nautical dawn | nautical dawn | civil dawn (6° below) |
+| Morning civil twilight | 🌅 Civil dawn | civil dawn | sunrise |
+| Daylight | 🔆 *length* daylight · *share* | sunrise | sunset |
+| Evening civil twilight | 🌇 Civil dusk | sunset | civil dusk (6° below) |
+| Evening nautical twilight | ⚓ Nautical dusk | civil dusk | nautical dusk (12° below) |
+| Evening astronomical twilight | 🌌 Astronomical dusk | nautical dusk | astronomical dusk (18° below) |
+| Night | *moon phase* *length* night · *share* | astronomical dusk | the next astronomical dawn |
 
 Sunrise and sunset are when the sun's top edge crosses the horizon, allowing for refraction. Weekly summaries, equinoxes, solstices and the other days of change are all-day events on their local date, so they appear whatever event types the feed includes. An event states facts about its own day only; a fact about another day gets an event on that day.
 

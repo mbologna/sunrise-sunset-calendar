@@ -1,7 +1,7 @@
 """All user-facing text for the Sun & Twilight Calendar.
 
-Every event is a period, titled with its name (Civil Twilight, Daylight,
-Night). Descriptions don't repeat what the calendar already shows (the start
+Every event is a period, titled with its name (Civil dawn) or, for daylight
+and night, with its length first. Descriptions don't repeat what the calendar already shows (the start
 and end times), and explain each name through the period itself rather than
 through the instants that bound it.
 
@@ -212,16 +212,18 @@ STRINGS: Strings = {
     "range_join": " and from ",
     # Event titles
     "summaries": {
-        # Morning or evening is in the title because titles are often seen without their time
-        # slot (agenda lists, notifications, search), and the emojis alone can't tell them apart
-        "morning_astronomical": "🌌 Morning Astronomical Twilight",
-        "morning_nautical": "⚓ Morning Nautical Twilight",
-        "morning_civil": "🌅 Morning Civil Twilight",
-        "evening_civil": "🌇 Evening Civil Twilight",
-        "evening_nautical": "⚓ Evening Nautical Twilight",
-        "evening_astronomical": "🌌 Evening Astronomical Twilight",
-        "daylight": "🔆 Daylight · {}",  # {} = length
-        "night": "{} Night · {}",  # {} = moon phase emoji, length
+        # Dawn or dusk says morning or evening, since titles are often seen without their time slot
+        # (agenda lists, notifications, search) and the emojis alone can't tell them apart. Titles
+        # stay short so a month or week grid shows them whole.
+        "morning_astronomical": "🌌 Astronomical dawn",
+        "morning_nautical": "⚓ Nautical dawn",
+        "morning_civil": "🌅 Civil dawn",
+        "evening_civil": "🌇 Civil dusk",
+        "evening_nautical": "⚓ Nautical dusk",
+        "evening_astronomical": "🌌 Astronomical dusk",
+        # The number first, so a cut-off title still shows it; the share is of the date's 24 hours
+        "daylight": "🔆 {} daylight · {}",  # {} = length, share
+        "night": "{} {} night · {}",  # {} = moon phase emoji, length, share
     },
     # Weekly summary titles, by daylight trend ({} = change over the week)
     "week_titles": {
