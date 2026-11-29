@@ -6,7 +6,6 @@ from itertools import pairwise
 
 from .astronomy import sun_events
 from .clock import LocalDate
-from .numbers import round_int
 
 # A calendar period: start, end, and the instants that bound it ("sunrise", "solar_noon", ...)
 Span = tuple[int, int, str, str]
@@ -116,7 +115,7 @@ def day_timeline(day: LocalDate, lat: float, lon: float) -> dict:
 
     "segments" lists (start, end, kind) in time order, without gaps, from the date's midnight to
     the next; "seconds" totals them by kind of light, "length" is the date's (23 or 25 hours across
-    a DST change), and "percent" gives each total's share() of it. The periods come from the solar
+    a DST change), and "percent" gives the totals as whole_percentages() of it. The periods come from the solar
     days before, of and after the date, since a clock day straddles two.
     """
     start = day.set_time(0, 0).ts
@@ -153,14 +152,21 @@ def day_timeline(day: LocalDate, lat: float, lon: float) -> dict:
         "segments": [tuple(s) for s in segments],
         "seconds": seconds,
         "length": end - start,
-        "percent": {light: share(total, end - start) for light, total in seconds.items()},
+        "percent": whole_percentages(seconds),
     }
 
 
-def share(seconds: int, length: int) -> int:
-    """A length as a whole percentage of a date's.
+def whole_percentages(parts: dict[str, int]) -> dict[str, int]:
+    """Parts as whole percentages of their sum that add up to 100.
 
-    Each share rounds on its own, so that a title's share matches the length beside it (9h 01m is
-    38% of 24 hours); the three of a date may then add up to 99 or 101.
+    Each rounds down, then the largest remainders round up, so a share stays within a point of its
+    exact value (9h 01m of 24 hours, 37.6%, may read 37%). The 📊 block and the titles show these
+    same numbers, so every share of a date agrees and the three make 100.
     """
-    return round_int(100 * seconds / length)
+    total = sum(parts.values())
+    exact = {key: 100 * value / total for key, value in parts.items()}
+    result = {key: int(value) for key, value in exact.items()}
+    # A stable sort: equal remainders round up in the order given, brightest light first
+    for key in sorted(parts, key=lambda k: exact[k] - result[k], reverse=True)[: 100 - sum(result.values())]:
+        result[key] += 1
+    return result

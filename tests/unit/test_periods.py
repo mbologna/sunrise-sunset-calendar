@@ -8,7 +8,7 @@ import pytest
 
 from sunrise_sunset_calendar import clock
 from sunrise_sunset_calendar.helpers import format_hours_block
-from sunrise_sunset_calendar.periods import day_timeline, share
+from sunrise_sunset_calendar.periods import day_timeline, whole_percentages
 
 MAPELLO = (45.7, 9.55, "Europe/Rome")
 LONGYEARBYEN = (78.2232, 15.6267, "Arctic/Longyearbyen")
@@ -50,7 +50,7 @@ def test_segments_tile_the_date(place: tuple[float, float, str], date: str) -> N
     assert segments[0][0] == start and segments[-1][1] == end
     assert all(a[1] == b[0] and a[2] != b[2] for a, b in pairwise(segments))
     assert sum(t["seconds"].values()) == t["length"] == end - start
-    assert 99 <= sum(t["percent"].values()) <= 101
+    assert sum(t["percent"].values()) == 100
 
 
 def test_an_ordinary_day_runs_through_every_period_in_order() -> None:
@@ -67,7 +67,6 @@ def test_an_ordinary_day_runs_through_every_period_in_order() -> None:
         "night",
     ]
     assert t["percent"] == {"daylight": 37, "twilight": 15, "night": 48}
-    assert share(t["seconds"]["daylight"], t["length"]) == 37
 
 
 def test_dst_days_have_23_and_25_hours() -> None:
@@ -83,11 +82,23 @@ def test_polar_extremes() -> None:
     assert timeline(HELSINKI, "2026-06-21")[0]["seconds"]["night"] == 0
 
 
-def test_each_share_rounds_on_its_own() -> None:
-    """9h 01m reads as 38% of the day wherever it appears, though the three shares then make 101."""
-    assert [share(s, 86400) for s in (32460, 12720, 41220)] == [38, 15, 48]
-    assert share(12 * 3600 + 38 * 60, 23 * 3600) == 55, "Of a 23-hour date"
-    assert share(86400, 86400) == 100
+def test_shares_add_up_to_100_within_a_point_of_exact() -> None:
+    """9h 01m is 37.6% of the day: it reads 37% so that the three shares make 100, not 101."""
+    assert whole_percentages({"daylight": 32460, "twilight": 12720, "night": 41220}) == {
+        "daylight": 37,
+        "twilight": 15,
+        "night": 48,
+    }
+    assert whole_percentages({"daylight": 1, "twilight": 1, "night": 1}) == {
+        "daylight": 34,
+        "twilight": 33,
+        "night": 33,
+    }
+    assert whole_percentages({"daylight": 86400, "twilight": 0, "night": 0}) == {
+        "daylight": 100,
+        "twilight": 0,
+        "night": 0,
+    }
 
 
 def test_block_draws_two_hour_cells_and_lists_the_lights() -> None:

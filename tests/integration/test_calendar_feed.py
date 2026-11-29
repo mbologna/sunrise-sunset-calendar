@@ -581,9 +581,11 @@ def test_a_day_with_one_sunrise_or_sunset_keeps_it() -> None:
 
     last_sunrise = daylight["20260417T233922Z"]
     assert last_sunrise["DTEND"] == "20260418T225649Z", "Up until solar midnight"
-    assert last_sunrise["SUMMARY"] == "🔆 23h 17m daylight · 97%"
+    # The share is the date's, as the 📊 block gives it: Apr 18 has 22h 21m of daylight, since the
+    # event runs into Apr 19
+    assert last_sunrise["SUMMARY"] == "🔆 23h 17m daylight · 94%"
     first_sunset = next(e for e in daylight.values() if e["DTEND"] == "20260824T222904Z")
-    assert first_sunset["SUMMARY"] == "🔆 23h 29m daylight · 98%", "Up since solar midnight"
+    assert first_sunset["SUMMARY"] == "🔆 23h 29m daylight · 100%", "Up since solar midnight, all of Aug 24"
     assert [e["DTSTART"] for e in events_of_type(ics, "evening-civil-twilight") if e["DTSTART"].startswith("20260824")]
 
 

@@ -224,7 +224,7 @@ STRINGS: Strings = {
         "evening_civil": "🌇 Civil dusk",
         "evening_nautical": "⚓ Nautical dusk",
         "evening_astronomical": "🌌 Astronomical dusk",
-        # The number first, so a cut-off title still shows it; the share is of the date's 24 hours
+        # The number first, so a cut-off title still shows it; the share is the 📊 block's, of the date
         "daylight": "🔆 {} daylight · {}",  # {} = length, share
         "night": "{} {} night · {}",  # {} = moon phase emoji, length, share
     },
