@@ -64,7 +64,7 @@ All settings are environment variables.
 |------|----------|
 | `/?token=…` | The web page that builds subscription URLs; without the token, 403 |
 | `/?feed=1&…` | The feed (parameters below) |
-| `/api/v1/now?lat=…&lon=…&zone=…` | The sun and the moon at a moment, as JSON (see [JSON](#json)); the token in `?token=` or an `Authorization: Bearer` header |
+| `/api/v2/now?lat=…&lon=…&zone=…` | The sun and the moon at a moment, and the local date's events, hours and lengths, as JSON (see [JSON](#json)); the token in `?token=` or an `Authorization: Bearer` header |
 | `/assets/` | The page's CSS and JavaScript; its address search calls [Nominatim](https://nominatim.org/) from the browser |
 | `/health` | `{"status":"ok","years":[2000,2148]}`, the years the ephemeris serves; 503 with `"status":"down"` and the problem when `CALENDAR_PAST_DAYS` or `CALENDAR_WINDOW_DAYS` reach outside them |
 
@@ -72,7 +72,7 @@ Every other path returns 404. Every response carries `X-Content-Type-Options`, `
 
 ## JSON
 
-`GET /api/v1/now?token=TOKEN&lat=41.9028&lon=12.4964&zone=Europe/Rome` answers with the sun and the moon now, or at the moment `at` names: a Unix time, or an ISO 8601 date and time (read in `zone` without an offset), between 2000 and 2148.
+`GET /api/v2/now?token=TOKEN&lat=41.9028&lon=12.4964&zone=Europe/Rome` answers with the sun and the moon now, or at the moment `at` names: a Unix time, or an ISO 8601 date and time (read in `zone` without an offset), between 2000 and 2148. It adds the local date: its events, its hours, and its daylight and night.
 
 ```json
 {
@@ -80,12 +80,29 @@ Every other path returns 404. Every response carries `X-Content-Type-Options`, `
   "location": {"lat": 41.9028, "lon": 12.4964, "zone": "Europe/Rome"},
   "sun": {
     "altitude": 27.42, "azimuth": 192.3, "up": true, "period": "daylight",
-    "today": {
+    "next": {"event": "sunset", "at": "2026-11-20T16:45:19+01:00"}
+  },
+  "day": {
+    "date": "2026-11-20", "polar": null,
+    "events": {
       "astronomical_dawn": "2026-11-20T05:28:00+01:00", "nautical_dawn": "2026-11-20T06:01:10+01:00",
       "civil_dawn": "2026-11-20T06:35:12+01:00", "sunrise": "2026-11-20T07:05:32+01:00",
       "solar_noon": "2026-11-20T11:55:37+01:00", "sunset": "2026-11-20T16:45:19+01:00",
       "civil_dusk": "2026-11-20T17:15:39+01:00", "nautical_dusk": "2026-11-20T17:49:41+01:00",
-      "astronomical_dusk": "2026-11-20T18:22:49+01:00", "day_length": 34787, "polar": null,
+      "astronomical_dusk": "2026-11-20T18:22:49+01:00"
+    },
+    "hours": {
+      "daylight": {"seconds": 34787, "percent": 40.26},
+      "twilight": {"seconds": 11702, "percent": 13.54},
+      "night": {"seconds": 39911, "percent": 46.19}
+    },
+    "timeline": [
+      {"period": "night", "start": "2026-11-20T00:00:00+01:00", "end": "2026-11-20T05:28:00+01:00"},
+      {"period": "astronomical_twilight", "start": "2026-11-20T05:28:00+01:00", "end": "2026-11-20T06:01:10+01:00"},
+      "…"
+    ],
+    "daylight": {
+      "seconds": 34787,
       "vs_yesterday": {"seconds": -115, "percent": -0.33},
       "year": {
         "shortest": {"date": "2026-12-21", "day_length": 32854},
@@ -93,7 +110,10 @@ Every other path returns 404. Every response carries `X-Content-Type-Options`, `
         "shorter_days": 62, "days": 365
       }
     },
-    "next": {"event": "sunset", "at": "2026-11-20T16:45:19+01:00"}
+    "night": {
+      "start": "2026-11-20T18:22:49+01:00", "end": "2026-11-21T05:29:01+01:00", "seconds": 39972,
+      "vs_last_night": {"seconds": 94, "percent": 0.24}
+    }
   },
   "moon": {
     "altitude": -15.77, "azimuth": 70.22, "up": false, "illumination": 78.8, "phase": "Waxing Gibbous",
@@ -105,10 +125,14 @@ Every other path returns 404. Every response carries `X-Content-Type-Options`, `
 
 - `altitude` is the centre of the body above the horizon, in degrees and without refraction; `azimuth` is in degrees from north. `up` follows the feed's rules: the sun's centre above −0.8333°, the moon's upper limb above the horizon.
 - `period` is where the sun is: `daylight`, `civil_twilight`, `nautical_twilight`, `astronomical_twilight` or `night`.
-- `today` holds the local date's events; an event that doesn't happen (polar day or night) is `null`, and `polar` is `"day"`, `"night"` or `null`. `day_length` is in seconds. `civil_dawn` and `civil_dusk` are what weather apps call first and last light.
-- `vs_yesterday` and `year` are the numbers behind the feed's Daylight comparisons, unrounded: the change since yesterday in seconds and as a percentage of yesterday's length (`null` after a day without daylight), the year's shortest and longest day, and how many of the year's days are shorter than today. In polar years many days tie at 0 or 24 hours; the extremes are the first of them.
-- The token can come in an `Authorization: Bearer TOKEN` header instead of `?token=`, which keeps it out of request logs and shell history: `curl -H "Authorization: Bearer $TOKEN" 'https://example.com/api/v1/now?lat=41.9028&lon=12.4964&zone=Europe/Rome'`. The header wins when both are given.
+- `day` is the local date of the moment. `events` holds its sun events; one that doesn't happen (polar day or night) is `null`, and `polar` is `"day"`, `"night"` or `null`. `civil_dawn` and `civil_dusk` are what weather apps call first and last light.
+- `timeline` is the date from midnight to midnight as the periods the sun goes through, in time order and without gaps, named as in `period`; `hours` totals them as daylight, twilight (the three together) and night, in seconds and as a percentage of the date, which has 23 or 25 hours across a DST change. They are the numbers behind the feed's 📊 block, which draws the date in two-hour cells; a client can draw it finer.
+- `daylight` is sunrise to sunset, as the feed's Daylight event: its length in seconds (it can differ by a second from `hours.daylight`, which counts the clock date), the change since yesterday in seconds and as a percentage of yesterday's length (`null` after a day without daylight), the year's shortest and longest day, and how many of the year's days are shorter. In polar years many days tie at 0 or 24 hours; the extremes are the first of them.
+- `night` is tonight, astronomical dusk to the next astronomical dawn, as the feed's Night event, with the change since last night (`null` after a night that didn't happen); `night` itself is `null` when the sun doesn't get 18° below the horizon (midnight sun, white nights).
+- Percentages keep two decimals: rounding for display is the client's.
+- The token can come in an `Authorization: Bearer TOKEN` header instead of `?token=`, which keeps it out of request logs and shell history: `curl -H "Authorization: Bearer $TOKEN" 'https://example.com/api/v2/now?lat=41.9028&lon=12.4964&zone=Europe/Rome'`. The header wins when both are given.
 - Without a valid token, 401 with `{"error": "Invalid authentication token"}` and `WWW-Authenticate: Bearer`. Input it can't read gets a 400 with `{"error": "…"}`, unlike the feed, which falls back to defaults. Responses are `no-store`.
+- Version 1, `/api/v1/now`, is gone and answers 404. Its `sun.today` moved to `day`: the event times to `day.events`, `day_length` to `day.daylight.seconds`, `vs_yesterday` and `year` to `day.daylight`, and `polar` to `day.polar`.
 
 ## Feed URL parameters
 
@@ -191,7 +215,7 @@ CI runs ruff and the tests through `mbologna/.github`'s `python-ci`, then builds
 ```
 ├── src/sunrise_sunset_calendar/
 │   ├── app.py          # WSGI app: configuration, routing, headers, input sanitisation; main() serves it
-│   ├── api.py          # the JSON endpoint: the sun and the moon at a moment
+│   ├── api.py          # the JSON endpoint: the sun and the moon at a moment, the date's hours
 │   ├── feed.py         # generate_calendar(): builds the VCALENDAR
 │   ├── helpers.py      # iCalendar escaping and folding, descriptions, year statistics
 │   ├── periods.py      # a solar day's periods: daylight, twilights, night
@@ -209,7 +233,7 @@ CI runs ruff and the tests through `mbologna/.github`'s `python-ci`, then builds
 
 ### Golden corpus
 
-`tests/golden/` holds 403 recorded responses: 46 locations (polar day and night, both hemispheres, the equator, the date line, every kind of DST rule, including changes at midnight), the full default window, extra dates (DST changes, New Year, a leap day), every combination of event types for six representative places, offsets, notes, malformed input, environment settings, the web page and its form. `test_golden.py` replays every request and compares the bytes, apart from `DTSTAMP`, the moment a feed is generated. When the output changes on purpose, `uv run python -m tests.golden.make_corpus` records the corpus again; review the changed lines before committing. `test_width.py` holds every data line of every recorded description to 38 columns, an emoji counting as two; prose (a sentence ending in a full stop, or a line over 60 columns) may wrap.
+`tests/golden/` holds 407 recorded responses: 46 locations (polar day and night, both hemispheres, the equator, the date line, every kind of DST rule, including changes at midnight), the full default window, extra dates (DST changes, New Year, a leap day), every combination of event types for six representative places, offsets, notes, malformed input, environment settings, the web page and its form. `test_golden.py` replays every request and compares the bytes, apart from `DTSTAMP`, the moment a feed is generated. When the output changes on purpose, `uv run python -m tests.golden.make_corpus` records the corpus again; review the changed lines before committing. `test_width.py` holds every data line of every recorded description to 38 columns, an emoji counting as two; prose (a sentence ending in a full stop, or a line over 60 columns) may wrap.
 
 ## Why not an existing tool
 

@@ -73,7 +73,7 @@ ASSETS = {
 }
 HTML = "text/html; charset=UTF-8"
 JSON = ("Content-Type", "application/json")
-API_NOW = "/api/v1/now"
+API_NOW = "/api/v2/now"
 # Text from this size up is gzipped for clients that accept it: feeds shrink about 27 times
 GZIP_MIN_SIZE = 1024
 COMPRESSIBLE = ("text/", "application/json")
@@ -249,7 +249,7 @@ def parse_moment(value: bytes, zone_name: str, default: int) -> int | None:
 
 
 def api_now(query: dict[str, bytes], now: int) -> tuple[str, bytes, list[tuple[str, str]]]:
-    """GET /api/v1/now: status, body and headers. Unlike the feed, it refuses input it can't read."""
+    """GET /api/v2/now: status, body and headers. Unlike the feed, it refuses input it can't read."""
 
     def error(message: str) -> tuple[str, bytes, list[tuple[str, str]]]:
         return "400 Bad Request", json.dumps({"error": message}, separators=(",", ":")).encode(), [JSON, NO_STORE]
@@ -351,8 +351,9 @@ def make_app(config: Config | None = None, clock: Callable[[], float] = time.tim
             filename, content_type = ASSETS[path]
             body = resources.files(__package__).joinpath("assets", filename).read_bytes()
             return respond("200 OK", body, [("Content-Type", content_type)])
-        # The page and feed at /, the health check at /health, JSON at /api/v1/now. The PHP
-        # version's /sunrise-sunset-calendar.php and /?health are gone (2026-11-19).
+        # The page and feed at /, the health check at /health, JSON at /api/v2/now. The PHP
+        # version's /sunrise-sunset-calendar.php and /?health are gone (2026-11-19), and so is
+        # /api/v1/now (2026-11-29).
         if path not in ("/", "/health", API_NOW):
             return respond("404 Not Found", b"Not Found", [("Content-Type", "text/plain; charset=utf-8"), NO_STORE])
 
