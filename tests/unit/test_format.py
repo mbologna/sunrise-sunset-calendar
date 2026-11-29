@@ -80,9 +80,9 @@ def test_clock_shift() -> None:
 
 
 def test_range_bar_is_linear_between_labelled_ends() -> None:
-    assert format_range_bar(12 * 3600, 9 * 3600, 15 * 3600) == "9h 00m ▕█████░░░░░▏ 15h 00m"
-    assert format_range_bar(9 * 3600, 9 * 3600, 15 * 3600) == "9h 00m ▕░░░░░░░░░░▏ 15h 00m"
-    assert format_range_bar(15 * 3600, 9 * 3600, 15 * 3600) == "9h 00m ▕██████████▏ 15h 00m"
+    assert format_range_bar(12 * 3600, 9 * 3600, 15 * 3600, "daylight") == "9h 00m 🟨🟨🟨🟨⬜⬜⬜⬜ 15h 00m"
+    assert format_range_bar(9 * 3600, 9 * 3600, 15 * 3600, "daylight") == "9h 00m ⬜⬜⬜⬜⬜⬜⬜⬜ 15h 00m"
+    assert format_range_bar(15 * 3600, 9 * 3600, 15 * 3600, "night") == "9h 00m ⬛⬛⬛⬛⬛⬛⬛⬛ 15h 00m"
 
 
 def test_extremes_rank_the_day_and_compare_it_with_both_ends() -> None:

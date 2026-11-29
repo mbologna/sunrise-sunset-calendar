@@ -167,12 +167,16 @@ def format_time(timestamp: int | None) -> str:
     return S["none"] if timestamp is None else format_local(timestamp)
 
 
-def format_range_bar(seconds: int, shortest: int, longest: int, width: int = 10) -> str:
-    """Where a length sits in the year's range: "9h 08m ▕██░░░░░░░░▏ 15h 14m"."""
+def format_range_bar(seconds: int, shortest: int, longest: int, light: str, width: int = 8) -> str:
+    """Where a length sits in the year's range, filled in its light's colour: "9h 08m 🟨⬜⬜⬜⬜⬜⬜⬜ 15h 14m".
+
+    Eight cells keep "Year: 11h 31m … 13h 33m" within a popup's 38 columns, an emoji counting two.
+    """
     span = longest - shortest
     filled = round_int((seconds - shortest) / span * width) if span > 0 else width // 2
     filled = max(0, min(width, filled))
-    return format_duration(shortest) + " ▕" + "█" * filled + "░" * (width - filled) + "▏ " + format_duration(longest)
+    cells = S["hours"]["cells"][light] * filled + S["hours"]["empty"] * (width - filled)
+    return format_duration(shortest) + " " + cells + " " + format_duration(longest)
 
 
 def format_hours_block(timeline: dict, day: LocalDate) -> str:
@@ -928,7 +932,7 @@ def daylight_details(c: DayContext) -> str:
     lines.append(format_comparison(d["change"], S["comparisons"]["yesterday"], d["seconds"] - d["change"]))
     shortest = (round_int(year["daylight_min"][0] * 3600), year["daylight_min"][1])
     longest = (round_int(year["daylight_max"][0] * 3600), year["daylight_max"][1])
-    lines.append(labels["over_year"].format(format_range_bar(d["seconds"], shortest[0], longest[0])))
+    lines.append(labels["over_year"].format(format_range_bar(d["seconds"], shortest[0], longest[0], "daylight")))
     # With polar day or night the extremes last weeks, so a single date (or a rank among ties) would mislead
     if not year["polar"]:
         lengths = [round_int(day["daylength_h"] * 3600) for day in year["days"]]
@@ -1006,7 +1010,7 @@ def night_details(c: DayContext, header: str | None = None) -> str:
         hi = max(nights.values())
         shortest = (lo, days[next(k for k, v in nights.items() if v == lo)])
         longest = (hi, days[next(k for k, v in nights.items() if v == hi)])
-        lines.append(labels["over_year"].format(format_range_bar(n["seconds"], shortest[0], longest[0])))
+        lines.append(labels["over_year"].format(format_range_bar(n["seconds"], shortest[0], longest[0], "night")))
         # Polar or white-night years have no single shortest or longest night worth dating
         if not c["year"]["polar"] and not c["year"]["white_nights"]:
             lines += format_extremes("night", n["seconds"], shortest, longest, list(nights.values()))

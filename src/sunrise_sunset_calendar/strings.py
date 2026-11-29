@@ -82,6 +82,7 @@ class HoursStrings(TypedDict):
     bar: str
     line: str
     cells: dict[str, str]
+    empty: str
     names: dict[str, str]
 
 
@@ -288,6 +289,7 @@ STRINGS: Strings = {
         "bar": "00 {} 24",  # the cells
         "line": "{} {} · {} · {}",  # cell, name, length, share: "🟨 Daylight · 8h 59m · 37%"
         "cells": {"daylight": "🟨", "twilight": "🟦", "night": "⬛"},
+        "empty": "⬜",  # the part of a Year bar above today's length
         "names": {"daylight": "Daylight", "twilight": "Twilight", "night": "Night"},
     },
     # Schedule entries: "06:37–06:49 📷 Blue hour", then an optional indented note
@@ -302,7 +304,7 @@ STRINGS: Strings = {
     },
     # Data lines
     "labels": {
-        "over_year": "Year: {}",  # range bar
+        "over_year": "Year: {}",  # range bar, filled in the period's colour from the 📊 block
         # Sunrise on the morning event nearest it, sunset on the evening one, both on the Daylight event:
         # the time, then how far it moved since yesterday ("Sunrise 07:40 · 1m 13s later")
         "sunrise": "Sunrise {}",
