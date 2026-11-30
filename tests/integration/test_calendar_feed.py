@@ -25,8 +25,6 @@ DEFAULTS = Options(
     timezone="Europe/Rome",
     location="Rome",
     description="",
-    rise_offset=0,
-    set_offset=0,
     enabled=ALL_TYPES,
     past_days=0,
     window_days=365,
@@ -243,14 +241,6 @@ def test_southern_hemisphere_shortest_day_is_in_june() -> None:
 
     daylight = text(events_of_type(ics, "daylight")[0])
     assert re.search(r"^Shortest Jun 2\d · \+.+\nLongest Dec 2\d · −", daylight, re.M)
-
-
-def test_offsets_shift_morning_and_evening_events() -> None:
-    base = events_of_type(feed(window_days=0), "daylight")[0]
-    shifted = events_of_type(feed(window_days=0, rise_offset=-600, set_offset=900), "daylight")[0]
-
-    assert ical_timestamp(shifted["DTSTART"]) - ical_timestamp(base["DTSTART"]) == -600
-    assert ical_timestamp(shifted["DTEND"]) - ical_timestamp(base["DTEND"]) == 900
 
 
 def test_night_duration_matches_event_span() -> None:
@@ -758,15 +748,6 @@ def test_daylight_and_night_blocks_appear_once_on_the_nearest_twilight() -> None
     assert count("evening-civil-twilight", "Sunset 1") == 1
     for kind in ["morning-nautical-twilight", "evening-nautical-twilight", "evening-astronomical-twilight"]:
         assert count(kind, "☀️ Sun") == 0, kind
-
-
-def test_offsets_are_explained() -> None:
-    daylight = events_of_type(feed(window_days=0, rise_offset=-600, set_offset=900), "daylight")[0]
-
-    assert (
-        r"Shifted in your calendar: start −10m\, end +15m\; the times listed here are the real ones."
-        in daylight["DESCRIPTION"]
-    )
 
 
 def test_deep_polar_night_lasts_around_the_clock() -> None:

@@ -326,7 +326,7 @@ def test_form_generates_urls(config: Config) -> None:
     _, _, page = form_post(config, body, "application/x-www-form-urlencoded", HTTP_X_FORWARDED_PROTO="https")
     url = (
         "https://calendar.example/?feed=1&amp;token=app-test-token&amp;lat=1&amp;lon=2"
-        "&amp;zone=UTC&amp;location=A+%26+B&amp;rise_off=0&amp;set_off=0&amp;desc=&amp;civil=1&amp;daynight=1"
+        "&amp;zone=UTC&amp;location=A+%26+B&amp;desc=&amp;civil=1&amp;daynight=1"
     )
     assert url.encode() in page
     assert url.replace("https://", "webcal://").encode() in page

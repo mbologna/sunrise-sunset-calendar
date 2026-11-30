@@ -11,7 +11,6 @@ from sunrise_sunset_calendar.formatting import (
     format_extremes,
     format_percent,
     format_range_bar,
-    format_signed_duration,
 )
 from sunrise_sunset_calendar.year import day_runs
 
@@ -35,12 +34,6 @@ def test_duration_with_seconds_drops_them_from_an_hour() -> None:
 
 def test_duration_ignores_sign() -> None:
     assert format_duration(-5400) == "1h 30m"
-
-
-def test_signed_duration() -> None:
-    assert format_signed_duration(-600) == "−10m"
-    assert format_signed_duration(900) == "+15m"
-    assert format_signed_duration(-20) == "+0m", "No negative zero"
 
 
 def test_comparison_longer() -> None:

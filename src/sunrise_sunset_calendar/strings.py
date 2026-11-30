@@ -140,9 +140,6 @@ class WebStrings(TypedDict):
     event_types: str
     event_types_help: str
     types: dict[str, str]
-    rise_offset: str
-    set_offset: str
-    offset_help: str
     note: str
     note_placeholder: str
     submit: str
@@ -321,7 +318,6 @@ STRINGS: Strings = {
         "sun_skimming_all_day": "The sun circles the sky skimming the horizon all day.",
         "midnight_sun": "Midnight sun: the sun doesn't set today.",
         "night_all_day": "Polar night: the sun stays below the horizon all day, so night lasts around the clock.",
-        "offset_note": "Shifted in your calendar: start {}, end {}; the times listed here are the real ones.",
         "good_for": "Good for: {}",
     },
     # How far sunrise or sunset moved on the clock since yesterday ("1m 11s later")
@@ -689,9 +685,6 @@ STRINGS: Strings = {
             "daynight": "🔆🌙 Daylight & night: sunrise to sunset, and sunset to sunrise (with day length, the "
             "moon and a weekly summary)",
         },
-        "rise_offset": "Morning offset (minutes)",
-        "set_offset": "Evening offset (minutes)",
-        "offset_help": "Negative shifts events earlier, positive later",
         "note": "Custom note (optional)",
         "note_placeholder": "Added to daylight and night events",
         "submit": "Generate subscription URL",
