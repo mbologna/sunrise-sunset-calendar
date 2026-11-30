@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import time
 
-from sunrise_sunset_calendar.astronomy import calculate_equinox_solstice, calculate_sun_times, get_accurate_moon_phase
-from sunrise_sunset_calendar.helpers import format_ical_description
+from sunrise_sunset_calendar.astronomy import calculate_equinox_solstice, calculate_sun_times, moon_phase
+from sunrise_sunset_calendar.ical import ical_text_property
 
 
 def is_valid_utf8(text: str) -> bool:
@@ -60,7 +60,7 @@ def test_twilight_ordering() -> None:
 
 
 def test_moon_phase_info_structure() -> None:
-    result = get_accurate_moon_phase(int(time.time()))
+    result = moon_phase(int(time.time()))
 
     assert "phase_name" in result
     assert "illumination" in result
@@ -82,10 +82,10 @@ def test_equinox_solstice_structure() -> None:
 
 
 def test_ical_description_escaping() -> None:
-    """format_ical_description escapes per RFC 5545."""
+    """ical_text_property escapes per RFC 5545."""
     # Test that special characters are escaped
     text = "Line 1\nLine 2, with comma; and semicolon\\backslash"
-    result = format_ical_description(text)
+    result = ical_text_property("DESCRIPTION", text)
 
     # Newlines should become \n (literal backslash-n)
     assert "\\n" in result
@@ -107,10 +107,10 @@ def test_ical_description_escaping() -> None:
 
 
 def test_ical_description_line_folding() -> None:
-    """format_ical_description folds lines at 75 octets."""
+    """ical_text_property folds lines at 75 octets."""
     # Create a long string that will need folding
     text = "A" * 100
-    result = format_ical_description(text)
+    result = ical_text_property("DESCRIPTION", text)
 
     # Split into lines
     lines = result.strip().split("\r\n")
@@ -127,13 +127,13 @@ def test_ical_description_line_folding() -> None:
 
 
 def test_ical_description_utf8_handling() -> None:
-    """format_ical_description with UTF-8 multibyte characters.
+    """ical_text_property with UTF-8 multibyte characters.
 
     Line folding must not split multibyte characters.
     """
     # Create string with multibyte characters (emojis are 4 bytes each)
     text = "☀️🌙" * 20
-    result = format_ical_description(text)
+    result = ical_text_property("DESCRIPTION", text)
 
     # Should still be valid UTF-8
     assert is_valid_utf8(result), "Result should be valid UTF-8"

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>$title</title>
+    <link rel="stylesheet" href="$stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <h1>$heading</h1>
+
+        <div class="info-box">
+            <strong>$today_title</strong><br>
+            <span id="time-display">
+$today_lines
+            </span>
+        </div>
+$ready
+        <div class="button-row">
+            <button id="use-location" class="secondary">$use_location</button>
+            <button id="show-address-search" class="secondary">$search_address</button>
+        </div>
+        <div id="location-status"></div>
+
+        <div id="address-search" hidden>
+            <div class="form-group">
+                <label for="address-input">$address</label>
+                <input type="text" id="address-input" placeholder="$address_placeholder">
+                <button id="geocode-address">$search_location</button>
+            </div>
+            <div id="geocode-status"></div>
+        </div>
+
+        <form method="post" id="feed-form">
+            <hr>
+
+            <div class="form-group">
+                <label for="location">$location</label>
+                <input type="text" name="location" id="location" placeholder="$location_placeholder">
+                <div class="help-text">$location_help</div>
+            </div>
+
+            <div class="form-group">
+                <label for="lat">$latitude <span class="required">*</span></label>
+                <input type="number" name="lat" id="lat" step="0.000001" min="-90" max="90" value="$default_lat" required>
+                <div class="help-text">$latitude_help</div>
+            </div>
+
+            <div class="form-group">
+                <label for="lon">$longitude <span class="required">*</span></label>
+                <input type="number" name="lon" id="lon" step="0.000001" min="-180" max="180" value="$default_lon" required>
+                <div class="help-text">$longitude_help</div>
+            </div>
+
+            <div class="form-group">
+                <label for="zone">$timezone <span class="required">*</span></label>
+                <select name="zone" id="zone" required>
+$zone_options
+                </select>
+            </div>
+
+            <hr>
+
+            <div class="form-group">
+                <strong>$event_types <span class="required">*</span></strong>
+                <div class="help-text event-types-help">$event_types_help</div>
+$types
+            </div>
+
+            <hr>
+
+            <div class="form-group">
+                <label for="rise_off">$rise_offset</label>
+                <input type="number" name="rise_off" id="rise_off" value="0" min="-1440" max="1440">
+                <div class="help-text">$offset_help</div>
+            </div>
+
+            <div class="form-group">
+                <label for="set_off">$set_offset</label>
+                <input type="number" name="set_off" id="set_off" value="0" min="-1440" max="1440">
+                <div class="help-text">$offset_help</div>
+            </div>
+
+            <hr>
+
+            <div class="form-group">
+                <label for="description">$note</label>
+                <textarea name="description" id="description" rows="3" placeholder="$note_placeholder"></textarea>
+            </div>
+
+            <input type="submit" name="generate_url" value="$submit">
+        </form>
+
+        <div class="footer">
+$footer
+        </div>
+    </div>
+
+    <!-- Data, not code: the Content-Security-Policy runs no inline script -->
+    <script type="application/json" id="strings">$strings_json</script>
+    <script src="$script"></script>
+</body>
+
+</html>

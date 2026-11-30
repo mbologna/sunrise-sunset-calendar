@@ -39,6 +39,7 @@ from skyfield.searchlib import find_discrete
 from . import cache
 from .clock import LocalDate, local, local_timestamp, utc_timestamp
 from .numbers import round_half_up, round_int
+from .place import Place
 
 _EPHEMERIS = load_file(str(resources.files(__package__).joinpath("data", "de442-1999-2150.bsp")))
 _TS = load.timescale(builtin=True)
@@ -214,22 +215,26 @@ def _moon_height(observer) -> Callable[[np.ndarray], np.ndarray]:
 # ============================================================================
 
 
-def sun_position(ts: float, lat: float, lon: float) -> tuple[float, float, bool]:
+def _observer(place: Place):
+    return _EARTH + wgs84.latlon(place.lat, place.lon)
+
+
+def sun_position(ts: float, place: Place) -> tuple[float, float, bool]:
     """The sun's altitude (its centre, without refraction) and azimuth in degrees, and whether it's up.
 
     Up means its centre is above -0.8333°, the sunrise and sunset rule.
     """
-    observer = _EARTH + wgs84.latlon(lat, lon)
+    observer = _observer(place)
     altitude, azimuth, _ = observer.at(_times(ts)).observe(_SUN).apparent().altaz()
     return float(altitude.degrees), float(azimuth.degrees), bool(altitude.degrees > SUNRISE_ALTITUDE)
 
 
-def moon_position(ts: float, lat: float, lon: float) -> tuple[float, float, bool]:
+def moon_position(ts: float, place: Place) -> tuple[float, float, bool]:
     """The moon's altitude (its centre, without refraction) and azimuth in degrees, and whether it's up.
 
     Up means its upper limb is above the horizon, refraction included, the moonrise rule.
     """
-    observer = _EARTH + wgs84.latlon(lat, lon)
+    observer = _observer(place)
     altitude, azimuth, distance = observer.at(_times(ts)).observe(_MOON).apparent().altaz()
     return float(altitude.degrees), float(azimuth.degrees), bool(altitude.radians > _MOON_HORIZON(distance))
 
@@ -334,11 +339,12 @@ def fraction_to_timestamp(y: int, m: int, d: int, frac: float, utc_offset: float
 _EVENT_FIELDS = ("solar_noon", *(field for band in _BANDS for field in band))
 
 
-def sun_events(day: LocalDate, lat: float, lon: float) -> dict:
+def sun_events(day: LocalDate, place: Place) -> dict:
     """Solar event timestamps for one local calendar date, in the UTC offset in effect at its noon."""
+    lat = place.lat
     y, m, d = day.year, day.month, day.day
     offset = day.set_time(12, 0).offset() / 3600
-    calc = calculate_sun_times(y, m, d, lat, lon, offset)
+    calc = calculate_sun_times(y, m, d, lat, place.lon, offset)
     events: dict = {}
     for field in _EVENT_FIELDS:
         frac = calc[f"{field}_frac"]
@@ -422,7 +428,7 @@ _INTERMEDIATE = {
 }
 
 
-def get_accurate_moon_phase(timestamp: int) -> dict:
+def moon_phase(timestamp: int) -> dict:
     """The moon's phase name and illumination at a timestamp, with the principal phases around it."""
     lt = local(timestamp)
     phases = moon_phases_between(timestamp - 45 * DAY, timestamp + 45 * DAY)
@@ -484,18 +490,14 @@ def _moon_year(lat: float, lon: float, year: int) -> tuple[np.ndarray, np.ndarra
     return times[order], (np.arange(len(times)) < len(rises))[order]
 
 
-def moon_rise_set(start: int, stop: int, lat: float, lon: float) -> dict:
+def moon_rise_set(start: int, stop: int, place: Place) -> dict:
     """Moonrises and moonsets in (start, stop]: whether the moon is up at start, then events in order.
 
     For spans of up to 31 days, which the search around start's year covers.
     """
-    lat, lon = float(lat), float(lon)
-    times, is_rise = _moon_year(lat, lon, _utc_year(start))
+    times, is_rise = _moon_year(float(place.lat), float(place.lon), _utc_year(start))
     i, j = (int(k) for k in np.searchsorted(times, [start, stop], "right"))
-    if i:
-        up_at_start = bool(is_rise[i - 1])
-    else:
-        # No crossing in the month before start: whether the moon is up then still holds
-        up_at_start = bool(_moon_height(_EARTH + wgs84.latlon(lat, lon))(np.array([start]))[0] > 0)
+    # Without a crossing in the month before start, whether the moon is up then still holds
+    up_at_start = bool(is_rise[i - 1]) if i else bool(_moon_height(_observer(place))(np.array([start]))[0] > 0)
     events = [("rise" if is_rise[k] else "set", round_int(float(times[k]))) for k in range(i, j)]
     return {"up_at_start": up_at_start, "events": events}

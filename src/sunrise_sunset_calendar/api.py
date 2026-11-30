@@ -7,16 +7,17 @@ from datetime import datetime, tzinfo
 from . import cache
 from .astronomy import (
     SUNRISE_ALTITUDE,
-    get_accurate_moon_phase,
+    moon_phase,
     moon_position,
     moon_rise_set,
     sun_events,
     sun_position,
 )
 from .clock import LocalDate, use_zone, zone
-from .helpers import year_summary
 from .numbers import round_int
 from .periods import day_timeline, solar_spans, span_length
+from .place import Place
+from .year import year_summary
 
 # The day's sun events in time order, by their name in the JSON. A period's name in "period" and in
 # "timeline" is the one periods.PERIOD_KINDS gives.
@@ -44,7 +45,7 @@ def _period(altitude: float) -> str:
     return next((name for floor, name in _PERIODS if altitude > floor), "dark")
 
 
-def _daylight(lat: float, lon: float, day: LocalDate, today: dict, yesterday: dict, tz: tzinfo) -> dict:
+def _daylight(place: Place, day: LocalDate, today: dict, yesterday: dict, tz: tzinfo) -> dict:
     """The day's length against yesterday's and among the year's days, as the feed's Daylight reports it.
 
     Percentages keep two decimals (rounding for display is the client's); null with nothing to compare
@@ -52,7 +53,7 @@ def _daylight(lat: float, lon: float, day: LocalDate, today: dict, yesterday: di
     """
     length = round_int(today["daylength_h"] * 3600)
     before = round_int(yesterday["daylength_h"] * 3600)
-    year = year_summary(lat, lon, day.year, today["utc_offset"])
+    year = year_summary(place, day.year, today["utc_offset"])
     lengths = [round_int(d["daylength_h"] * 3600) for d in year["days"]]
 
     def extreme(pick: list) -> dict:
@@ -81,7 +82,7 @@ def _change(length: int, before: int) -> dict:
     }
 
 
-def now_json(lat: float, lon: float, zone_name: str, ts: int) -> dict:
+def now_json(place: Place, zone_name: str, ts: int) -> dict:
     """The sun and the moon at a Unix time: positions and what comes next, and the local date's events, hours
     and lengths."""
     tz = zone(zone_name)
@@ -92,14 +93,14 @@ def now_json(lat: float, lon: float, zone_name: str, ts: int) -> dict:
     cache.reset()
     with use_zone(zone_name):
         day = LocalDate.from_timestamp(ts, tz).set_time(0, 0)
-        yesterday, today, tomorrow = (sun_events(day.add_days(i), lat, lon) for i in (-1, 0, 1))
-        timeline = day_timeline(day, lat, lon)
+        yesterday, today, tomorrow = (sun_events(day.add_days(i), place) for i in (-1, 0, 1))
+        timeline = day_timeline(day, place)
         spans = solar_spans(today, tomorrow)
         night, dark = spans["night"], spans["dark"]
         last_night = solar_spans(yesterday, today)["night"]
-        daylight = _daylight(lat, lon, day, today, yesterday, tz)
-        phase = get_accurate_moon_phase(ts)
-        moon_events = moon_rise_set(ts, ts + 2 * 86400, lat, lon)["events"]
+        daylight = _daylight(place, day, today, yesterday, tz)
+        phase = moon_phase(ts)
+        moon_events = moon_rise_set(ts, ts + 2 * 86400, place)["events"]
 
     upcoming = sorted(
         (at, name)
@@ -107,8 +108,8 @@ def now_json(lat: float, lon: float, zone_name: str, ts: int) -> dict:
         for name, field in _SUN_EVENTS.items()
         if (at := events[field]) is not None and at > ts
     )
-    sun_alt, sun_az, sun_up = sun_position(ts, lat, lon)
-    moon_alt, moon_az, moon_up = moon_position(ts, lat, lon)
+    sun_alt, sun_az, sun_up = sun_position(ts, place)
+    moon_alt, moon_az, moon_up = moon_position(ts, place)
     next_phase = phase["next_phase"]
     tonight = None
     if night is not None:
@@ -122,7 +123,7 @@ def now_json(lat: float, lon: float, zone_name: str, ts: int) -> dict:
         }
     return {
         "at": iso(ts),
-        "location": {"lat": lat, "lon": lon, "zone": zone_name},
+        "location": {"lat": place.lat, "lon": place.lon, "zone": zone_name},
         "sun": {
             "altitude": round(sun_alt, 2),
             "azimuth": round(sun_az, 2),

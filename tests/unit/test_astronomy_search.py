@@ -10,6 +10,7 @@ import pytest
 from skyfield.api import wgs84
 
 from sunrise_sunset_calendar import astronomy, clock
+from sunrise_sunset_calendar.place import Place
 
 START, STOP = clock.utc_timestamp(2026, 1, 1, 0, 0, 0), clock.utc_timestamp(2027, 1, 1, 0, 0, 0)
 
@@ -73,7 +74,7 @@ def test_the_moon_rises_and_sets_at_the_north_pole() -> None:
     # They alternate
     assert not np.any(is_rise[1:] == is_rise[:-1])
 
-    night = astronomy.moon_rise_set(START, START + 30 * 86400, 90.0, 0.0)
+    night = astronomy.moon_rise_set(START, START + 30 * 86400, Place(90.0, 0.0))
     kinds = [kind for kind, _ in night["events"]]
     assert kinds in (["rise", "set"], ["set", "rise"], ["set", "rise", "set"], ["rise", "set", "rise"])
     assert night["up_at_start"] == (kinds[0] == "set")
@@ -88,7 +89,7 @@ def test_consecutive_dates_have_consecutive_solar_days(lat: float, lon: float, z
     day = clock.LocalDate.parse("2026-01-01", tz)
     noons = []
     while day.year == 2026:
-        noons.append(astronomy.sun_events(day, lat, lon)["solar_noon"])
+        noons.append(astronomy.sun_events(day, Place(lat, lon))["solar_noon"])
         day = day.add_days(1)
     gaps = np.diff(noons)
     assert gaps.min() > 86400 - 60

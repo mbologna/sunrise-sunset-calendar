@@ -1,32 +1,32 @@
-"""Helper functions for calendar generation.
-
-iCalendar formatting, formatting of times and lengths, year facts, and the
-text of each event description.
-"""
+"""The text of each event: its sections, schedules and explanations."""
 
 from __future__ import annotations
 
 import math
 import re
-from collections.abc import Callable
-from itertools import pairwise
 from typing import TypedDict
 
-from . import cache
-from .astronomy import calculate_equinox_solstice, moon_phases_between
-from .clock import (
-    ISO_DATE,
-    LocalDate,
-    current_zone,
-    days_later,
-    format_local_time,
-    local,
-    local_timestamp,
-    utc_timestamp,
+from .astronomy import moon_phase, moon_phases_between, sun_events
+from .clock import LocalDate
+from .formatting import (
+    format_clock_shift,
+    format_comparison,
+    format_duration,
+    format_extremes,
+    format_local,
+    format_percent,
+    format_range_bar,
+    format_runs,
+    format_signed_length,
+    moon_phase_emoji,
+    moon_phase_name,
+    schedule_entry,
 )
 from .numbers import round_int
-from .periods import LIGHTS, Span, light_of
+from .periods import Span
+from .place import Place
 from .strings import STRINGS, DayFactKind
+from .year import week_summary
 
 S = STRINGS
 
@@ -69,256 +69,8 @@ class DayContext(TypedDict):
     night: NightInfo
     # The 📊 block: the date's 24 hours as a bar, with each kind of light's share
     hours: str
-
-
-# ============================================================================
-# DURATIONS
-# ============================================================================
-
-
-def format_duration(seconds: int, with_seconds: bool = False) -> str:
-    """A duration compactly: "9h 05m", "32m", or with seconds "2m 05s".
-
-    Seconds are shown only when asked for and under an hour; otherwise the
-    value is rounded to the minute. The sign is ignored.
-    """
-    units = S["units"]
-    seconds = abs(seconds)
-    if with_seconds and seconds < 3600:
-        if seconds < 60:
-            return units["seconds"].format(seconds)
-        return units["minutes_seconds"].format(seconds // 60, seconds % 60)
-    minutes = round_int(seconds / 60)
-    if minutes < 60:
-        return units["minutes"].format(minutes)
-    return units["hours_minutes"].format(minutes // 60, minutes % 60)
-
-
-def format_signed_duration(seconds: int) -> str:
-    """A signed duration rounded to the minute, with a true minus sign as every other change: "+15m", "−1h 05m"."""
-    return ("−" if seconds <= -30 else "+") + format_duration(seconds)
-
-
-# ============================================================================
-# ICALENDAR
-# ============================================================================
-
-
-def ical_text_property(name: str, text: str) -> str:
-    """A TEXT property line per RFC 5545: escaped, then folded at 75 octets.
-
-    Folding never splits a multibyte UTF-8 character: a line ends before the
-    first character that would take it past 75 octets, and each continuation
-    line starts with a space.
-    """
-    # Backslashes first, so the escapes added below are not doubled
-    text = text.replace("\\", "\\\\")
-    text = text.replace("\r\n", "\\n").replace("\r", "\\n").replace("\n", "\\n")
-    text = text.replace(",", "\\,").replace(";", "\\;")
-
-    line = name + ":" + text
-    data = line.encode("utf-8", "surrogateescape")
-    n = len(data)
-    if n <= 75:
-        return line + "\r\n"
-    parts = []
-    start = 0
-    room = 75
-    while n - start > room:
-        cut = start + room
-        # Never cut inside a character: back up over UTF-8 continuation bytes
-        while 0x80 <= data[cut] <= 0xBF:
-            cut -= 1
-        parts.append(data[start:cut])
-        start = cut
-        room = 74
-    parts.append(data[start:])
-    return b"\r\n ".join(parts).decode("utf-8", "surrogateescape") + "\r\n"
-
-
-def format_ical_description(text: str) -> str:
-    return ical_text_property("DESCRIPTION", text)
-
-
-# ============================================================================
-# MOON NAMES
-# ============================================================================
-
-
-def get_moon_phase_emoji(phase_name: str, lat: float = 0.0) -> str:
-    """The moon phase emoji as the moon looks from the observer's hemisphere."""
-    return S["moon_phases"].get(phase_name, S["moon_phase_unknown"])[1 if lat < 0 else 0]
-
-
-def moon_phase_name(phase_name: str) -> str:
-    return S["moon_phases"].get(phase_name, S["moon_phase_unknown"])[2]
-
-
-# ============================================================================
-# FORMATTING
-# ============================================================================
-
-
-def format_local(timestamp: int, fmt: str = "time") -> str:
-    """A timestamp in one of the strings' date formats, in the default time zone."""
-    return format_local_time(timestamp, S["formats"][fmt])
-
-
-def format_time(timestamp: int | None) -> str:
-    """A time of day, or a dash when the event does not occur."""
-    return S["none"] if timestamp is None else format_local(timestamp)
-
-
-def format_range_bar(seconds: int, shortest: int, longest: int, width: int = 10) -> str:
-    """Where a length sits in the year's range, as a marker on a track: "9h 08m ─●──────── 15h 14m".
-
-    A marker rather than a fill: a filled bar needs an "empty" colour, and in dark mode a white square
-    glows while a black one vanishes, so a fill reads backwards. Both characters take one column.
-    """
-    span = longest - shortest
-    cell = round_int((seconds - shortest) / span * (width - 1)) if span > 0 else (width - 1) // 2
-    cell = max(0, min(width - 1, cell))
-    labels = S["labels"]
-    track = labels["year_track"] * cell + labels["year_marker"] + labels["year_track"] * (width - 1 - cell)
-    return format_duration(shortest) + " " + track + " " + format_duration(longest)
-
-
-def format_hours_block(timeline: dict, day: LocalDate) -> str:
-    """The date's hours as a bar of two-hour cells from midnight to midnight, then each kind of light
-    with its length and share: "00 🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦 24", "🟨 Daylight · 8h 59m · 37%".
-
-    A cell shows the light that fills most of it, the brighter on a tie. A light the date has always
-    gets a cell, the one it fills most, so an hour of polar daylight still shows. Kinds the date lacks
-    are left out of the list: under the midnight sun it is daylight alone.
-    """
-    texts = S["hours"]
-    midnights = (day.set_time(0, 0).ts, day.add_days(1).set_time(0, 0).ts)
-    bounds = [day.set_time(hour, 0).ts for hour in range(0, 24, 2)] + [midnights[1]]
-    overlaps = []
-    for cell_start, cell_end in pairwise(bounds):
-        overlap = dict.fromkeys(LIGHTS, 0)
-        for start, end, kind in timeline["segments"]:
-            overlap[light_of(kind)] += max(0, min(end, cell_end) - max(start, cell_start))
-        overlaps.append(overlap)
-    cells = [max(LIGHTS, key=overlap.__getitem__) for overlap in overlaps]
-    for light in LIGHTS:
-        if light not in cells:
-            # The cell it fills most, among those it is in whose light keeps another cell
-            spare = [
-                (overlaps[i][light], i)
-                for i, cell in enumerate(cells)
-                if overlaps[i][light] > 0 and cells.count(cell) > 1
-            ]
-            if spare:
-                cells[max(spare)[1]] = light
-
-    lines = [
-        S["headers"]["hours"].format(round_int((midnights[1] - midnights[0]) / 3600)),
-        texts["bar"].format("".join(texts["cells"][cell] for cell in cells)),
-    ]
-    for light in LIGHTS:
-        seconds = timeline["seconds"][light]
-        if seconds > 0:
-            share = f"{timeline['percent'][light]}%"
-            lines.append(
-                texts["line"].format(texts["cells"][light], texts["names"][light], format_duration(seconds), share)
-            )
-    return "\n".join(lines)
-
-
-def format_extremes(
-    kind: str, seconds: int, shortest: tuple[int, int], longest: tuple[int, int], lengths: list[int]
-) -> list[str]:
-    """Today among the year's days (or nights): the shortest and the longest, then its rank.
-
-    "Shortest Dec 21 · +29m (+5.2%)", "Longer than 58 of 365 days (16%)". On the extreme day itself, a
-    line naming it stands in for the rank and for that extreme.
-    """
-    texts = S["year"][kind]
-
-    def day(ts: int) -> str:
-        return format_local(ts, "date_short")
-
-    def versus(text: str, extreme: tuple[int, int]) -> str:
-        # Seconds matter only for a gap under a minute
-        diff = seconds - extreme[0]
-        return text.format(day(extreme[1]), format_signed_length(diff, abs(diff) < 60, extreme[0]))
-
-    # Only the extreme day itself, allowing for rounding
-    if seconds - shortest[0] <= 2:
-        return [texts["is_shortest"], versus(texts["longest"], longest)]
-    if longest[0] - seconds <= 2:
-        return [texts["is_longest"], versus(texts["shortest"], shortest)]
-    shorter = sum(1 for length in lengths if length < seconds)
-    rank = texts["rank"].format(shorter, len(lengths), f"{round_int(100 * shorter / len(lengths))}%")
-    return [versus(texts["shortest"], shortest), versus(texts["longest"], longest), rank]
-
-
-def format_comparison(diff_seconds: int, referent: str, base: int) -> str:
-    """A length against an earlier one, the change first and in words: "1m 50s shorter than yesterday
-    (−0.3%)", the percentage of base. From ten minutes (near the poles) to the minute, as sunrise's shift,
-    which also keeps "59m shorter than last night" within a popup line."""
-    texts = S["comparisons"]
-    if diff_seconds == 0:
-        return texts["same"].format(referent)
-    length = format_duration(diff_seconds, abs(diff_seconds) < 600)
-    line = texts["longer" if diff_seconds > 0 else "shorter"].format(length, referent)
-    percent = format_percent(diff_seconds, base)
-    return line if percent is None else texts["percent"].format(line, percent)
-
-
-def format_signed_length(diff_seconds: int, with_seconds: bool, base: int) -> str:
-    """A change in length with its sign and, when it shows, its percentage of base: "+29m (+5.2%)"."""
-    length = ("+" if diff_seconds > 0 else "−") + format_duration(diff_seconds, with_seconds)
-    percent = format_percent(diff_seconds, base)
-    return length if percent is None else S["comparisons"]["percent"].format(length, percent)
-
-
-def format_percent(diff: float, base: float) -> str | None:
-    """A signed percentage of base: "−0.3%", "+5.2%", "−37%".
-
-    One decimal under 10%, whole numbers from there, and a true minus sign. None when there is
-    nothing to compare against (a base of zero) or the change rounds to 0.0%.
-    """
-    if base <= 0:
-        return None
-    value = 100 * diff / base
-    sign = "+" if value > 0 else "−"
-    magnitude = round(abs(value), 1)
-    if magnitude == 0:
-        return None
-    return sign + (f"{magnitude:.1f}" if magnitude < 10 else str(round_int(abs(value)))) + "%"
-
-
-def format_clock_shift(shift_seconds: int) -> str:
-    """How far an event moved on the clock since the day before: "1m 18s later".
-
-    From ten minutes (polar days, where sunrise can move by most of an hour), to the minute.
-    """
-    texts = S["clock"]
-    if abs(shift_seconds) < 1:
-        return texts["same"]
-    length = format_duration(shift_seconds, abs(shift_seconds) < 600)
-    return texts["later" if shift_seconds > 0 else "earlier"].format(length)
-
-
-def schedule_entry(start: int | None, end: int | None, label: str, note: str | None, whole: str = "all_day") -> str:
-    """One schedule entry, time first, then an optional indented note. Without either end it lasts the
-    whole of its day, or its night when whole is "all_night"."""
-    texts = S["schedule"]
-    if start is None:
-        when = texts[whole] if end is None else texts["until"].format(format_local(end))
-    elif end is None:
-        when = texts["from"].format(format_local(start))
-    else:
-        when = format_local(start) + "–" + format_local(end)
-    line = texts["entry"].format(when, label)
-    return line + "\n" + ("" if note is None else texts["indent"] + note + "\n")
-
-
-def format_schedule_span(label: str, span: Span, note: str) -> str:
-    """One twilight as a schedule entry."""
-    return schedule_entry(span[0], span[1], label, note)
+    # Each kind of light's whole-percentage share of the date, as the titles show it
+    shares: dict[str, int]
 
 
 def format_moon_section(moon: dict) -> str:
@@ -331,7 +83,7 @@ def format_moon_section(moon: dict) -> str:
     texts = S["moon"]
     lat = moon.get("lat", 0.0)
     lit = round_int(moon["illumination"])
-    emoji = get_moon_phase_emoji(moon["phase_name"], lat)
+    emoji = moon_phase_emoji(moon["phase_name"], lat)
 
     lines = [texts["current"].format(moon_phase_name(moon["phase_name"]), lit)]
     # A principal phase that happens during the night, to the minute
@@ -406,106 +158,12 @@ def moonless_windows(rise_set: dict, start: int, stop: int) -> list[list[int]]:
     return windows
 
 
-# ============================================================================
-# YEAR PROFILE
-# ============================================================================
-
-
-def get_year_profile(lat: float, lon: float, year: int, utc_offset: float) -> list[dict]:
-    """Solar calculations for every day of a year at one fixed UTC offset.
-
-    Each day also has its local noon ("timestamp") and the instant its fractions count from ("midnight").
-    """
-    from .astronomy import calculate_sun_times
-
-    key = f"{lat:.4f}:{lon:.4f}:{year}:{utc_offset:.2f}"
-    store = cache.get().year_profile
-    if key not in store:
-        profile = []
-        days_in_year = 366 if _is_leap(year) else 365
-        for day in range(1, days_in_year + 1):
-            timestamp = local_timestamp(year, 1, day, 12, 0, 0)
-            y, m, d = _local_parts(timestamp)
-            midnight = utc_timestamp(y, m, d, 0, 0, 0) - round_int(utc_offset * 3600)
-            profile.append(
-                {"timestamp": timestamp, "midnight": midnight} | calculate_sun_times(y, m, d, lat, lon, utc_offset)
-            )
-        store[key] = profile
-    return store[key]
-
-
-def _is_leap(year: int) -> bool:
-    return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
-
-
-def _local_parts(timestamp: int) -> tuple[int, int, int]:
-    lt = local(timestamp)
-    return lt.year, lt.month, lt.day
-
-
-def get_week_summary(week_start: int, lat: float, lon: float, utc_offset: float) -> dict:
-    """Daylight over the seven days from week_start: first and last lengths, change and trend."""
-    from .astronomy import calculate_sun_times
-
-    key = f"{week_start}:{lat:.4f}:{lon:.4f}:{utc_offset:.2f}"
-    store = cache.get().week_summary
-    if key in store:
-        return store[key]
-
-    lengths = []
-    for i in range(7):
-        parts = _local_parts(days_later(week_start, i))
-        result = calculate_sun_times(*parts, lat, lon, utc_offset)
-        lengths.append(result["daylength_h"] * 3600)
-
-    total = lengths[-1] - lengths[0]
-    trend = "increasing" if total > 300 else ("decreasing" if total < -300 else "stable")
-    summary = {"start_length": lengths[0], "end_length": lengths[-1], "total_change": total, "trend": trend}
-    store[key] = summary
-    return summary
-
-
-def day_runs(flags: list[bool], timestamps: list[int]) -> list[list[int]]:
-    """Runs of consecutive true flags; a run spanning New Year stays whole."""
-    n = len(flags)
-    if True not in flags:
-        return []
-    if False not in flags:
-        return [[timestamps[0], timestamps[n - 1]]]
-
-    # Start scanning just after a false day, so no run is cut at the year boundary
-    offset = flags.index(False) + 1
-    runs = []
-    run_start = None
-    for i in range(n + 1):
-        idx = (offset + i) % n
-        if i < n and flags[idx]:
-            if run_start is None:
-                run_start = idx
-        elif run_start is not None:
-            runs.append([timestamps[run_start], timestamps[(idx - 1 + n) % n]])
-            run_start = None
-    runs.sort(key=lambda r: r[0])
-    return runs
-
-
-def format_runs(runs: list[list[int]]) -> str:
-    """Date runs: "May 18 to Jul 25 and from Nov 28 to Jan 14"."""
-    return S["range_join"].join(
-        S["date_range"].format(format_local(run[0], "date_short"), format_local(run[1], "date_short")) for run in runs
-    )
-
-
-def twilight_bands() -> dict[str, dict]:
-    """The six twilights: subscription flag, depression angles bounding them, and UID prefix."""
-    return _TWILIGHT_BANDS
-
-
 def _band(flag: str, deep: int, high: int, morning: bool, uid: str) -> dict:
     return {"flag": flag, "deep": deep, "high": high, "morning": morning, "uid": uid}
 
 
-_TWILIGHT_BANDS = {
+# The six twilights: subscription flag, the depression angles bounding them, and UID prefix
+TWILIGHT_BANDS = {
     "morning_astronomical": _band("astro", 18, 12, True, "morning-astronomical-twilight"),
     "morning_nautical": _band("nautical", 12, 6, True, "morning-nautical-twilight"),
     "morning_civil": _band("civil", 6, 0, True, "morning-civil-twilight"),
@@ -513,135 +171,6 @@ _TWILIGHT_BANDS = {
     "evening_nautical": _band("nautical", 12, 6, False, "evening-nautical-twilight"),
     "evening_astronomical": _band("astro", 18, 12, False, "evening-astronomical-twilight"),
 }
-
-
-def _pick_first(values: list[float], target: float) -> int:
-    for i, v in enumerate(values):
-        if v == target:
-            return i
-    raise ValueError(target)
-
-
-def _sunlit_all_date(day: dict) -> bool:
-    """Whether a day's one sunrise or sunset falls on another date, leaving the sun up all its date.
-
-    A solar day runs from solar midnight to solar midnight, so the first sunset after the
-    midnight sun can come after local midnight: the calendar date before it has no sunset.
-    """
-    rise, set_ = day["sunrise_frac"], day["sunset_frac"]
-    if (rise is None) == (set_ is None):
-        return False
-    instant = day["midnight"] + round_int((set_ if rise is None else rise) * 86400)
-    return format_local_time(instant, ISO_DATE) != format_local_time(day["timestamp"], ISO_DATE)
-
-
-def year_summary(lat: float, lon: float, year: int, utc_offset: float) -> dict:
-    """Facts about a location's year, derived from its year profile."""
-    memo = cache.get().year_summary
-    key = f"{lat:.4f}:{lon:.4f}:{year}:{utc_offset:.2f}:{current_zone()}"
-    if key in memo:
-        return memo[key]
-
-    days = get_year_profile(lat, lon, year, utc_offset)
-    timestamps = [d["timestamp"] for d in days]
-    lengths = [d["daylength_h"] for d in days]
-
-    def pick(values: list[float], choose: Callable[[list[float]], float]) -> list[float]:
-        i = _pick_first(values, choose(values))
-        return [values[i], timestamps[i]]
-
-    polar_day = [d["polar"] == "day" or _sunlit_all_date(d) for d in days]
-    polar_night = [d["polar"] == "night" for d in days]
-    # No astronomical night: the sun never crosses -18° because it stays above it at midnight
-    white_nights = [d["astro_begin_frac"] is None and abs(lat + d["declination_deg"]) - 90 > -18 for d in days]
-
-    # Night lengths by day, sunset to the next sunrise, with the solar-noon stand-in for days the sun
-    # doesn't rise (polar night). December's last night borrows January 1 for its morning.
-    nights: list[int | None] = []
-    count = len(days)
-    for i, d in enumerate(days):
-        j = (i + 1) % count
-        start = d["sunset_frac"]
-        if start is None:
-            start = d["solar_noon_frac"] if polar_night[i] else None
-        end = days[j]["sunrise_frac"]
-        if end is None:
-            end = days[j]["solar_noon_frac"] if polar_night[j] else None
-        if start is None or end is None:
-            nights.append(None)
-        elif d["sunset_frac"] is None and days[j]["sunrise_frac"] is None:
-            nights.append(86400)  # around the clock, solar noon to solar noon: 24 hours, as periods.span_length()
-        else:
-            nights.append(round_int((end + 1 - start) * 86400))
-
-    polar = True in polar_day or True in polar_night
-    result = {
-        "days": days,
-        "polar": polar,
-        "daylight_min": pick(lengths, min),
-        "daylight_max": pick(lengths, max),
-        "midnight_sun": day_runs(polar_day, timestamps),
-        "polar_night": day_runs(polar_night, timestamps),
-        "white_nights": day_runs(white_nights, timestamps),
-        "nights": nights,
-    }
-    memo[key] = result
-    return result
-
-
-def year_day_facts(year: dict) -> dict[str, list[dict]]:
-    """Days worth an all-day event because something changes that day, by local date."""
-    days = year["days"]
-    n = len(days)
-    facts: dict[str, list[dict]] = {}
-
-    def add(index: int, fact: dict) -> None:
-        facts.setdefault(format_local_time(days[index]["timestamp"], ISO_DATE), []).append({"index": index} | fact)
-
-    for event, field in (("sunrise", "sunrise_frac"), ("sunset", "sunset_frac")):
-        values = [d[field] for d in days]
-        for i in range(n):
-            window = [values[(i + k + n) % n] for k in range(-20, 21)]
-            if None in window:
-                continue
-            before = window[:20]
-            after = window[21:]
-            is_min = values[i] < min(before) and values[i] <= min(after)
-            is_max = values[i] > max(before) and values[i] >= max(after)
-            if not is_min and not is_max:
-                continue
-            # How many days around the turn stay within a minute of it
-            stable = 1
-            for direction in (1, -1):
-                for distance in range(1, 60):
-                    other = values[(i + direction * distance + n) % n]
-                    if other is None or abs(other - values[i]) * 86400 > 60:
-                        break
-                    stable += 1
-            add(i, {"kind": event + ("_earliest" if is_min else "_latest"), "stable": stable})
-
-    hours = [d["daylength_h"] for d in days]
-    for i in range(n - 1):
-        if (hours[i] - 12) * (hours[i + 1] - 12) <= 0 and hours[i] != hours[i + 1]:
-            closer = i if abs(hours[i] - 12) <= abs(hours[i + 1] - 12) else i + 1
-            kind = "twelve_hours_rising" if hours[i + 1] > hours[i] else "twelve_hours_falling"
-            add(closer, {"kind": kind})
-
-    timestamps = [d["timestamp"] for d in days]
-    for period in ("midnight_sun", "polar_night", "white_nights"):
-        for start, end in year[period]:
-            first = timestamps.index(start)
-            last = timestamps.index(end)
-            length = (last - first + n) % n + 1
-            if length >= n:
-                continue
-            # A Night event belongs to its evening, so the first night without full darkness
-            # is the evening before the first morning without astronomical dawn
-            begins = (first - 1 + n) % n if period == "white_nights" else first
-            add(begins, {"kind": f"{period}_begins", "days": length})
-            add((last + 1) % n, {"kind": f"{period}_ends", "days": length})
-
-    return facts
 
 
 _TURN = re.compile(r"^(sunrise|sunset)_(earliest|latest)$")
@@ -701,33 +230,6 @@ def location_facts(year: dict) -> list[str]:
         if year[fact]:
             facts.append(texts[fact].format(format_runs(year[fact])))
     return facts
-
-
-# ============================================================================
-# EQUINOXES AND SOLSTICES
-# ============================================================================
-
-_SEASONS_NORTH = {
-    "march_equinox": "spring_equinox",
-    "june_solstice": "summer_solstice",
-    "september_equinox": "autumn_equinox",
-    "december_solstice": "winter_solstice",
-}
-_SEASONS_SOUTH = {
-    "march_equinox": "autumn_equinox",
-    "june_solstice": "winter_solstice",
-    "september_equinox": "spring_equinox",
-    "december_solstice": "summer_solstice",
-}
-
-
-def get_special_astronomical_events(year: int, lat: float) -> list[dict]:
-    """Equinoxes and solstices of a year, named by the season they start at the latitude."""
-    seasons = _SEASONS_NORTH if lat >= 0 else _SEASONS_SOUTH
-    return [
-        {"key": key, "season": seasons[key], "date": timestamp}
-        for key, timestamp in calculate_equinox_solstice(year).items()
-    ]
 
 
 def season_description(event: dict, ev: dict, year: dict, lat: float) -> str:
@@ -794,14 +296,9 @@ def section_text(lines: list[str], sun: list[str], day: list[str]) -> str:
     return "\n\n".join(parts)
 
 
-# ============================================================================
-# EVENT DESCRIPTIONS
-# ============================================================================
-
-
 def missing_boundaries(key: str, span: Span) -> tuple[bool, bool]:
     """Which of a twilight's boundary angles the sun fails to reach: (deep missing, shallow missing)."""
-    morning = _TWILIGHT_BANDS[key]["morning"]
+    morning = TWILIGHT_BANDS[key]["morning"]
     return span[2 if morning else 3] == "solar_midnight", span[3 if morning else 2] == "solar_noon"
 
 
@@ -813,8 +310,8 @@ def twilight_details(key: str, span: Span, ev: dict, spans: dict[str, Span | Non
     the event's schedule lists them all, with their times.
     """
     half = key.split("_")[0]
-    others = [k for k, band in _TWILIGHT_BANDS.items() if k != key and k.startswith(half + "_")]
-    own_events = any(enabled[_TWILIGHT_BANDS[k]["flag"]] and spans[k] is not None for k in others)
+    others = [k for k, band in TWILIGHT_BANDS.items() if k != key and k.startswith(half + "_")]
+    own_events = any(enabled[TWILIGHT_BANDS[k]["flag"]] and spans[k] is not None for k in others)
     lines = [twilight_note(key, span)] + ([format_sequence(key, spans)] if own_events else [])
     path = twilight_path(key, span, ev)
     if path is not None:
@@ -925,7 +422,7 @@ def twilight_path(key: str, span: Span, ev: dict) -> str | None:
     if not deep_missing and not high_missing:
         return None
 
-    band = _TWILIGHT_BANDS[key]
+    band = TWILIGHT_BANDS[key]
     texts = S["about_dynamic"]
     noon = round_int(abs(ev["noon_elevation"]))
     midnight = round_int(abs(ev["midnight_elevation"]))
@@ -1129,7 +626,7 @@ def build_night_schedule(c: DayContext) -> str:
                 span = spans.get(key)
                 if span is not None:
                     entries.append(
-                        (span[0], format_schedule_span(S["schedule_names"][key], span, twilight_note(key, span)))
+                        (span[0], schedule_entry(span[0], span[1], S["schedule_names"][key], twilight_note(key, span)))
                     )
     dark = dark_entry(c)
     if dark is not None:
@@ -1152,8 +649,10 @@ def build_supplemental(
     entries = light_entries(c["ev"], light or []) + (extra or [])
     for key in twilights:
         span = c["spans"][key]
-        if not c["enabled"][_TWILIGHT_BANDS[key]["flag"]] and span is not None:
-            entries.append((span[0], format_schedule_span(S["schedule_names"][key], span, twilight_note(key, span))))
+        if not c["enabled"][TWILIGHT_BANDS[key]["flag"]] and span is not None:
+            entries.append(
+                (span[0], schedule_entry(span[0], span[1], S["schedule_names"][key], twilight_note(key, span)))
+            )
 
     details = ""
     span = c["spans"][period]
@@ -1167,3 +666,44 @@ def build_supplemental(
     entries.sort(key=lambda e: e[0])
     schedule = "" if not entries else S["headers"][header] + "\n" + "".join(e[1] for e in entries).rstrip("\n")
     return schedule, details
+
+
+def week_description(day: LocalDate, ev: dict, place: Place) -> tuple[str, str]:
+    """The weekly summary from Sunday day: its title and, in the sections the other events use, the sun's
+    times, the daylight and the moon's principal phases."""
+    lat = place.lat
+    week = week_summary(day.ts, place, ev["utc_offset"])
+    texts = S["week"]
+    phases = moon_phases_between(day.ts, day.add_days(7).ts)
+    if phases:
+        emoji = moon_phase_emoji(phases[0]["name"], lat)
+        moon_lines = [
+            S["moon"]["phase_at"].format(moon_phase_name(p["name"]), format_local(p["timestamp"], "datetime"))
+            for p in phases
+        ]
+    else:
+        phase_name = moon_phase(day.ts)["phase_name"]
+        emoji = moon_phase_emoji(phase_name, lat)
+        moon_lines = [S["moon"]["phase_now"].format(moon_phase_name(phase_name))]
+
+    sections = [texts["range"]]
+    # Clock times people notice: in December sunsets stop getting earlier while sunrises keep getting later
+    saturday = sun_events(day.add_days(6), place)
+    if None not in (ev["sunrise"], ev["sunset"], saturday["sunrise"], saturday["sunset"]):
+        sections.append(
+            S["headers"]["sun"]
+            + "\n"
+            + texts["sunrise"].format(format_local(ev["sunrise"]), format_local(saturday["sunrise"]))
+            + "\n"
+            + texts["sunset"].format(format_local(ev["sunset"]), format_local(saturday["sunset"]))
+        )
+    start_length, end_length = round_int(week["start_length"]), round_int(week["end_length"])
+    lengths = texts["daylight"].format(format_duration(start_length), format_duration(end_length))
+    percent = format_percent(end_length - start_length, start_length)
+    if percent is not None:
+        lengths = S["comparisons"]["percent"].format(lengths, percent)
+    sections.append(S["headers"]["daylight_plain"] + "\n" + lengths)
+    sections.append(S["headers"]["moon"].format(emoji) + "\n" + "\n".join(moon_lines))
+
+    summary = S["week_titles"][week["trend"]].format(format_duration(round_int(week["total_change"])))
+    return summary, "\n\n".join(sections)

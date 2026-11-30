@@ -24,8 +24,6 @@ import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from email.parser import BytesParser
-from email.policy import HTTP
 from importlib import resources
 from urllib.parse import parse_qsl, urlencode
 from wsgiref.types import StartResponse, WSGIApplication, WSGIEnvironment
@@ -34,6 +32,7 @@ from .api import now_json
 from .astronomy import FIRST_YEAR, LAST_YEAR
 from .clock import zone
 from .feed import Options, render_feed
+from .place import Place
 from .strings import STRINGS
 from .timezones import timezone_identifiers, timezone_set
 from .web import DEFAULT_LAT, DEFAULT_LAT_TEXT, DEFAULT_LON, DEFAULT_LON_TEXT, DEFAULT_TIMEZONE, render_page
@@ -268,7 +267,7 @@ def api_now(query: dict[str, bytes], now: int) -> tuple[str, bytes, list[tuple[s
         return error("at must be a Unix time or an ISO 8601 date and time")
     if not FIRST_YEAR <= datetime.fromtimestamp(at, UTC).year <= LAST_YEAR:
         return error(f"at must fall between {FIRST_YEAR} and {LAST_YEAR}")
-    body = json.dumps(now_json(lat, lon, zone_name, at), separators=(",", ":"), ensure_ascii=False)
+    body = json.dumps(now_json(Place(lat, lon), zone_name, at), separators=(",", ":"), ensure_ascii=False)
     return "200 OK", body.encode(), [JSON, NO_STORE]
 
 
@@ -289,7 +288,7 @@ def verify_token(config: Config, provided: bytes) -> bool:
 
 
 def _form(environ: WSGIEnvironment) -> dict[str, bytes]:
-    """The fields of a POSTed form: urlencoded or multipart, files left out."""
+    """The fields of a POSTed urlencoded form, the only kind the page sends."""
     content_type = environ.get("CONTENT_TYPE", "")
     try:
         length = int(environ.get("CONTENT_LENGTH") or 0)
@@ -302,22 +301,6 @@ def _form(environ: WSGIEnvironment) -> dict[str, bytes]:
     media = content_type.split(";", 1)[0].strip().lower()
     if media == "application/x-www-form-urlencoded":
         return parse_query(body)
-    if media == "multipart/form-data":
-        message = BytesParser(policy=HTTP).parsebytes(
-            b"Content-Type: " + content_type.encode("latin-1") + b"\r\n\r\n" + body
-        )
-        fields: dict[str, bytes] = {}
-        if message.is_multipart():
-            for part in message.iter_parts():
-                if part.get_filename() is not None:
-                    continue
-                name = part.get_param("name", header="content-disposition")
-                # EmailMessage decodes RFC 2231 values (name*=) to str; only the compat32
-                # policy returns them as (charset, language, value) tuples
-                if isinstance(name, str) and name:
-                    payload = part.get_payload(decode=True)
-                    fields[name] = payload if isinstance(payload, bytes) else b""
-        return fields
     return {}
 
 
@@ -351,8 +334,7 @@ def make_app(config: Config | None = None, clock: Callable[[], float] = time.tim
             filename, content_type = ASSETS[path]
             body = resources.files(__package__).joinpath("assets", filename).read_bytes()
             return respond("200 OK", body, [("Content-Type", content_type)])
-        # The page and feed at /, the health check at /health, JSON at /api/v2/now. The PHP
-        # version's /sunrise-sunset-calendar.php and /?health are gone (2026-11-19).
+        # The page and feed at /, the health check at /health, JSON at /api/v2/now
         if path not in ("/", "/health", API_NOW):
             return respond("404 Not Found", b"Not Found", [("Content-Type", "text/plain; charset=utf-8"), NO_STORE])
 

@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Iterable
 from dataclasses import dataclass, field
+from zoneinfo import ZoneInfo
 
 from . import cache
-from .astronomy import get_accurate_moon_phase, moon_phases_between, moon_rise_set, sun_events
+from .astronomy import moon_phase, moon_rise_set, sun_events
 from .clock import BASIC_DATE, ICAL_UTC, ISO_DATE, LocalDate, format_local_time, format_utc_time, use_zone, zone
-from .helpers import (
+from .describe import (
+    TWILIGHT_BANDS,
     DayContext,
     build_dawn_supplemental,
     build_dusk_supplemental,
@@ -17,33 +18,24 @@ from .helpers import (
     day_fact_text,
     daylight_about,
     daylight_details,
-    format_comparison,
-    format_duration,
-    format_hours_block,
     format_light_block,
-    format_local,
-    format_percent,
-    format_signed_duration,
-    get_moon_phase_emoji,
-    get_special_astronomical_events,
-    get_week_summary,
-    ical_text_property,
     location_facts,
     meteorological_fact,
-    moon_phase_name,
     night_about,
     night_details,
     season_description,
     sun_section,
     twilight_about,
-    twilight_bands,
     twilight_details,
-    year_day_facts,
-    year_summary,
+    week_description,
 )
+from .formatting import format_comparison, format_duration, format_hours_block, format_signed_duration, moon_phase_emoji
+from .ical import Output, ical_duration, ical_event, ical_text_property
 from .numbers import format_coordinate, round_int
 from .periods import Span, day_timeline, solar_spans, span_length
+from .place import Place
 from .strings import STRINGS as S
+from .year import special_astronomical_events, year_day_facts, year_summary
 
 
 @dataclass
@@ -68,22 +60,9 @@ class Options:
     # Seconds since the epoch for DTSTAMP and "today"; the current time when None
     now: int | None = None
 
-
-def ical_duration(seconds: int) -> str:
-    """An iCalendar duration, in hours when whole."""
-    return f"PT{seconds // 3600}H" if seconds % 3600 == 0 else f"PT{seconds}S"
-
-
-def ical_event(uid: str, dates: list[str], summary: str, description: str, dtstamp: str) -> str:
-    """One VEVENT."""
-    return (
-        f"BEGIN:VEVENT\r\nUID:{uid}\r\nDTSTAMP:{dtstamp}\r\n"
-        + "\r\n".join(dates)
-        + "\r\n"
-        + ical_text_property("SUMMARY", summary)
-        + ical_text_property("DESCRIPTION", description)
-        + "TRANSP:TRANSPARENT\r\nEND:VEVENT\r\n"
-    )
+    @property
+    def place(self) -> Place:
+        return Place(self.lat, self.lon)
 
 
 def generate_calendar(o: Options) -> str:
@@ -104,34 +83,47 @@ def render_feed(o: Options) -> bytes:
         return _render(o, now)
 
 
+@dataclass(frozen=True)
+class _Feed:
+    """What every event of one feed shares."""
+
+    o: Options
+    tz: ZoneInfo
+    uid_suffix: str
+    dtstamp: str
+
+    def event(self, kind: str, day: LocalDate, dates: list[str], summary: str, description: str) -> str:
+        """One VEVENT, its UID made of its kind, its date and the place."""
+        uid = f"{kind}-{day.format(BASIC_DATE)}-{self.uid_suffix}"
+        return ical_event(uid, dates, summary, description, self.dtstamp)
+
+
+def timed(start: int, end: int) -> list[str]:
+    return ["DTSTART:" + format_utc_time(start, ICAL_UTC), "DTEND:" + format_utc_time(end, ICAL_UTC)]
+
+
+def all_day(day: LocalDate, days: int = 1) -> list[str]:
+    return [
+        "DTSTART;VALUE=DATE:" + day.format(BASIC_DATE),
+        "DTEND;VALUE=DATE:" + day.add_days(days).format(BASIC_DATE),
+    ]
+
+
+def offset_note(start: int, end: int) -> str:
+    """Offsets move an event away from the instants its description names: say so."""
+    if start == 0 and end == 0:
+        return ""
+    return "\n\n" + S["labels"]["offset_note"].format(format_signed_duration(start), format_signed_duration(end))
+
+
 def _render(o: Options, now: int) -> bytes:
     tz = zone(o.timezone)
-    lat = o.lat
-    lon = o.lon
-    enabled = o.enabled
-    uid_suffix = f"{format_coordinate(lat)}-{format_coordinate(lon)}@sun-calendar"
-    dtstamp = format_utc_time(now, ICAL_UTC)
+    lat, lon = o.lat, o.lon
+    f = _Feed(o, tz, f"{format_coordinate(lat)}-{format_coordinate(lon)}@sun-calendar", format_utc_time(now, ICAL_UTC))
     refresh = ical_duration(o.refresh_seconds)
 
-    def timed(start: int, end: int) -> list[str]:
-        return ["DTSTART:" + format_utc_time(start, ICAL_UTC), "DTEND:" + format_utc_time(end, ICAL_UTC)]
-
-    def all_day(day: LocalDate, days: int = 1) -> list[str]:
-        return [
-            "DTSTART;VALUE=DATE:" + day.format(BASIC_DATE),
-            "DTEND;VALUE=DATE:" + day.add_days(days).format(BASIC_DATE),
-        ]
-
-    # Offsets move an event away from the instants its description names; say so
-    def offset_note(start: int, end: int) -> str:
-        if start == 0 and end == 0:
-            return ""
-        return "\n\n" + S["labels"]["offset_note"].format(format_signed_duration(start), format_signed_duration(end))
-
-    custom_note = "\n\n" + o.description if o.description != "" else ""
-
     today = LocalDate.parse(o.today, tz) if o.today is not None else LocalDate.today(tz, now)
-    today_year = year_summary(lat, lon, today.year, today.set_time(12, 0).offset() / 3600)
+    today_year = year_summary(o.place, today.year, today.set_time(12, 0).offset() / 3600)
     place = (S["place_named"] if o.location != "" else S["place_coordinates"]).format(
         o.location, format_coordinate(lat), format_coordinate(lon)
     )
@@ -140,7 +132,7 @@ def _render(o: Options, now: int) -> bytes:
     )
     name = o.location if o.location != "" else f"{format_coordinate(lat)}, {format_coordinate(lon)}"
 
-    out = _Output()
+    out = Output()
     out.extend(
         [
             f"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:{S['calendar_prodid']}\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\n",
@@ -151,254 +143,204 @@ def _render(o: Options, now: int) -> bytes:
         ]
     )
 
-    day_facts: dict[int, dict] = {}
     first = today.add_days(-o.past_days)
     last = today.add_days(o.window_days)
-
     # Equinoxes and solstices by local date, for every year the window touches
-    special_events: dict[str, dict] = {}
+    seasons: dict[str, dict] = {}
     for y in range(first.year, last.year + 1):
-        for event in get_special_astronomical_events(y, lat):
-            special_events[format_local_time(event["date"], ISO_DATE)] = event
-
-    bands = twilight_bands()
-    no_twilight_events = not (enabled["civil"] or enabled["nautical"] or enabled["astro"])
+        for event in special_astronomical_events(y, lat):
+            seasons[format_local_time(event["date"], ISO_DATE)] = event
+    day_facts: dict[int, dict] = {}
 
     day = first
     while day.ts <= last.ts:
-        year = day.year
-        date_str = day.format(BASIC_DATE)
-        ev = sun_events(day, lat, lon)
-        prev = sun_events(day.add_days(-1), lat, lon)
-        nxt = sun_events(day.add_days(1), lat, lon)
-        spans = solar_spans(ev, nxt)
-        timeline = day_timeline(day, lat, lon)
-        year_info = year_summary(lat, lon, year, ev["utc_offset"])
-
-        daylight_seconds = round_int(ev["daylength_h"] * 3600)
-
-        # Clock time of day, so a sunrise that moves with a DST change reads as it does on the clock
-        def clock(ts: int) -> int:
-            # The wall clock's time of day, not the seconds since midnight: a DST date has 23 or 25 hours
-            wall = LocalDate.from_timestamp(ts, tz).wall
-            return wall.hour * 3600 + wall.minute * 60 + wall.second
-
-        def shift(today: int, yesterday: int) -> int:
-            """How far a clock time moved, the short way round midnight: 23:44 to 00:12 is 28 minutes later."""
-            return (clock(today) - clock(yesterday) + 43200) % 86400 - 43200
-
-        clock_shifts: tuple[int, int] | tuple[None, None]
-        if ev["sunrise"] and ev["sunset"] and prev["sunrise"] and prev["sunset"]:
-            clock_shifts = (shift(ev["sunrise"], prev["sunrise"]), shift(ev["sunset"], prev["sunset"]))
-        else:
-            clock_shifts = (None, None)
-
-        night_seconds = span_length(spans["night"]) if spans["night"] else 0
-        last_night_span = solar_spans(prev, ev)["night"]
-        last_night = span_length(last_night_span) if last_night_span else None
-        moon = get_accurate_moon_phase(ev["solar_noon"] + 43200) | {"lat": lat}
-        if spans["night"] is not None:
-            moon["night"] = [spans["night"][0], spans["night"][1]]
-            moon["rise_set"] = moon_rise_set(spans["night"][0], spans["night"][1], lat, lon)
-        if spans["dark"] is not None:
-            moon["dark"] = [spans["dark"][0], spans["dark"][1]]
-
-        # The twilight nearest to daylight and to night carry those periods' blocks
-        # when they aren't events of their own
-        def nearest(keys: tuple[str, ...], spans: dict[str, Span | None] = spans) -> str | None:
-            return next((k for k in keys if enabled[bands[k]["flag"]] and spans[k] is not None), None)
-
-        c: DayContext = {
-            "ev": ev,
-            "spans": spans,
-            "enabled": enabled,
-            "year": year_info,
-            "carriers": {
-                "morning": nearest(("morning_civil", "morning_nautical", "morning_astronomical")),
-                # The night starts at sunset: it goes on the evening twilight nearest it, with the sunset
-                "evening": nearest(("evening_civil", "evening_nautical", "evening_astronomical")),
-                # The dark sky comes after the evening twilights: it goes on the last of them
-                "dark": nearest(("evening_astronomical", "evening_nautical", "evening_civil")),
-            },
-            # Tomorrow morning's twilights go on tonight's Night when no twilight is an event
-            "spans_tomorrow": solar_spans(nxt, sun_events(day.add_days(2), lat, lon))
-            if enabled["daylight"] and no_twilight_events
-            else None,
-            "daylight": {
-                "seconds": daylight_seconds,
-                "change": daylight_seconds - round_int(prev["daylength_h"] * 3600),
-                "sunrise_shift": clock_shifts[0],
-                "sunset_shift": clock_shifts[1],
-            },
-            "night": {
-                "seconds": night_seconds,
-                "comparison": format_comparison(night_seconds - last_night, S["comparisons"]["last_night"], last_night)
-                if spans["night"] and last_night is not None
-                else None,
-                "moon": moon,
-            },
-            "hours": format_hours_block(timeline, day),
-        }
-
-        # Weekly summary: an all-day event spanning Sunday through Saturday, in the sections the
-        # other events use: the sun's times, the daylight, and the moon's principal phases
-        if enabled["daylight"] and day.wall.weekday() == 6:  # Sunday
-            week = get_week_summary(day.ts, lat, lon, ev["utc_offset"])
-            texts = S["week"]
-            phases = moon_phases_between(day.ts, day.add_days(7).ts)
-            if phases:
-                emoji = get_moon_phase_emoji(phases[0]["name"], lat)
-                moon_lines = [
-                    S["moon"]["phase_at"].format(moon_phase_name(p["name"]), format_local(p["timestamp"], "datetime"))
-                    for p in phases
-                ]
-            else:
-                phase_name = get_accurate_moon_phase(day.ts)["phase_name"]
-                emoji = get_moon_phase_emoji(phase_name, lat)
-                moon_lines = [S["moon"]["phase_now"].format(moon_phase_name(phase_name))]
-
-            sections = [texts["range"]]
-            # Clock times people notice: in December sunsets stop getting earlier while sunrises keep getting later
-            saturday = sun_events(day.add_days(6), lat, lon)
-            if None not in (ev["sunrise"], ev["sunset"], saturday["sunrise"], saturday["sunset"]):
-                sections.append(
-                    S["headers"]["sun"]
-                    + "\n"
-                    + texts["sunrise"].format(format_local(ev["sunrise"]), format_local(saturday["sunrise"]))
-                    + "\n"
-                    + texts["sunset"].format(format_local(ev["sunset"]), format_local(saturday["sunset"]))
-                )
-            start_length, end_length = round_int(week["start_length"]), round_int(week["end_length"])
-            lengths = texts["daylight"].format(format_duration(start_length), format_duration(end_length))
-            percent = format_percent(end_length - start_length, start_length)
-            if percent is not None:
-                lengths = S["comparisons"]["percent"].format(lengths, percent)
-            sections.append(S["headers"]["daylight_plain"] + "\n" + lengths)
-            sections.append(S["headers"]["moon"].format(emoji) + "\n" + "\n".join(moon_lines))
-            desc = "\n\n".join(sections)
-
-            summary = (S["week_titles"][week["trend"]]).format(format_duration(round_int(week["total_change"])))
-            out.append(ical_event(f"week-{date_str}-{uid_suffix}", all_day(day, 7), summary, desc, dtstamp))
-
-        # Days when something changes: all day, so they show without opening anything
-        if year not in day_facts:
-            day_facts[year] = year_day_facts(year_info)
-        for fact in day_facts[year].get(day.format(ISO_DATE), []):
-            title, text = day_fact_text(fact, ev, year_info)
-            slug = fact["kind"].replace("_", "-")
-            out.append(ical_event(f"{slug}-{date_str}-{uid_suffix}", all_day(day), title, text, dtstamp))
-        meteorological = meteorological_fact(day, lat)
-        if meteorological is not None:
-            season, title, text = meteorological
-            uid = f"meteorological-{season}-{date_str}-{uid_suffix}"
-            out.append(ical_event(uid, all_day(day), title, text, dtstamp))
-
-        # Equinoxes and solstices: all day on the local date, exact moment in the description
-        special = special_events.get(day.format(ISO_DATE))
-        if special:
-            out.append(
-                ical_event(
-                    special["season"].replace("_", "-") + f"-{date_str}-{uid_suffix}",
-                    all_day(day),
-                    S["seasons"][special["season"]]["title"],
-                    season_description(special, ev, year_info, lat),
-                    dtstamp,
-                )
-            )
-
-        # Twilights
-        for key, band in bands.items():
-            span = spans[key]
-            if not enabled[band["flag"]] or span is None:
-                continue
-            offset = o.rise_offset if band["morning"] else o.set_offset
-
-            # Data first (with the sequence), then the schedule, the sun, the period it leads to, and the explanation.
-            # Without a Daylight event, the twilight nearest sunrise or sunset says how that moved.
-            schedule, period = build_dawn_supplemental(c, key) if band["morning"] else build_dusk_supplemental(c, key)
-            sun = ""
-            if not enabled["daylight"]:
-                if key == c["carriers"]["morning"]:
-                    sun = sun_section(c, "morning")
-                elif key == c["carriers"]["evening"]:
-                    sun = sun_section(c, "evening")
-            parts = [twilight_details(key, span, ev, spans, enabled), schedule, sun, period, twilight_about(key, span)]
-            desc = "\n\n".join(part for part in parts if part) + offset_note(offset, offset)
-
-            out.append(
-                ical_event(
-                    f"{band['uid']}-{date_str}-{uid_suffix}",
-                    timed(span[0] + offset, span[1] + offset),
-                    S["summaries"][key],
-                    desc,
-                    dtstamp,
-                )
-            )
-
-        # Daylight
-        if enabled["daylight"] and spans["daylight"] is not None:
-            start, end = spans["daylight"][0], spans["daylight"][1]
-            # The twilights come after sunset, so the Night lists them
-            parts = [
-                c["hours"],
-                sun_section(c, "day"),
-                S["headers"]["day_length"] + "\n" + daylight_details(c).rstrip(),
-                format_light_block(ev),
-                daylight_about(ev),
-            ]
-            desc = "\n\n".join(part for part in parts if part) + offset_note(o.rise_offset, o.set_offset) + custom_note
-            out.append(
-                ical_event(
-                    f"daylight-{date_str}-{uid_suffix}",
-                    timed(start + o.rise_offset, end + o.set_offset),
-                    S["summaries"]["daylight"].format(
-                        format_duration(daylight_seconds), f"{timeline['percent']['daylight']}%"
-                    ),
-                    desc,
-                    dtstamp,
-                )
-            )
-
-        # Night
-        if enabled["daylight"] and spans["night"] is not None:
-            start, end = spans["night"][0], spans["night"][1]
-            # The night holds this evening's twilights, the dark sky and tomorrow morning's twilights
-            parts = [
-                c["hours"],
-                night_details(c, S["headers"]["night_length"]).rstrip(),
-                build_night_schedule(c),
-                night_about(),
-            ]
-            desc = "\n\n".join(part for part in parts if part) + offset_note(o.set_offset, o.rise_offset) + custom_note
-            out.append(
-                ical_event(
-                    f"night-{date_str}-{uid_suffix}",
-                    timed(start + o.set_offset, end + o.rise_offset),
-                    S["summaries"]["night"].format(
-                        get_moon_phase_emoji(moon["phase_name"], lat),
-                        format_duration(night_seconds),
-                        f"{timeline['percent']['night']}%",
-                    ),
-                    desc,
-                    dtstamp,
-                )
-            )
-
+        c = day_context(o, day)
+        if day.year not in day_facts:
+            day_facts[day.year] = year_day_facts(c["year"])
+        out.extend(week_event(f, day, c))
+        out.extend(fact_events(f, day, c, day_facts[day.year], seasons.get(day.format(ISO_DATE))))
+        out.extend(twilight_events(f, day, c))
+        out.extend(daylight_event(f, day, c))
+        out.extend(night_event(f, day, c))
         day = day.add_days(1)
 
     out.append("END:VCALENDAR\r\n")
     return b"".join(out.parts)
 
 
-class _Output:
-    """Feed parts, each stored as UTF-8 bytes."""
+def day_context(o: Options, day: LocalDate) -> DayContext:
+    """One day of the feed, as the event descriptions read it."""
+    place, lat, enabled = o.place, o.lat, o.enabled
+    ev = sun_events(day, place)
+    prev = sun_events(day.add_days(-1), place)
+    nxt = sun_events(day.add_days(1), place)
+    spans = solar_spans(ev, nxt)
+    timeline = day_timeline(day, place)
+    daylight_seconds = round_int(ev["daylength_h"] * 3600)
 
-    def __init__(self) -> None:
-        self.parts: list[bytes] = []
+    def clock(ts: int) -> int:
+        """The wall clock's time of day, not the seconds since midnight: a DST date has 23 or 25 hours."""
+        wall = LocalDate.from_timestamp(ts, day.tz).wall
+        return wall.hour * 3600 + wall.minute * 60 + wall.second
 
-    def append(self, text: str) -> None:
-        self.parts.append(text.encode("utf-8", "surrogateescape"))
+    def shift(today: int, yesterday: int) -> int:
+        """How far a clock time moved, the short way round midnight: 23:44 to 00:12 is 28 minutes later."""
+        return (clock(today) - clock(yesterday) + 43200) % 86400 - 43200
 
-    def extend(self, texts: Iterable[str]) -> None:
-        for text in texts:
-            self.append(text)
+    # Clock time of day, so a sunrise that moves with a DST change reads as it does on the clock
+    clock_shifts: tuple[int, int] | tuple[None, None]
+    if ev["sunrise"] and ev["sunset"] and prev["sunrise"] and prev["sunset"]:
+        clock_shifts = (shift(ev["sunrise"], prev["sunrise"]), shift(ev["sunset"], prev["sunset"]))
+    else:
+        clock_shifts = (None, None)
+
+    night_seconds = span_length(spans["night"]) if spans["night"] else 0
+    last_night_span = solar_spans(prev, ev)["night"]
+    last_night = span_length(last_night_span) if last_night_span else None
+    moon = moon_phase(ev["solar_noon"] + 43200) | {"lat": lat}
+    if spans["night"] is not None:
+        moon["night"] = [spans["night"][0], spans["night"][1]]
+        moon["rise_set"] = moon_rise_set(spans["night"][0], spans["night"][1], place)
+    if spans["dark"] is not None:
+        moon["dark"] = [spans["dark"][0], spans["dark"][1]]
+
+    # The twilight nearest to daylight and to night carry those periods' blocks
+    # when they aren't events of their own
+    def nearest(keys: tuple[str, ...]) -> str | None:
+        return next((k for k in keys if enabled[TWILIGHT_BANDS[k]["flag"]] and spans[k] is not None), None)
+
+    no_twilight_events = not (enabled["civil"] or enabled["nautical"] or enabled["astro"])
+    return {
+        "ev": ev,
+        "spans": spans,
+        "enabled": enabled,
+        "year": year_summary(place, day.year, ev["utc_offset"]),
+        "carriers": {
+            "morning": nearest(("morning_civil", "morning_nautical", "morning_astronomical")),
+            # The night starts at sunset: it goes on the evening twilight nearest it, with the sunset
+            "evening": nearest(("evening_civil", "evening_nautical", "evening_astronomical")),
+            # The dark sky comes after the evening twilights: it goes on the last of them
+            "dark": nearest(("evening_astronomical", "evening_nautical", "evening_civil")),
+        },
+        # Tomorrow morning's twilights go on tonight's Night when no twilight is an event
+        "spans_tomorrow": solar_spans(nxt, sun_events(day.add_days(2), place))
+        if enabled["daylight"] and no_twilight_events
+        else None,
+        "daylight": {
+            "seconds": daylight_seconds,
+            "change": daylight_seconds - round_int(prev["daylength_h"] * 3600),
+            "sunrise_shift": clock_shifts[0],
+            "sunset_shift": clock_shifts[1],
+        },
+        "night": {
+            "seconds": night_seconds,
+            "comparison": format_comparison(night_seconds - last_night, S["comparisons"]["last_night"], last_night)
+            if spans["night"] and last_night is not None
+            else None,
+            "moon": moon,
+        },
+        "hours": format_hours_block(timeline, day),
+        "shares": timeline["percent"],
+    }
+
+
+def week_event(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
+    """The weekly summary: an all-day event from Sunday through Saturday."""
+    if not (f.o.enabled["daylight"] and day.wall.weekday() == 6):
+        return []
+    summary, desc = week_description(day, c["ev"], f.o.place)
+    return [f.event("week", day, all_day(day, 7), summary, desc)]
+
+
+def fact_events(
+    f: _Feed, day: LocalDate, c: DayContext, facts: dict[str, list[dict]], season: dict | None
+) -> list[str]:
+    """Days when something changes, a meteorological season begins, or an equinox or solstice falls: all day,
+    so they show without opening anything. An equinox or solstice gives its exact moment in the description."""
+    events = []
+    for fact in facts.get(day.format(ISO_DATE), []):
+        title, text = day_fact_text(fact, c["ev"], c["year"])
+        events.append(f.event(fact["kind"].replace("_", "-"), day, all_day(day), title, text))
+    meteorological = meteorological_fact(day, f.o.lat)
+    if meteorological is not None:
+        name, title, text = meteorological
+        events.append(f.event(f"meteorological-{name}", day, all_day(day), title, text))
+    if season:
+        events.append(
+            f.event(
+                season["season"].replace("_", "-"),
+                day,
+                all_day(day),
+                S["seasons"][season["season"]]["title"],
+                season_description(season, c["ev"], c["year"], f.o.lat),
+            )
+        )
+    return events
+
+
+def twilight_events(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
+    """The subscribed twilights. Data first (with the sequence), then the schedule, the sun, the period it
+    leads to, and the explanation. Without a Daylight event, the twilight nearest sunrise or sunset says how
+    that moved."""
+    events = []
+    enabled = f.o.enabled
+    for key, band in TWILIGHT_BANDS.items():
+        span: Span | None = c["spans"][key]
+        if not enabled[band["flag"]] or span is None:
+            continue
+        offset = f.o.rise_offset if band["morning"] else f.o.set_offset
+        schedule, period = build_dawn_supplemental(c, key) if band["morning"] else build_dusk_supplemental(c, key)
+        sun = ""
+        if not enabled["daylight"]:
+            if key == c["carriers"]["morning"]:
+                sun = sun_section(c, "morning")
+            elif key == c["carriers"]["evening"]:
+                sun = sun_section(c, "evening")
+        parts = [twilight_details(key, span, c["ev"], c["spans"], enabled), schedule, sun, period]
+        desc = "\n\n".join(part for part in [*parts, twilight_about(key, span)] if part) + offset_note(offset, offset)
+        events.append(f.event(band["uid"], day, timed(span[0] + offset, span[1] + offset), S["summaries"][key], desc))
+    return events
+
+
+def _custom_note(o: Options) -> str:
+    return "\n\n" + o.description if o.description != "" else ""
+
+
+def daylight_event(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
+    """Daylight, sunrise to sunset. The twilights come after sunset, so the Night lists them."""
+    o, span = f.o, c["spans"]["daylight"]
+    if not o.enabled["daylight"] or span is None:
+        return []
+    parts = [
+        c["hours"],
+        sun_section(c, "day"),
+        S["headers"]["day_length"] + "\n" + daylight_details(c).rstrip(),
+        format_light_block(c["ev"]),
+        daylight_about(c["ev"]),
+    ]
+    desc = "\n\n".join(part for part in parts if part) + offset_note(o.rise_offset, o.set_offset) + _custom_note(o)
+    summary = S["summaries"]["daylight"].format(
+        format_duration(c["daylight"]["seconds"]), f"{c['shares']['daylight']}%"
+    )
+    return [f.event("daylight", day, timed(span[0] + o.rise_offset, span[1] + o.set_offset), summary, desc)]
+
+
+def night_event(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
+    """Night, sunset to the next sunrise: it holds this evening's twilights, the dark sky and tomorrow
+    morning's twilights."""
+    o, span = f.o, c["spans"]["night"]
+    if not o.enabled["daylight"] or span is None:
+        return []
+    parts = [
+        c["hours"],
+        night_details(c, S["headers"]["night_length"]).rstrip(),
+        build_night_schedule(c),
+        night_about(),
+    ]
+    desc = "\n\n".join(part for part in parts if part) + offset_note(o.set_offset, o.rise_offset) + _custom_note(o)
+    summary = S["summaries"]["night"].format(
+        moon_phase_emoji(c["night"]["moon"]["phase_name"], o.lat),
+        format_duration(c["night"]["seconds"]),
+        f"{c['shares']['night']}%",
+    )
+    return [f.event("night", day, timed(span[0] + o.set_offset, span[1] + o.rise_offset), summary, desc)]

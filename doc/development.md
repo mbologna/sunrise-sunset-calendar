@@ -6,7 +6,7 @@ Working on the code: the commands, the layout, the golden corpus, CI and release
 
 ```bash
 uv sync                          # Python 3.15 and the dev tools
-uv run pytest                    # all tests in parallel (pytest-xdist), with the coverage gate (80%)
+uv run pytest                    # all tests in parallel (pytest-xdist), with the coverage gate (98%)
 uv run ruff check . && uv run ruff format .
 uv run pre-commit run --all-files  # ruff, mypy, bandit, hadolint, workflow and Renovate schemas, file checks
 ```
@@ -17,13 +17,17 @@ uv run pre-commit run --all-files  # ruff, mypy, bandit, hadolint, workflow and 
 ├── src/sunrise_sunset_calendar/
 │   ├── app.py          # WSGI app: configuration, routing, headers, input sanitisation; main() serves it
 │   ├── api.py          # the JSON endpoint: the sun and the moon at a moment, the date's hours
-│   ├── feed.py         # generate_calendar(): builds the VCALENDAR
-│   ├── helpers.py      # iCalendar escaping and folding, descriptions, year statistics
+│   ├── feed.py         # generate_calendar(): builds the VCALENDAR, one function per kind of event
+│   ├── describe.py     # the text of each event: sections, schedules, explanations
+│   ├── formatting.py   # how lengths, times, percentages and changes are written
+│   ├── ical.py         # iCalendar escaping and folding, VEVENTs
+│   ├── year.py         # a place's year: extremes, polar periods, days of change, weeks
 │   ├── periods.py      # a solar day's periods: daylight, twilights, night and its dark sky
 │   ├── astronomy.py    # skyfield: sun_events(), twilight, equinoxes and solstices, moon phases, moonrise and moonset
 │   ├── clock.py        # dates and times in the feed's zone, on datetime and zoneinfo
 │   ├── numbers.py      # rounding, and how coordinates are written
-│   ├── web.py          # the web page
+│   ├── place.py        # where the sky is seen from
+│   ├── web.py          # the web page, from templates/page.html
 │   ├── strings.py      # all user-facing text
 │   ├── timezones.py    # accepted time zones (the tz database's zone.tab, plus UTC)
 │   ├── cache.py        # per-request memoisation

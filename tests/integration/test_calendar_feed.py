@@ -11,8 +11,10 @@ import pytest
 
 from sunrise_sunset_calendar import clock
 from sunrise_sunset_calendar.feed import Options, generate_calendar
-from sunrise_sunset_calendar.helpers import format_duration, year_summary
+from sunrise_sunset_calendar.formatting import format_duration
 from sunrise_sunset_calendar.numbers import round_int
+from sunrise_sunset_calendar.place import Place
+from sunrise_sunset_calendar.year import year_summary
 from tests.helpers import date_sun_info_sunrise, ical_timestamp
 
 ALL_TYPES = {"civil": True, "nautical": True, "astro": True, "daylight": True}
@@ -810,7 +812,7 @@ def test_year_extremes_fall_on_the_solstices() -> None:
     for lat, lon, zone, y in places:
         with clock.use_zone(zone):
             offset = clock.LocalDate.parse(f"{y}-01-15", clock.zone(zone)).set_time(12, 0).offset() / 3600
-            year = year_summary(lat, lon, y, offset)
+            year = year_summary(Place(lat, lon), y, offset)
             short = clock.format_local_time(year["daylight_min"][1], "{month_short} {day}")
             long = clock.format_local_time(year["daylight_max"][1], "{month_short} {day}")
         winter, summer = (r"^Dec 2[0-2]$", r"^Jun 2[0-2]$") if lat > 0 else (r"^Jun 2[0-2]$", r"^Dec 2[0-2]$")
