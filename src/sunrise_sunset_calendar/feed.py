@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from zoneinfo import ZoneInfo
 
 from . import cache
-from .astronomy import moon_phase, moon_rise_set, sun_events
+from .astronomy import lunar_eclipses_between, moon_phase, moon_phases_between, moon_rise_set, sun_events
 from .clock import BASIC_DATE, ICAL_UTC, ISO_DATE, LocalDate, format_local_time, format_utc_time, use_zone, zone
 from .describe import (
     TWILIGHT_BANDS,
@@ -20,7 +20,9 @@ from .describe import (
     daylight_details,
     format_light_block,
     location_facts,
+    lunar_eclipse_text,
     meteorological_fact,
+    moon_phase_text,
     night_about,
     night_details,
     season_description,
@@ -50,7 +52,7 @@ class Options:
     location: str = ""
     description: str = ""
     enabled: dict[str, bool] = field(
-        default_factory=lambda: {"civil": False, "nautical": False, "astro": False, "daylight": False}
+        default_factory=lambda: {"civil": False, "nautical": False, "astro": False, "daylight": False, "moon": False}
     )
     past_days: int = 30
     window_days: int = 400
@@ -154,6 +156,7 @@ def _render(o: Options, now: int) -> bytes:
             day_facts[day.year] = year_day_facts(c["year"])
         out.extend(week_event(f, day, c))
         out.extend(fact_events(f, day, c, day_facts[day.year], seasons.get(day.format(ISO_DATE))))
+        out.extend(moon_events(f, day))
         out.extend(twilight_events(f, day, c))
         out.extend(daylight_event(f, day, c))
         out.extend(night_event(f, day, c))
@@ -270,6 +273,22 @@ def fact_events(
                 season_description(season, c["ev"], c["year"], f.o.lat),
             )
         )
+    return events
+
+
+def moon_events(f: _Feed, day: LocalDate) -> list[str]:
+    """The moon's principal phases, and the lunar eclipses the place can see, all day on their local date."""
+    if not f.o.enabled.get("moon"):
+        return []
+    events = []
+    place, start, stop = f.o.place, day.ts, day.add_days(1).ts
+    for phase in moon_phases_between(start, stop):
+        title, text = moon_phase_text(phase, day, place)
+        events.append(f.event(phase["name"].lower().replace(" ", "-"), day, all_day(day), title, text))
+    for eclipse in lunar_eclipses_between(start, stop):
+        seen = lunar_eclipse_text(eclipse, place)
+        if seen is not None:
+            events.append(f.event(f"{eclipse['kind'].lower()}-lunar-eclipse", day, all_day(day), *seen))
     return events
 
 

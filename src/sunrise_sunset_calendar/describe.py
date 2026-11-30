@@ -6,7 +6,15 @@ import math
 import re
 from typing import TypedDict
 
-from .astronomy import moon_phase, moon_phases_between, sun_events
+from .astronomy import (
+    moon_distance,
+    moon_illumination,
+    moon_phase,
+    moon_phases_between,
+    moon_position,
+    moon_rise_set,
+    sun_events,
+)
 from .clock import LocalDate
 from .formatting import (
     format_clock_shift,
@@ -708,3 +716,50 @@ def week_description(day: LocalDate, ev: dict, place: Place) -> tuple[str, str]:
 
     summary = S["week_titles"][week["trend"]].format(format_duration(round_int(week["total_change"])))
     return summary, "\n\n".join(sections)
+
+
+# The mean distance of the moon, and the full moons near enough or far enough to be called super or micro
+_MEAN_MOON_KM = 384_400
+_SUPERMOON_KM = 360_000
+_MICROMOON_KM = 405_000
+
+
+def moon_phase_text(phase: dict, day: LocalDate, place: Place) -> tuple[str, str]:
+    """A principal phase's all-day event: its moment, the date's moonrise and moonset, whether it is a
+    supermoon, a micromoon or a blue moon, and what the phase means."""
+    texts = S["moon_events"]
+    name = phase["name"]
+    lit = round_int(moon_illumination(phase["timestamp"]))
+    lines = [texts["moment"].format(moon_phase_name(name), format_local(phase["timestamp"]), lit)]
+    for kind, at in moon_rise_set(day.ts, day.add_days(1).ts, place)["events"]:
+        lines.append((S["moon"]["rise"] if kind == "rise" else S["moon"]["set"]).format(format_local(at)))
+    if name == "Full Moon":
+        km = moon_distance(phase["timestamp"])
+        if km < _SUPERMOON_KM or km > _MICROMOON_KM:
+            kind = "supermoon" if km < _SUPERMOON_KM else "micromoon"
+            lines.append(texts[kind].format(round_int(km / 100) * 100))
+            lines.append(texts[f"{kind}_size"].format(abs(round_int(100 * (_MEAN_MOON_KM / km - 1)))))
+        month_start = LocalDate(day.wall.replace(day=1), day.tz)
+        if any(p["name"] == "Full Moon" for p in moon_phases_between(month_start.ts, phase["timestamp"])):
+            lines.append(texts["blue_moon"])
+    title = texts["title"].format(moon_phase_emoji(name, place.lat), moon_phase_name(name))
+    return title, "\n".join(lines) + "\n\n" + S["headers"]["about"] + "\n" + texts["about"][name]
+
+
+def lunar_eclipse_text(eclipse: dict, place: Place) -> tuple[str, str] | None:
+    """A lunar eclipse's all-day event: when it is greatest, how deep, and what happens; None when the moon
+    is below the place's horizon at its greatest."""
+    altitude, _, up = moon_position(eclipse["timestamp"], place)
+    if not up:
+        return None
+    texts = S["moon_events"]
+    kind = eclipse["kind"]
+    depth = (
+        texts["eclipse_total"]
+        if kind == "Total"
+        else texts["eclipse_partial"].format(round_int(100 * eclipse["magnitude"]))
+    )
+    lines = [texts["eclipse_greatest"].format(format_local(eclipse["timestamp"]), max(0, round_int(altitude))), depth]
+    return texts["eclipse_titles"][kind], "\n".join(lines) + "\n\n" + S["headers"]["about"] + "\n" + texts[
+        "eclipse_about"
+    ][kind]

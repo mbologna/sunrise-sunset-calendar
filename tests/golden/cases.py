@@ -254,6 +254,12 @@ def _cases() -> list[Case]:
     for tag, query in others.items():
         cases.append(Case(f"http-{tag}", "http", query))
 
+    # E2. The moon's events: phases, a supermoon, a blue moon, and the 2026 eclipses (March 3 total, seen
+    # from the Americas, and August 28 partial, seen from Europe at moonset)
+    for name, lat, lon, zone in LOCATIONS:
+        if name in ("Rome", "Los Angeles", "Sydney", "Longyearbyen"):
+            cases.append(Case(f"moon-{slug(name)}", "moon", feed_query(lat, lon, zone, name, {"moon": "1"})))
+
     # F. The web page, on three days, and its form: the page needs the token too
     page = f"token={TOKEN}"
     for moment in ("2026-03-29 10:00:00", "2026-06-21 03:00:00", "2026-12-21 23:30:00"):
