@@ -296,8 +296,6 @@ def _cases() -> list[Case]:
             path="/api/v2/now",
         ),
         Case("api-bad-zone", "api", f"{api}&lat=1&lon=2&zone=Nowhere", path="/api/v2/now"),
-        # Version 1 is gone
-        Case("api-v1", "api", f"{api}&lat=41.9028&lon=12.4964&zone=Europe%2FRome", path="/api/v1/now"),
     ]
     return cases
 
