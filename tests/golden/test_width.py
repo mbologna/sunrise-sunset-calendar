@@ -54,7 +54,7 @@ def test_columns() -> None:
     assert columns("☀️ Sun") == 6, "The weather sun with its variation selector is an emoji"
     assert columns("⚓ Nautical") == 11
     assert columns("Year: 11h 31m ─────●──── 13h 33m") == 32
-    assert columns("00 ⬛⬛⬛🟦🟨🟨🟨🟨🟦⬛⬛⬛ 24") == 30
+    assert columns("00 🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦 24") == 30
 
 
 @pytest.mark.parametrize("group", sorted({c.group for c in CASES}))

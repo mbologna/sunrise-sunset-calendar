@@ -287,7 +287,9 @@ STRINGS: Strings = {
     "hours": {
         "bar": "00 {} 24",  # the cells
         "line": "{} {} · {} · {}",  # cell, name, length, share: "🟨 Daylight · 8h 59m · 37%"
-        "cells": {"daylight": "🟨", "night": "⬛"},
+        # Blue, not black, for the night: black vanishes on a dark-mode background, and yellow and blue
+        # stay apart for most colour-blind readers
+        "cells": {"daylight": "🟨", "night": "🟦"},
         "names": {"daylight": "Daylight", "night": "Night"},
     },
     # Schedule entries: "06:37–06:49 📷 Blue hour", then an optional indented note

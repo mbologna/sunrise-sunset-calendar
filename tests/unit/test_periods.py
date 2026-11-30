@@ -102,7 +102,7 @@ def test_shares_add_up_to_100_within_a_point_of_exact() -> None:
 
 def test_block_draws_two_hour_cells_and_lists_the_lights() -> None:
     assert block(MAPELLO, "2026-11-30") == (
-        "📊 24 hours\n00 ⬛⬛⬛⬛🟨🟨🟨🟨⬛⬛⬛⬛ 24\n🟨 Daylight · 8h 59m · 37%\n⬛ Night · 15h 01m · 63%"
+        "📊 24 hours\n00 🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦 24\n🟨 Daylight · 8h 59m · 37%\n🟦 Night · 15h 01m · 63%"
     )
 
 
@@ -127,13 +127,13 @@ def test_a_tied_cell_shows_the_brighter_light() -> None:
             "length": 24 * hour,
             "percent": {"daylight": 4, "night": 96},
         }
-        assert format_hours_block(t, day).split("\n")[1] == "00 🟨" + "⬛" * 11 + " 24"
+        assert format_hours_block(t, day).split("\n")[1] == "00 🟨" + "🟦" * 11 + " 24"
 
 
 def test_a_light_the_date_has_always_gets_a_cell() -> None:
     """Tromsø on Jan 16, 2027: 1h 15m of daylight fills no two-hour cell most, but still shows."""
     bar = block((69.65, 18.96, "Europe/Oslo"), "2027-01-16").split("\n")[1]
-    assert bar == "00 ⬛⬛⬛⬛⬛🟨⬛⬛⬛⬛⬛⬛ 24"
+    assert bar == "00 🟦🟦🟦🟦🟦🟨🟦🟦🟦🟦🟦🟦 24"
 
 
 def test_a_round_the_clock_period_counts_24_hours() -> None:

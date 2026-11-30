@@ -58,12 +58,12 @@ In polar years the extremes last weeks, so the rank and the dated extremes are l
 
 ```
 📊 24 hours
-00 ⬛⬛⬛⬛🟨🟨🟨🟨⬛⬛⬛⬛ 24
+00 🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦 24
 🟨 Daylight · 8h 59m · 37%
-⬛ Night · 15h 01m · 63%
+🟦 Night · 15h 01m · 63%
 ```
 
-- Two colours on purpose: light (🟨, the sun above the horizon) and dark (⬛, the sun below it). Twilight counts as dark: the twilights have events of their own, and the night's schedule lists them.
+- Two colours on purpose: light (🟨, the sun above the horizon) and dark (🟦, the sun below it). Blue rather than black: a black square all but disappears on a dark-mode background, and yellow and blue stay apart for most colour-blind readers. Twilight counts as dark: the twilights have events of their own, and the night's schedule lists them.
 - The bar is the date from midnight to midnight in two-hour cells. A cell shows the light that fills most of it, the brighter on a tie. A light the date has always gets a cell, so an hour of polar daylight still shows.
 - Shares are of the date, which has 23 or 25 hours across a DST change (the header says so). They always add up to 100%: each rounds down, then the largest remainders round up, so a share can sit a point under its exact value (9h 01m, 37.6% of the day, reads 37%).
 - The Daylight and Night titles show the block's shares. A title's length is its event's own: the night runs into the next morning, and near the poles a daylight can cross midnight, so on those days the title's length and the block's can differ while the share is the block's.

@@ -14,9 +14,9 @@ A Night event, as an iPhone or Google Calendar shows it:
 🌘 15h 04m night · 63%
 
 📊 24 hours
-00 ⬛⬛⬛⬛🟨🟨🟨🟨⬛⬛⬛⬛ 24
+00 🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦 24
 🟨 Daylight · 8h 57m · 37%
-⬛ Night · 15h 03m · 63%
+🟦 Night · 15h 03m · 63%
 
 🌙 Night length
 vs last night: +1m 35s (+0.2%)
