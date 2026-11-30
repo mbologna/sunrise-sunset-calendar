@@ -95,8 +95,8 @@ def format_duration(seconds: int, with_seconds: bool = False) -> str:
 
 
 def format_signed_duration(seconds: int) -> str:
-    """A signed duration rounded to the minute: "+15m", "-1h 05m"."""
-    return ("-" if seconds <= -30 else "+") + format_duration(seconds)
+    """A signed duration rounded to the minute, with a true minus sign as every other change: "+15m", "−1h 05m"."""
+    return ("−" if seconds <= -30 else "+") + format_duration(seconds)
 
 
 # ============================================================================
@@ -355,10 +355,11 @@ def format_moon_section(moon: dict) -> str:
     ]
     if moon.get("dark") is not None:
         whole = dark_end - dark_start
+        # The summaries stand at the start of the dark sky, so the lines keep time order
         if not windows:
-            lines += [text for _, text in sorted(entries)] + [texts["moonless_none"]]
+            lines += [text for _, text in sorted([*entries, (dark_start, texts["moonless_none"])])]
         elif len(windows) == 1 and windows[0][1] - windows[0][0] >= whole:
-            lines += [text for _, text in sorted(entries)] + [texts["moonless_all"]]
+            lines += [text for _, text in sorted([*entries, (dark_start, texts["moonless_all"])])]
         else:
             entries += [(w[0], moonless_line(w, w[0] in sets, w[1] in rises)) for w in windows]
             lines += [text for _, text in sorted(entries)]
@@ -726,7 +727,7 @@ def get_special_astronomical_events(year: int, lat: float) -> list[dict]:
 def season_description(event: dict, ev: dict, year: dict, lat: float) -> str:
     """An equinox or solstice at the feed's location, with facts about that day only.
 
-    The moment and what it marks, then what the sun does (☀️ Sun) and the day's length (🔆 Daylight).
+    The moment and what it marks, then what the sun does (☀️ Sun) and the day's length (🔆 Day length).
     """
     texts = S["season_text"]
     seconds = round_int(ev["daylength_h"] * 3600)
@@ -764,16 +765,15 @@ def season_description(event: dict, ev: dict, year: dict, lat: float) -> str:
         if ev["polar"] != "day" and is_extreme(year["daylight_max"]):
             day += [texts["longest_day"].format(format_duration(seconds)), versus("shortest", year["daylight_min"])]
         # Outside the tropics the noon sun peaks at the solstice; inside, it passes overhead twice a year
-        sun.append(
-            (texts["noon_highest"] if abs(lat) >= abs(ev["declination"]) else texts["noon_tropics"]).format(noon)
-        )
+        sun.append(S["labels"]["sun_peak"].format(format_local(ev["solar_noon"]), noon))
+        sun.append(texts["noon_highest"] if abs(lat) >= abs(ev["declination"]) else texts["noon_tropics"])
     else:
         if ev["polar"] != "night" and is_extreme(year["daylight_min"]):
             day += [texts["shortest_day"].format(format_duration(seconds)), versus("longest", year["daylight_max"])]
         if ev["polar"] == "night":
             sun.append(texts["noon_below"].format(abs(noon)))
         elif ev["noon_elevation"] > 0:
-            sun.append(texts["noon_lowest"].format(noon))
+            sun += [S["labels"]["sun_peak"].format(format_local(ev["solar_noon"]), noon), texts["noon_lowest"]]
 
     return section_text(lines, sun, day)
 

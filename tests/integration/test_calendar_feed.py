@@ -155,14 +155,14 @@ def test_equinoxes_and_solstices_for_every_year_in_window() -> None:
     ]
 
     assert special == [
-        "20260320 🌱 Spring Equinox",
-        "20260621 ☀️ Summer Solstice",
-        "20260923 🍂 Autumn Equinox",
-        "20261221 ❄️ Winter Solstice",
-        "20270320 🌱 Spring Equinox",
-        "20270621 ☀️ Summer Solstice",
-        "20270923 🍂 Autumn Equinox",
-        "20271222 ❄️ Winter Solstice",
+        "20260320 🌱 Spring equinox",
+        "20260621 ☀️ Summer solstice",
+        "20260923 🍂 Autumn equinox",
+        "20261221 ❄️ Winter solstice",
+        "20270320 🌱 Spring equinox",
+        "20270621 ☀️ Summer solstice",
+        "20270923 🍂 Autumn equinox",
+        "20271222 ❄️ Winter solstice",
     ]
 
 
@@ -327,7 +327,7 @@ def test_week_summary_on_sundays_only() -> None:
     # The sections the other events use: the sun, the daylight with its change, the moon
     assert re.search(
         r"^Sunday → Saturday\n\n☀️ Sun\nSunrise \d\d:\d\d → \d\d:\d\d\nSunset \d\d:\d\d → \d\d:\d\d\n\n"
-        r"🔆 Daylight\n\d+h \d\dm → \d+h \d\dm \(−\d\.\d%\)\n\n\S+ Moon\n",
+        r"🔆 Day length\n\d+h \d\dm → \d+h \d\dm \(−\d\.\d%\)\n\n\S+ Moon\n",
         text(summaries[0]),
     )
 
@@ -449,7 +449,7 @@ def test_southern_hemisphere_season_names() -> None:
     ics = feed(lat=-33.8688, lon=151.2093, timezone="Australia/Sydney", today="2027-03-21", window_days=0)
 
     equinox = events_of_type(ics, "autumn-equinox")[0]
-    assert equinox["SUMMARY"] == "🍂 Autumn Equinox"
+    assert equinox["SUMMARY"] == "🍂 Autumn equinox"
     assert equinox["DESCRIPTION"].startswith("The March equinox is at 07:24.")
     assert "Astronomical autumn begins." in equinox["DESCRIPTION"]
 
@@ -477,8 +477,8 @@ def test_tropics_skip_solstice_claims_that_do_not_hold() -> None:
 def test_mid_latitude_solstice_claims() -> None:
     solstice = text(events_of_type(feed(today="2026-12-21", window_days=0), "winter-solstice")[0])
 
-    assert "☀️ Sun\nAt noon: 25° up, lowest of the year\n\n" in solstice
-    assert solstice.endswith("🔆 Daylight\nThe shortest day: 9h 08m\nLongest Jun 21 · −6h 06m (−40%)")
+    assert re.search(r"☀️ Sun\nNoon 1\d:\d\d · 25° high\nThe lowest noon sun of the year\n\n", solstice)
+    assert solstice.endswith("🔆 Day length\nThe shortest day: 9h 08m\nLongest Jun 21 · −6h 06m (−40%)")
     # Facts about other days go on those days; the one other date is the extreme it's compared with
     assert re.findall(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d+", solstice) == ["Jun 21"]
 
@@ -760,7 +760,7 @@ def test_daylight_and_night_blocks_appear_once_on_the_nearest_twilight() -> None
 def test_offsets_are_explained() -> None:
     daylight = events_of_type(feed(window_days=0, rise_offset=-600, set_offset=900), "daylight")[0]
 
-    assert r"Calendar times shifted from the actual times: start -10m\, end +15m." in daylight["DESCRIPTION"]
+    assert r"Calendar times shifted from the actual times: start −10m\, end +15m." in daylight["DESCRIPTION"]
 
 
 def test_deep_polar_night_lasts_around_the_clock() -> None:

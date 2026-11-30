@@ -39,7 +39,7 @@ def test_duration_ignores_sign() -> None:
 
 
 def test_signed_duration() -> None:
-    assert format_signed_duration(-600) == "-10m"
+    assert format_signed_duration(-600) == "−10m"
     assert format_signed_duration(900) == "+15m"
     assert format_signed_duration(-20) == "+0m", "No negative zero"
 
