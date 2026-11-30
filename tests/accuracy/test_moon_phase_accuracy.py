@@ -15,8 +15,8 @@ import pytest
 
 from sunrise_sunset_calendar import clock
 from sunrise_sunset_calendar.astronomy import (
-    get_accurate_moon_phase,
     moon_illumination,
+    moon_phase,
     moon_phases_between,
 )
 from tests.fixtures.astronomical_reference_data import date_to_timestamp, get_moon_phases_2026, normalize_phase_name
@@ -141,7 +141,7 @@ def test_february_2026_phases() -> None:
 
 
 def test_get_accurate_moon_phase_for_february_1_2026() -> None:
-    """get_accurate_moon_phase() for a specific date.
+    """moon_phase() for a specific date.
 
     February 1, 2026 at 22:09 UTC is Full Moon.
     A timestamp on the same calendar day (20:00 UTC) should recognise the
@@ -152,7 +152,7 @@ def test_get_accurate_moon_phase_for_february_1_2026() -> None:
     # 20:00 UTC — 2 hours before the Full Moon on the same calendar day
     test_timestamp = utc("2026-02-01 20:00:00")
 
-    moon_info = get_accurate_moon_phase(test_timestamp)
+    moon_info = moon_phase(test_timestamp)
 
     assert moon_info is not None
 
@@ -175,7 +175,7 @@ def test_prev_next_phase_detection() -> None:
     # February 10, 2026 - between Last Quarter (Feb 9) and New Moon (Feb 17)
     test_timestamp = utc("2026-02-10 12:00:00")
 
-    moon_info = get_accurate_moon_phase(test_timestamp)
+    moon_info = moon_phase(test_timestamp)
 
     # Previous should be Last Quarter on Feb 9
     assert moon_info["prev_phase"] is not None

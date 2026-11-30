@@ -7,8 +7,9 @@ from itertools import pairwise
 import pytest
 
 from sunrise_sunset_calendar import clock
-from sunrise_sunset_calendar.helpers import format_hours_block, year_summary
+from sunrise_sunset_calendar.formatting import format_hours_block
 from sunrise_sunset_calendar.periods import day_timeline, span_length, whole_percentages
+from sunrise_sunset_calendar.year import year_summary
 
 MAPELLO = (45.7, 9.55, "Europe/Rome")
 LONGYEARBYEN = (78.2232, 15.6267, "Arctic/Longyearbyen")

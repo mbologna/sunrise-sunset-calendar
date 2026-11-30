@@ -11,7 +11,7 @@ from urllib.parse import quote
 from . import cache
 from .astronomy import sun_events
 from .clock import LocalDate, format_local_time, use_zone, zone
-from .helpers import format_hours_block, format_local, format_time
+from .formatting import format_hours_block, format_local, format_time
 from .periods import day_timeline, solar_spans
 from .strings import STRINGS
 

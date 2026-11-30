@@ -7,16 +7,16 @@ from datetime import datetime, tzinfo
 from . import cache
 from .astronomy import (
     SUNRISE_ALTITUDE,
-    get_accurate_moon_phase,
+    moon_phase,
     moon_position,
     moon_rise_set,
     sun_events,
     sun_position,
 )
 from .clock import LocalDate, use_zone, zone
-from .helpers import year_summary
 from .numbers import round_int
 from .periods import day_timeline, solar_spans, span_length
+from .year import year_summary
 
 # The day's sun events in time order, by their name in the JSON. A period's name in "period" and in
 # "timeline" is the one periods.PERIOD_KINDS gives.
@@ -98,7 +98,7 @@ def now_json(lat: float, lon: float, zone_name: str, ts: int) -> dict:
         night, dark = spans["night"], spans["dark"]
         last_night = solar_spans(yesterday, today)["night"]
         daylight = _daylight(lat, lon, day, today, yesterday, tz)
-        phase = get_accurate_moon_phase(ts)
+        phase = moon_phase(ts)
         moon_events = moon_rise_set(ts, ts + 2 * 86400, lat, lon)["events"]
 
     upcoming = sorted(

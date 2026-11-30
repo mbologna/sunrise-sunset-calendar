@@ -422,7 +422,7 @@ _INTERMEDIATE = {
 }
 
 
-def get_accurate_moon_phase(timestamp: int) -> dict:
+def moon_phase(timestamp: int) -> dict:
     """The moon's phase name and illumination at a timestamp, with the principal phases around it."""
     lt = local(timestamp)
     phases = moon_phases_between(timestamp - 45 * DAY, timestamp + 45 * DAY)

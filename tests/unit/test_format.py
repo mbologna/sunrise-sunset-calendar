@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from sunrise_sunset_calendar import app, clock
-from sunrise_sunset_calendar.helpers import (
-    day_runs,
+from sunrise_sunset_calendar.describe import moonless_line, moonless_windows
+from sunrise_sunset_calendar.formatting import (
     format_clock_shift,
     format_comparison,
     format_duration,
@@ -12,9 +12,8 @@ from sunrise_sunset_calendar.helpers import (
     format_percent,
     format_range_bar,
     format_signed_duration,
-    moonless_line,
-    moonless_windows,
 )
+from sunrise_sunset_calendar.year import day_runs
 
 
 def test_duration_hours_pad_minutes() -> None:

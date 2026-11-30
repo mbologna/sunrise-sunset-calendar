@@ -5,9 +5,9 @@ from __future__ import annotations
 from itertools import pairwise
 
 from sunrise_sunset_calendar import api, clock
-from sunrise_sunset_calendar.astronomy import get_accurate_moon_phase, sun_events
+from sunrise_sunset_calendar.astronomy import moon_phase, sun_events
 from sunrise_sunset_calendar.feed import Options, generate_calendar
-from sunrise_sunset_calendar.helpers import format_duration
+from sunrise_sunset_calendar.formatting import format_duration
 
 ROME = (41.9028, 12.4964, "Europe/Rome")
 
@@ -56,7 +56,7 @@ def test_polar_night_in_tromso() -> None:
 def test_moon_agrees_with_the_phase_calculation() -> None:
     data = rome_at("2026-11-20 12:42")
     with clock.use_zone("Europe/Rome"):
-        phase = get_accurate_moon_phase(clock.local_timestamp(2026, 11, 20, 12, 42))
+        phase = moon_phase(clock.local_timestamp(2026, 11, 20, 12, 42))
     assert data["moon"]["phase"] == phase["phase_name"]
     assert data["moon"]["illumination"] == phase["illumination"]
     assert data["moon"]["next_phase"]["name"] == phase["next_phase"]["name"]

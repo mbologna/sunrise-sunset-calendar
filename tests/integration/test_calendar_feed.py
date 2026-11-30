@@ -11,8 +11,9 @@ import pytest
 
 from sunrise_sunset_calendar import clock
 from sunrise_sunset_calendar.feed import Options, generate_calendar
-from sunrise_sunset_calendar.helpers import format_duration, year_summary
+from sunrise_sunset_calendar.formatting import format_duration
 from sunrise_sunset_calendar.numbers import round_int
+from sunrise_sunset_calendar.year import year_summary
 from tests.helpers import date_sun_info_sunrise, ical_timestamp
 
 ALL_TYPES = {"civil": True, "nautical": True, "astro": True, "daylight": True}

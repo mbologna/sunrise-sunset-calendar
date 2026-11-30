@@ -17,8 +17,11 @@ uv run pre-commit run --all-files  # ruff, mypy, bandit, hadolint, workflow and 
 ├── src/sunrise_sunset_calendar/
 │   ├── app.py          # WSGI app: configuration, routing, headers, input sanitisation; main() serves it
 │   ├── api.py          # the JSON endpoint: the sun and the moon at a moment, the date's hours
-│   ├── feed.py         # generate_calendar(): builds the VCALENDAR
-│   ├── helpers.py      # iCalendar escaping and folding, descriptions, year statistics
+│   ├── feed.py         # generate_calendar(): builds the VCALENDAR, one function per kind of event
+│   ├── describe.py     # the text of each event: sections, schedules, explanations
+│   ├── formatting.py   # how lengths, times, percentages and changes are written
+│   ├── ical.py         # iCalendar escaping and folding, VEVENTs
+│   ├── year.py         # a place's year: extremes, polar periods, days of change, weeks
 │   ├── periods.py      # a solar day's periods: daylight, twilights, night and its dark sky
 │   ├── astronomy.py    # skyfield: sun_events(), twilight, equinoxes and solstices, moon phases, moonrise and moonset
 │   ├── clock.py        # dates and times in the feed's zone, on datetime and zoneinfo
