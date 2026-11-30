@@ -34,7 +34,7 @@ Each section has an emoji that means the same thing in every event:
 | Emoji | Section |
 |-------|---------|
 | 📊 | The date's 24 hours |
-| ☀️ | What the sun does: sunrise and sunset with how far each moved on the clock (`Sunrise 07:40 · 1m 13s later`), and solar noon with the sun's height |
+| ☀️ | What the sun does: sunrise and sunset with how far each moved on the clock (`Sunrise 07:40 · 1m 13s later`; on the day the clocks change, the hour shows), and solar noon with the sun's height |
 | 🔆 / 🌙 | The period's numbers: `Day length` or `Night length` |
 | 📷 | Blue and golden hour |
 | 🌔 | The moon (the emoji is tonight's phase) |
@@ -83,7 +83,7 @@ Any selection of event types still carries every time. A period without its own 
 When the sun never crosses a boundary, an event runs to or from solar noon or solar midnight, and its description says why.
 
 - **Midnight sun:** daylight lasts 24 hours and no twilight or night events appear. On the day it begins or ends, the sun crosses the horizon once, so daylight runs from sunrise to solar midnight or from solar midnight to sunset; twilight boundaries work the same way. The first sunset after the midnight sun can come after local midnight, and its day of change is the date it happens on.
-- **Polar night:** the sun doesn't rise, and night runs from solar noon to solar noon. Civil twilight then peaks at solar noon. Above about 84.6° the winter noon sun can stay more than 18° below the horizon, and the dark sky lasts around the clock.
+- **Polar night:** the sun doesn't rise, and night runs from solar noon to solar noon. Such a night counts as 24 hours, as daylight under the midnight sun does, though solar days run up to half a minute long or short. Civil twilight then peaks at solar noon. Above about 84.6° the winter noon sun can stay more than 18° below the horizon, and the dark sky lasts around the clock.
 - **White nights:** wherever the sun stays within 18° of the horizon all night (above about 48.6° latitude around the summer solstice), the night has no dark sky, and twilight runs through solar midnight.
 
 ## Twilight, in more depth

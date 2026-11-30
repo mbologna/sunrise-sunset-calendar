@@ -16,7 +16,7 @@ from .astronomy import (
 from .clock import LocalDate, use_zone, zone
 from .helpers import year_summary
 from .numbers import round_int
-from .periods import day_timeline, solar_spans
+from .periods import day_timeline, solar_spans, span_length
 
 # The day's sun events in time order, by their name in the JSON. A period's name in "period" and in
 # "timeline" is the one periods.PERIOD_KINDS gives.
@@ -112,13 +112,13 @@ def now_json(lat: float, lon: float, zone_name: str, ts: int) -> dict:
     next_phase = phase["next_phase"]
     tonight = None
     if night is not None:
-        seconds = night[1] - night[0]
+        seconds = span_length(night)
         tonight = {
             "start": iso(night[0]),
             "end": iso(night[1]),
             "seconds": seconds,
-            "vs_last_night": _change(seconds, last_night[1] - last_night[0]) if last_night is not None else None,
-            "dark": {"start": iso(dark[0]), "end": iso(dark[1]), "seconds": dark[1] - dark[0]} if dark else None,
+            "vs_last_night": _change(seconds, span_length(last_night)) if last_night is not None else None,
+            "dark": {"start": iso(dark[0]), "end": iso(dark[1]), "seconds": span_length(dark)} if dark else None,
         }
     return {
         "at": iso(ts),

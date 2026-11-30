@@ -7,8 +7,8 @@ from itertools import pairwise
 import pytest
 
 from sunrise_sunset_calendar import clock
-from sunrise_sunset_calendar.helpers import format_hours_block
-from sunrise_sunset_calendar.periods import day_timeline, whole_percentages
+from sunrise_sunset_calendar.helpers import format_hours_block, year_summary
+from sunrise_sunset_calendar.periods import day_timeline, span_length, whole_percentages
 
 MAPELLO = (45.7, 9.55, "Europe/Rome")
 LONGYEARBYEN = (78.2232, 15.6267, "Arctic/Longyearbyen")
@@ -134,3 +134,17 @@ def test_a_light_the_date_has_always_gets_a_cell() -> None:
     """Tromsø on Jan 16, 2027: 1h 15m of daylight fills no two-hour cell most, but still shows."""
     bar = block((69.65, 18.96, "Europe/Oslo"), "2027-01-16").split("\n")[1]
     assert bar == "00 ⬛⬛⬛⬛⬛🟨⬛⬛⬛⬛⬛⬛ 24"
+
+
+def test_a_round_the_clock_period_counts_24_hours() -> None:
+    """Solar noon to solar noon runs a few seconds over or under a day: it counts, and reads, as 24 hours."""
+    assert span_length((0, 86430, "solar_noon", "solar_noon")) == 86400
+    assert span_length((0, 86370, "solar_midnight", "solar_midnight")) == 86400
+    assert span_length((0, 84000, "solar_noon", "sunrise")) == 84000
+
+
+def test_polar_nights_read_24_hours_in_the_year() -> None:
+    lat, lon, name = LONGYEARBYEN
+    with clock.use_zone(name):
+        nights = year_summary(lat, lon, 2026, 1.0)["nights"]
+    assert max(n for n in nights if n is not None) == 86400
