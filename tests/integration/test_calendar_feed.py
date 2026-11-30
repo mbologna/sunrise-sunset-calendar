@@ -221,7 +221,9 @@ def test_white_night_twilight_runs_through_solar_midnight() -> None:
     next_dawn = events_of_type(ics, "morning-nautical-twilight")[1]
     assert abs(ical_timestamp(dusk["DTEND"]) - ical_timestamp(next_dawn["DTSTART"])) <= 120
     assert events_of_type(ics, "evening-astronomical-twilight") == []
-    assert events_of_type(ics, "night") == []
+    # The sun sets, so there is a night, but it never gets fully dark
+    night = events_of_type(ics, "night")[0]
+    assert "✨ Dark sky" not in text(night) and "Moonless" not in text(night)
 
     # The sequence stops at the twilight; the data line says the sun turns at solar midnight
     assert "Sunset → Civil → [Nautical]\\n" in dusk["DESCRIPTION"]
@@ -279,27 +281,23 @@ def test_daylight_only_calendar_still_lists_every_twilight() -> None:
     daylight = text(daylight_event)
     night = text(night_event)
 
-    # This evening's twilights follow Daylight, which ends at sunset: civil twilight runs to last light
+    # The night runs from sunset to sunrise and lists everything in it: this evening's twilights, the
+    # dark sky, then tomorrow morning's twilights, from its start to its end
+    hhmm = "{hour:02d}:{minute:02d}"
+    starts = local_time(night_event["DTSTART"], "Europe/Rome", hhmm)
+    ends = local_time(night_event["DTEND"], "Europe/Rome", hhmm)
     assert re.search(
-        r"🕒 This evening\n\S+ 🌇 Civil\n\u00a0\u00a0No lamps needed until last light\n\S+ ⚓ Nautical\n.+\n"
-        r"\S+ 🌌 Astronomical\n",
-        daylight,
+        rf"🕒 Tonight\n{starts}–\S+ 🌇 Civil\n\u00a0\u00a0No lamps needed until last light\n\S+ ⚓ Nautical\n.+\n"
+        r"\S+ 🌌 Astronomical\n.+\n\S+ ✨ Dark sky\n.+\n\S+ 🌌 Astronomical\n.+\n\S+ ⚓ Nautical\n.+\n"
+        rf"\S+–{ends} 🌅 Civil\n\u00a0\u00a0No lamps needed from first light",
+        night,
     )
-    assert "🌅 Civil" not in daylight, "Morning twilights are over before Daylight starts"
+    assert "🕒" not in daylight, "Daylight ends at sunset, where the night's twilights begin"
 
-    # Tomorrow morning's twilights follow the Night, which ends where they start
-    morning = re.search(r"🕒 Tomorrow morning\n(\d\d:\d\d)–\d\d:\d\d 🌌 Astronomical", night)
-    assert morning is not None
-    ends = local_time(night_event["DTEND"], "Europe/Rome", "{hour:02d}:{minute:02d}")
-    assert morning[1] == ends
-    assert "No lamps needed from first light" in night
-    assert "🌇 Civil" not in night
-
-    # With civil twilight subscribed, its events carry the rest instead
-    daylight_event = events_of_type(
-        feed(window_days=0, enabled={"civil": True, "nautical": False, "astro": False, "daylight": True}), "daylight"
-    )[0]
-    assert "🕒 This evening" not in text(daylight_event)
+    # With civil twilight subscribed, its events carry the twilights; the night keeps the dark sky
+    with_civil = feed(window_days=0, enabled={"civil": True, "nautical": False, "astro": False, "daylight": True})
+    night = text(events_of_type(with_civil, "night")[0])
+    assert "✨ Dark sky" in night and "Civil" not in night and "Nautical" not in night
 
 
 def test_polar_night_carries_twilights_on_the_night() -> None:
@@ -313,8 +311,9 @@ def test_polar_night_carries_twilights_on_the_night() -> None:
     )
     night = text(events_of_type(ics, "night")[0])
 
-    # No Daylight event: the Night carries the day's evening twilights, then tomorrow morning's
-    assert re.search(r"🕒 Earlier today\n\S+ 🌇 Civil\n.+🕒 Tomorrow morning\n.+ 🌅 Civil\n", night, re.S)
+    # No Daylight event: the Night, from solar noon to solar noon, lists the day's evening twilights,
+    # the dark sky, then tomorrow morning's twilights
+    assert re.search(r"🕒 Tonight\n\S+ 🌇 Civil\n.+ ✨ Dark sky\n.+ 🌅 Civil\n", night, re.S)
 
 
 def test_week_summary_on_sundays_only() -> None:
@@ -400,7 +399,7 @@ def test_civil_twilight_runs_from_first_light_and_to_last_light() -> None:
     daylight_only = feed(
         today="2026-11-15", window_days=0, enabled={"civil": False, "nautical": False, "astro": False, "daylight": True}
     )
-    evening = text(events_of_type(daylight_only, "daylight")[0])
+    evening = text(events_of_type(daylight_only, "night")[0])
     assert re.search(rf"^\d\d:\d\d–{last} 🌇 Civil\n\u00a0\u00a0No lamps needed until last light$", evening, re.M)
 
 
@@ -593,8 +592,9 @@ def test_the_last_fully_dark_night_is_kept() -> None:
     """On Mar 4, 2026 the sun rises through -18° just after midnight, and does not sink below it again."""
     ics = feed(lat=78.2232, lon=15.6267, timezone="Arctic/Longyearbyen", today="2026-03-03", window_days=2)
 
-    nights = events_of_type(ics, "night")
-    assert [(n["DTSTART"], n["DTEND"]) for n in nights][-1] == ("20260303T221613Z", "20260304T000001Z")
+    nights = [text(n) for n in events_of_type(ics, "night")]
+    assert "23:16–01:00 ✨ Dark sky" in nights[0], "The night of Mar 3 still has its dark sky"
+    assert all("✨ Dark sky" not in night for night in nights[1:])
     assert events_of_type(ics, "white-nights-begins")[0]["DTSTART"] == "20260304"
 
 
@@ -643,14 +643,14 @@ def test_night_gives_the_moonless_window() -> None:
     def night(today: str) -> str:
         return events_of_type(feed(today=today, window_days=0), "night")[0]["DESCRIPTION"]
 
-    # The moon sets at 21:44:50 (USNO rounds it to 21:45) and the night ends at astronomical dawn
+    # The moon sets at 21:44:50 (USNO rounds it to 21:45) and the dark sky ends at astronomical dawn
     assert re.search(r"Moonless sky: 21:44–05:2\d \(7h \d\dm\)", night("2026-11-15"))
     assert r"lit\nMoonset 21:44\nMoonless sky" in night("2026-11-15"), "The moon's rise and set that night"
     # The Dec 24 full moon at 02:28 falls in the night of Dec 23: a line of its own, after the phase
     assert re.search(r"Moon\\n\w+ \w+ · \d+% lit\\nFull Moon at 02:28\\n", night("2026-12-23"))
     assert "Next:" not in night("2026-11-15")
-    assert r"Moonless sky: none\, moon up all night" in night("2026-11-24")
-    assert "Moonless sky: all night" in night("2026-11-10")
+    assert r"Moonless sky: none\, moon up" in night("2026-11-24")
+    assert "Moonless sky: all the dark hours" in night("2026-11-10")
     assert "While up" not in night("2026-11-10"), "No brightness note when the moon never rises"
 
 
@@ -734,13 +734,16 @@ def test_daylight_and_night_blocks_appear_once_on_the_nearest_twilight() -> None
         """Lines of the event's description that start with the needle."""
         return sum(1 for line in text(events_of_type(ics, kind)[0]).split("\n") if line.startswith(needle))
 
-    # Daylight on the last twilight before sunrise, Night on the last one before night
+    # Daylight on the last twilight before sunrise, Night on the first one after sunset, where it starts;
+    # the dark sky on the last evening twilight, which it follows
     assert count("morning-civil-twilight", "🔆 Daylight ") == 1
     assert count("morning-nautical-twilight", "🔆 Daylight") == 0
     assert count("morning-astronomical-twilight", "🔆 Daylight") == 0
-    assert count("evening-astronomical-twilight", "🌙 Night ") == 1
+    assert count("evening-civil-twilight", "🌙 Night ") == 1
     assert count("evening-nautical-twilight", "🌙 Night") == 0
-    assert count("evening-civil-twilight", "🌙 Night") == 0
+    assert count("evening-astronomical-twilight", "🌙 Night") == 0
+    assert "✨ Dark sky" in text(events_of_type(ics, "evening-astronomical-twilight")[0])
+    assert "✨ Dark sky" not in text(events_of_type(ics, "evening-civil-twilight")[0])
     # Sunrise on the twilight nearest it, sunset on the one nearest it (by its time: the sequence line
     # starts with "Sunset" too)
     assert count("morning-civil-twilight", "Sunrise 0") == 1
@@ -756,24 +759,22 @@ def test_offsets_are_explained() -> None:
 
 
 def test_deep_polar_night_lasts_around_the_clock() -> None:
-    # At 88°S the noon sun stays more than 18° below the horizon from May 21 (UTC). Solar noon falls
-    # at local midnight in New Zealand time: each date takes the one at 23:56 the evening before.
+    # At 88°S the noon sun stays below the horizon all through May, so each night runs from solar noon
+    # to solar noon, which falls at 23:56 local time. From May 21 (UTC) the noon sun is also more than
+    # 18° below: the dark sky lasts around the clock too.
     ics = feed(lat=-88.0, lon=0.0, timezone="Antarctica/McMurdo", today="2027-05-19", window_days=4)
     nights = events_of_type(ics, "night")
 
     assert len(nights) == 5
-    assert nights[1]["DTEND"] == "20270520T113327Z", "The sun climbs past 18° below for 38 minutes"
-    assert nights[2]["DTSTART"] == "20270520T121155Z"
-    # From then on, solar noon joins each night to the next
-    for i in range(3, len(nights)):
+    for i in range(1, len(nights)):
         assert nights[i - 1]["DTEND"] == nights[i]["DTSTART"], "Nights join up without gaps"
-    assert r"all day tomorrow\, so this night lasts until solar noon." in nights[2]["DESCRIPTION"]
-    assert (
-        r"🌙 Night length\nPolar night: the sun stays more than 18° below the horizon all day"
-        in nights[3]["DESCRIPTION"]
-    )
+    assert all(" 24h 00m night · 100%" in n["SUMMARY"] for n in nights)
+    assert r"🌙 Night length\nPolar night: the sun stays below the horizon all day" in nights[3]["DESCRIPTION"]
     assert "this year's nights" not in nights[3]["DESCRIPTION"]
-    assert " 24h 00m night · 100%" in nights[4]["SUMMARY"]
+    # The sun climbs past 18° below for 38 minutes, 23:33 to 00:11, then stays under it
+    assert "01:41–23:33 ✨ Dark sky" in text(nights[1])
+    assert "from 00:11 ✨ Dark sky" in text(nights[2])
+    assert "All night ✨ Dark sky" in text(nights[3])
 
 
 def test_night_length_sits_between_the_years_shortest_and_longest() -> None:
