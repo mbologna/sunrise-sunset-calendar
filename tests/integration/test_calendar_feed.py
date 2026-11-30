@@ -354,7 +354,7 @@ def test_daylight_shows_change_and_place_in_the_year() -> None:
         "Sunset 16:49 · 53s earlier\n\n"
         "🔆 Day length\n"
         "vs yesterday: −2m 07s (−0.4%)\n"
-        "Year: 9h 08m 🟨⬜⬜⬜⬜⬜⬜⬜ 15h 14m\n"
+        "Year: 9h 08m ─●──────── 15h 14m\n"
         "Shortest Dec 21 · +42m (+7.7%)\n"
         "Longest Jun 21 · −5h 24m (−35%)\n"
         "Longer than 72 of 365 days (20%)\n\n"

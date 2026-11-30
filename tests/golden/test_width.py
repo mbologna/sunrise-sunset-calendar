@@ -53,7 +53,7 @@ def test_columns() -> None:
     assert columns("vs shortest (Dec 21): +29m (+5.2%)") == 34
     assert columns("☀️ Sun") == 6, "The weather sun with its variation selector is an emoji"
     assert columns("⚓ Nautical") == 11
-    assert columns("Year: 11h 31m ⬛⬛⬛⬛⬛⬛⬛⬜ 13h 33m") == 38
+    assert columns("Year: 11h 31m ─────●──── 13h 33m") == 32
     assert columns("00 ⬛⬛⬛🟦🟨🟨🟨🟨🟦⬛⬛⬛ 24") == 30
 
 
