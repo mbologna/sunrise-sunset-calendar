@@ -1,5 +1,34 @@
 // The page's strings, in a JSON block: the Content-Security-Policy allows no inline script
 const STRINGS = JSON.parse(document.getElementById('strings').textContent);
+// Each zone of the tz database: [name, country code, latitude, longitude of the place it is named after]
+const ZONES = JSON.parse(document.getElementById('zones').textContent);
+
+// The zone of a place: among its country's zones, the one named after the nearest place. A country
+// with one zone gets it wherever the place is; without a country, the nearest zone anywhere.
+function nearestZone(lat, lon, country) {
+    const own = ZONES.filter(zone => zone[1] === country);
+    const radians = Math.PI / 180;
+    let best = null;
+    let bestDistance = Infinity;
+    for (const [name, , zoneLat, zoneLon] of own.length ? own : ZONES) {
+        // Haversine, without the constant factors: only the order matters
+        const a = Math.sin((zoneLat - lat) * radians / 2) ** 2
+            + Math.cos(lat * radians) * Math.cos(zoneLat * radians) * Math.sin((zoneLon - lon) * radians / 2) ** 2;
+        if (a < bestDistance) {
+            best = name;
+            bestDistance = a;
+        }
+    }
+    return best;
+}
+
+function selectZone(lat, lon, country) {
+    const select = document.getElementById('zone');
+    const name = nearestZone(parseFloat(lat), parseFloat(lon), country ? country.toUpperCase() : null);
+    if (name && [...select.options].some(option => option.value === name)) {
+        select.value = name;
+    }
+}
 
 function showAddressSearch() {
     const searchDiv = document.getElementById('address-search');
@@ -34,12 +63,13 @@ async function geocodeAddress() {
     status.textContent = STRINGS.searching;
 
     try {
-        const [place] = await nominatim('search', { q: address, limit: 1 });
+        const [place] = await nominatim('search', { q: address, limit: 1, addressdetails: 1 });
 
         if (place) {
             document.getElementById('lat').value = parseFloat(place.lat).toFixed(6);
             document.getElementById('lon').value = parseFloat(place.lon).toFixed(6);
             document.getElementById('location').value = place.display_name.split(',')[0];
+            selectZone(place.lat, place.lon, (place.address || {}).country_code);
 
             status.className = 'success';
             status.textContent = STRINGS.found + place.display_name;
@@ -58,13 +88,23 @@ async function reverseGeocode() {
     const lon = document.getElementById('lon').value;
     const locationField = document.getElementById('location');
 
-    if (locationField.value || !lat || !lon) {
+    if (!lat || !lon) {
         return;
     }
+    // The nearest zone at once; the country, once known, narrows it to the right side of a border
+    selectZone(lat, lon, null);
 
     try {
         const data = await nominatim('reverse', { lat, lon, zoom: 10 });
+        // Typing a latitude, then a longitude, asks twice: only the answer for the current place counts
+        if (document.getElementById('lat').value !== lat || document.getElementById('lon').value !== lon) {
+            return;
+        }
         const a = data.address || {};
+        selectZone(lat, lon, a.country_code);
+        if (locationField.value) {
+            return;
+        }
         const name = [a.city || a.town || a.village || a.municipality, a.state || a.province]
             .filter(Boolean)
             .join(', ') || data.display_name;
@@ -176,7 +216,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Default the timezone to the browser's own, when the list has it
+    // The browser's zone until a place is chosen, when the list has it
     const zone = document.getElementById('zone');
     const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (zone && [...zone.options].some(option => option.value === browserZone)) {

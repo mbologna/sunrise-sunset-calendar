@@ -17,6 +17,7 @@ from .formatting import format_hours_block, format_local, format_time
 from .periods import day_timeline, solar_spans
 from .place import Place
 from .strings import STRINGS
+from .timezones import zone_locations
 
 DEFAULT_LAT = 41.9028
 DEFAULT_LON = 12.4964
@@ -29,9 +30,9 @@ _W = STRINGS["web"]
 e = escape
 
 
-def json_for_html(values: dict[str, str]) -> str:
+def json_for_html(value: object) -> str:
     """JSON that a <script> block can hold: <, > and & as escapes, so the text can't close the block."""
-    text = json.dumps(values, ensure_ascii=False, separators=(",", ":"))
+    text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
     return text.replace("<", "\\u003C").replace(">", "\\u003E").replace("&", "\\u0026")
 
 
@@ -108,4 +109,8 @@ def render_page(
         types=types,
         footer=footer,
         strings_json=json_for_html(_W["js"]),
+        # For the script to pick the zone of a place: its country's zone named after the nearest place
+        zones_json=json_for_html(
+            [[name, country, round(lat, 2), round(lon, 2)] for name, country, lat, lon in zone_locations()]
+        ),
     )
