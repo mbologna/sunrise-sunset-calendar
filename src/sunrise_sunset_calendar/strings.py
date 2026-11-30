@@ -280,7 +280,7 @@ STRINGS: Strings = {
         # On the Night event: this evening's twilights (without twilight events), the dark sky, and
         # tomorrow morning's twilights
         "night_schedule": "🕒 Tonight",
-        "daylight_plain": "🔆 Daylight",  # the daylight section of the weekly summary and the seasons
+        "daylight_plain": "🔆 Day length",  # the daylight section of the weekly summary and the seasons
     },
     # The 📊 block: the date as two-hour cells from midnight to midnight, then the sun up (daylight) and
     # down (night)
@@ -513,10 +513,10 @@ STRINGS: Strings = {
     },
     # Equinoxes and solstices, named by the season they start at the feed's location
     "seasons": {
-        "spring_equinox": {"title": "🌱 Spring Equinox", "season": "Spring"},
-        "summer_solstice": {"title": "☀️ Summer Solstice", "season": "Summer"},
-        "autumn_equinox": {"title": "🍂 Autumn Equinox", "season": "Autumn"},
-        "winter_solstice": {"title": "❄️ Winter Solstice", "season": "Winter"},
+        "spring_equinox": {"title": "🌱 Spring equinox", "season": "Spring"},
+        "summer_solstice": {"title": "☀️ Summer solstice", "season": "Summer"},
+        "autumn_equinox": {"title": "🍂 Autumn equinox", "season": "Autumn"},
+        "winter_solstice": {"title": "❄️ Winter solstice", "season": "Winter"},
     },
     "season_text": {
         "moment": "The {} is at {}.",  # event name, local time
@@ -539,10 +539,11 @@ STRINGS: Strings = {
         "sunset count the sun's top edge, and the air bends its light over the horizon.",
         "longest_day": "The longest day: {}",
         "shortest_day": "The shortest day: {}",
-        "noon_highest": "At noon: {:d}° up, highest of the year",
-        "noon_lowest": "At noon: {:d}° up, lowest of the year",
-        "noon_tropics": "At noon: {:d}° up. In the tropics the sun is highest on two other days of the year, "
-        "when it passes straight overhead.",
+        # After the noon line ("Noon 12:10 · 21° high"), what makes the solstice's noon special
+        "noon_highest": "The highest noon sun of the year",
+        "noon_lowest": "The lowest noon sun of the year",
+        "noon_tropics": "In the tropics the sun is highest on two other days of the year, when it passes "
+        "straight overhead.",
         "noon_below": "The sun stays {:d}° below the horizon even at noon.",
     },
     # All-day events for days when something changes, each told on its own day
