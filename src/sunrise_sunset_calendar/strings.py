@@ -111,18 +111,19 @@ class WebStrings(TypedDict):
     title: str
     heading: str
     today_heading: str
-    today_date: str
     today_date_format: str
-    today_times: dict[str, str]
-    day_length: str
+    today_sun: str
+    today_light: str
+    today_dark: str
+    today_no_dark: str
     generated: str
-    subscription_url: str
+    subscribe_apple: str
+    subscribe_google: str
+    copy_fallback: str
     copy_url: str
-    webcal_url: str
-    copy_webcal: str
-    google_heading: str
-    google_link: str
-    google_steps: list[str]
+    https_version: str
+    mac_without_safari: str
+    refresh_note: str
     use_location: str
     search_address: str
     address: str
@@ -646,36 +647,23 @@ STRINGS: Strings = {
     "web": {
         "title": "Sun & Twilight Calendar",
         "heading": "🌅 Sun & Twilight Calendar",
-        "today_heading": "Today in Rome",
-        "today_date": "Date: {}",
+        # A preview of today in Rome, in the feed's own words: its 📊 block, then the sun's times
+        "today_heading": "Today in Rome · {}",  # {} = the date
         "today_date_format": "{weekday}, {month_name} {day}, {year}",
-        "today_times": {
-            "astro_begin": "Astronomical dawn",
-            "nautical_begin": "Nautical dawn",
-            "civil_begin": "Civil dawn",
-            "sunrise": "Sunrise",
-            "solar_noon": "Solar noon",
-            "sunset": "Sunset",
-            "civil_end": "Civil dusk",
-            "nautical_end": "Nautical dusk",
-            "astro_end": "Astronomical dusk",
-        },
-        "day_length": "Day length: {}",
-        "generated": "✅ Subscription URL generated",
-        "subscription_url": "Your calendar subscription URL:",
+        "today_sun": "🌅 Sunrise {} · 🌇 Sunset {}",
+        "today_light": "First light {} · Last light {}",
+        "today_dark": "✨ Dark sky {}–{}",
+        "today_no_dark": "✨ No dark sky tonight",
+        # The generated calendar: one-tap subscribe links first, the URL to copy for any other app
+        "generated": "✅ Your calendar is ready",
+        "subscribe_apple": "📅 Subscribe in Apple Calendar",  # a webcal:// link: iPhone, iPad, Mac
+        "subscribe_google": "📅 Add to Google Calendar",
+        "copy_fallback": "Or copy the URL into any calendar app:",
         "copy_url": "📋 Copy URL",
-        "webcal_url": "Webcal URL (recommended):",
-        "copy_webcal": "📋 Copy webcal URL",
-        "google_heading": "Adding it to Google Calendar",
-        "google_link": "Google Calendar",
-        "google_steps": [
-            "Copy the webcal URL above.",
-            "Open {}.",  # {} = link to Google Calendar
-            'Click + next to "Other calendars".',
-            'Choose "From URL".',
-            "Paste the URL.",
-            'Click "Add calendar".',
-        ],
+        "https_version": "For an app that doesn't take webcal:// links:",
+        "mac_without_safari": "On a Mac, Calendar's File › New Calendar Subscription takes the URL too.",
+        "refresh_note": "Calendar apps refresh subscriptions on their own schedule: Google every few hours to a "
+        "day, Apple as set in its Calendar settings.",
         "use_location": "📍 Use my current location",
         "search_address": "🔍 Search for an address",
         "address": "Address",

@@ -141,6 +141,29 @@ input[type="submit"]:hover {
     background: #229954;
 }
 
+/* One-tap subscribe: links that look like the primary button */
+.subscribe-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+a.subscribe {
+    background: #3498db;
+    color: white;
+    padding: 12px 24px;
+    font-size: 16px;
+    border-radius: 4px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.3s;
+}
+
+a.subscribe:hover {
+    background: #2980b9;
+}
+
 .copy-button {
     margin-top: 10px;
     background: #6c757d;
@@ -245,8 +268,13 @@ hr {
         font-size: 1.5em;
     }
 
-    .button-row {
+    .button-row,
+    .subscribe-row {
         flex-direction: column;
+    }
+
+    a.subscribe {
+        text-align: center;
     }
 
     button {

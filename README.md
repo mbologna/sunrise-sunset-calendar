@@ -53,7 +53,7 @@ Pick any event types: periods you leave out are still listed in the events you k
 
 ## Subscribe
 
-Open the web page (`/?token=…`), pick a place and event types, and copy the webcal URL into your calendar app. Or build the URL yourself:
+Open the web page (`/?token=…`), pick a place and event types, and tap **Subscribe in Apple Calendar** (iPhone, iPad, Mac) or **Add to Google Calendar**; any other app takes the URL the page shows. Calendar apps refresh subscriptions on their own schedule, Google every few hours to a day. Or build the URL yourself:
 
 `https://example.com/?feed=1&token=TOKEN&lat=40.7128&lon=-74.0060&zone=America/New_York&daynight=1`
 

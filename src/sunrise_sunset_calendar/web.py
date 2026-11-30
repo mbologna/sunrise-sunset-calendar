@@ -6,12 +6,13 @@ import hashlib
 from functools import cache as memoize
 from html import escape
 from importlib import resources
+from urllib.parse import quote
 
 from . import cache
 from .astronomy import sun_events
 from .clock import LocalDate, format_local_time, use_zone, zone
-from .helpers import format_duration, format_time
-from .numbers import round_int
+from .helpers import format_hours_block, format_local, format_time
+from .periods import day_timeline, solar_spans
 from .strings import STRINGS
 
 DEFAULT_LAT = 41.9028
@@ -80,16 +81,20 @@ def render_page(
     subscription_url: str | None = None,
     webcal_url: str | None = None,
 ) -> str:
-    """The page, with today's times in Rome and the generated URLs."""
+    """The page, with today in Rome as the feed shows it, and the generated calendar's links."""
     cache.reset()
     with use_zone(DEFAULT_TIMEZONE):
-        today = sun_events(LocalDate.today(zone(DEFAULT_TIMEZONE), now), DEFAULT_LAT, DEFAULT_LON)
-        daylight_seconds = round_int(today["daylength_h"] * 3600)
-        date_line = _W["today_date"].format(format_local_time(now, _W["today_date_format"]))
-        times = "".join(
-            f"                    {e(label)}: {e(format_time(today[key]))}<br>\n                "
-            for key, label in _W["today_times"].items()
-        )
+        day = LocalDate.today(zone(DEFAULT_TIMEZONE), now)
+        today = sun_events(day, DEFAULT_LAT, DEFAULT_LON)
+        dark = solar_spans(today, sun_events(day.add_days(1), DEFAULT_LAT, DEFAULT_LON))["dark"]
+        heading = _W["today_heading"].format(format_local_time(now, _W["today_date_format"]))
+        lines = [
+            *format_hours_block(day_timeline(day, DEFAULT_LAT, DEFAULT_LON), day).split("\n"),
+            _W["today_sun"].format(format_time(today["sunrise"]), format_time(today["sunset"])),
+            _W["today_light"].format(format_time(today["civil_begin"]), format_time(today["civil_end"])),
+            _W["today_dark"].format(format_local(dark[0]), format_local(dark[1])) if dark else _W["today_no_dark"],
+        ]
+        times = "".join(f"                {e(line)}<br>\n" for line in lines)
 
     out = [
         "<!DOCTYPE html>\n"
@@ -107,40 +112,36 @@ def render_page(
         f"        <h1>{e(_W['heading'])}</h1>\n"
         "\n"
         '        <div class="info-box">\n'
-        f"            <strong>{e(_W['today_heading'])}</strong><br>\n"
-        f"            {e(date_line)}<br>\n"
-        '            <span id="time-display">\n'
-        "                " + times + "                <strong>"
-        f"{e(_W['day_length'].format(format_duration(daylight_seconds)))}</strong>\n"
-        "            </span>\n"
+        f"            <strong>{e(heading)}</strong><br>\n"
+        '            <span id="time-display">\n' + times + "            </span>\n"
         "        </div>\n"
         "\n"
         "        "
     ]
     out.append("\n        ")
     if subscription_url is not None and webcal_url is not None:
-        link = '<a href="https://calendar.google.com" target="_blank">' + e(_W["google_link"]) + "</a>"
-        steps = "".join(
-            f"                        <li>{e(step).replace('{}', link)}</li>\n                    "
-            for step in _W["google_steps"]
-        )
+        # Apple Calendar subscribes from a webcal:// link; Google adds a calendar from its own page,
+        # given the feed's URL
+        google = "https://calendar.google.com/calendar/render?cid=" + quote(webcal_url, safe="")
         out.append(
             '            <div class="success-box">\n'
             f"                <h3>{e(_W['generated'])}</h3>\n"
-            f"                <p><strong>{e(_W['subscription_url'])}</strong></p>\n"
+            '                <div class="subscribe-row">\n'
+            f'                    <a class="subscribe" href="{e(webcal_url)}">{e(_W["subscribe_apple"])}</a>\n'
+            f'                    <a class="subscribe" href="{e(google)}" target="_blank" rel="noopener">'
+            f"{e(_W['subscribe_google'])}</a>\n"
+            "                </div>\n"
+            "\n"
+            f'                <p class="spaced">{e(_W["copy_fallback"])}</p>\n'
+            f'                <div class="url-display" id="webcal-url">{e(webcal_url)}</div>\n'
+            '                <button class="copy-button" data-copy="webcal-url">'
+            f"{e(_W['copy_url'])}</button>\n"
+            f'                <p class="spaced help-text">{e(_W["https_version"])}</p>\n'
             f'                <div class="url-display" id="subscription-url">{e(subscription_url)}</div>\n'
             '                <button class="copy-button" data-copy="subscription-url">'
             f"{e(_W['copy_url'])}</button>\n"
             "\n"
-            f'                <p class="spaced"><strong>{e(_W["webcal_url"])}</strong></p>\n'
-            f'                <div class="url-display" id="webcal-url">{e(webcal_url)}</div>\n'
-            '                <button class="copy-button" data-copy="webcal-url">'
-            f"{e(_W['copy_webcal'])}</button>\n"
-            "\n"
-            "                <hr>\n"
-            f"                <h4>{e(_W['google_heading'])}</h4>\n"
-            "                <ol>\n"
-            "                    " + steps + "                </ol>\n"
+            f'                <p class="spaced help-text">{e(_W["mac_without_safari"])} {e(_W["refresh_note"])}</p>\n'
             "            </div>\n"
             "        "
         )
