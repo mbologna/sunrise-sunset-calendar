@@ -6,7 +6,6 @@ from datetime import datetime, tzinfo
 
 from . import cache
 from .astronomy import (
-    SUNRISE_ALTITUDE,
     moon_phase,
     moon_position,
     moon_rise_set,
@@ -32,16 +31,17 @@ _SUN_EVENTS = {
     "nautical_dusk": "nautical_end",
     "astronomical_dusk": "astro_end",
 }
-# Where the sun is, by the lowest altitude of its centre in each period
+# Where the sun is, by the lowest altitude of its centre in each period; daylight down to the horizon
 _PERIODS = (
-    (SUNRISE_ALTITUDE, "daylight"),
     (-6.0, "civil_twilight"),
     (-12.0, "nautical_twilight"),
     (-18.0, "astronomical_twilight"),
 )
 
 
-def _period(altitude: float) -> str:
+def _period(altitude: float, place: Place) -> str:
+    if altitude > place.horizon:
+        return "daylight"
     return next((name for floor, name in _PERIODS if altitude > floor), "dark")
 
 
@@ -123,12 +123,12 @@ def now_json(place: Place, zone_name: str, ts: int) -> dict:
         }
     return {
         "at": iso(ts),
-        "location": {"lat": place.lat, "lon": place.lon, "zone": zone_name},
+        "location": {"lat": place.lat, "lon": place.lon, "elev": place.elev, "zone": zone_name},
         "sun": {
             "altitude": round(sun_alt, 2),
             "azimuth": round(sun_az, 2),
             "up": sun_up,
-            "period": _period(sun_alt),
+            "period": _period(sun_alt, place),
             "next": {"event": upcoming[0][1], "at": iso(upcoming[0][0])} if upcoming else None,
         },
         "day": {

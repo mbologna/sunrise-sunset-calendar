@@ -564,9 +564,10 @@ def night_details(c: DayContext, header: str | None = None) -> str:
     return ("" if not lines else "\n".join(lines) + "\n\n") + format_moon_section(n["moon"])
 
 
-def daylight_about(ev: dict) -> str:
-    """The "About" section of the Daylight event."""
-    text = S["about"]["daylight"]["text"]
+def daylight_about(ev: dict, elev: int = 0) -> str:
+    """The "About" section of the Daylight event, which says whose horizon the times are for."""
+    about = S["about"]["daylight"]
+    text = about["text_elevated"].format(elev) if elev else about["text"]
     if light_periods(ev):
         text += " " + S["about_dynamic"]["light"]
     return S["headers"]["about"] + "\n" + text

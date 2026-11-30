@@ -94,3 +94,25 @@ def test_consecutive_dates_have_consecutive_solar_days(lat: float, lon: float, z
     gaps = np.diff(noons)
     assert gaps.min() > 86400 - 60
     assert gaps.max() < 86400 + 60
+
+
+def test_height_lowers_the_horizon() -> None:
+    assert Place(0, 0).horizon == astronomy.SUNRISE_ALTITUDE
+    # 1.76′·√h: 100 m sees the horizon 2.9′ down
+    assert Place(0, 0, 100).dip == pytest.approx(0.2933, abs=1e-4)
+
+
+def test_height_brings_sunrise_earlier_and_sunset_later() -> None:
+    with clock.use_zone("Europe/Rome"):
+        day = clock.LocalDate.parse("2026-12-21", clock.zone("Europe/Rome"))
+        sea, cliff = (astronomy.sun_events(day, Place(41.9028, 12.4964, elev)) for elev in (0, 100))
+        moon_sea, moon_cliff = (
+            astronomy.moon_rise_set(day.ts, day.add_days(1).ts, Place(41.9028, 12.4964, elev)) for elev in (0, 100)
+        )
+    assert 60 < sea["sunrise"] - cliff["sunrise"] < 180
+    assert 60 < cliff["sunset"] - sea["sunset"] < 180
+    # Twilight is a set angle below the horizon, wherever the observer stands
+    assert sea["civil_begin"] == cliff["civil_begin"]
+    (_, sea_set), (_, sea_rise) = moon_sea["events"]
+    (_, cliff_set), (_, cliff_rise) = moon_cliff["events"]
+    assert cliff_set > sea_set and cliff_rise < sea_rise

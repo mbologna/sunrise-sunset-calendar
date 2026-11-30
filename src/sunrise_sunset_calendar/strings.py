@@ -136,6 +136,8 @@ class WebStrings(TypedDict):
     latitude_help: str
     longitude: str
     longitude_help: str
+    elevation: str
+    elevation_help: str
     timezone: str
     event_types: str
     event_types_help: str
@@ -153,6 +155,7 @@ class Strings(TypedDict):
     calendar_description_format: str
     place_named: str
     place_coordinates: str
+    place_elevated: str
     formats: dict[str, str]
     none: str
     units: dict[str, str]
@@ -197,6 +200,7 @@ STRINGS: Strings = {
     "from NASA JPL's DE442 ephemeris.",  # {0} = place, {1} = time zone
     "place_named": "{0} ({1}, {2})",  # name, latitude, longitude
     "place_coordinates": "{1}, {2}",
+    "place_elevated": "{0}, seen from {1} m above the horizon",  # place, metres
     # Date and time formats (templates over clock.format_fields())
     "formats": {
         "time": "{hour:02d}:{minute:02d}",
@@ -408,6 +412,8 @@ STRINGS: Strings = {
         "daylight": {
             "text": "Sunrise to sunset, while any part of the sun is above a flat, sea-level horizon; hills, "
             "buildings and your own height change what you see.",
+            "text_elevated": "Sunrise to sunset, while any part of the sun is above a flat horizon seen from {} m "
+            "up, which shows the sun earlier and keeps it later; hills and buildings change what you see.",
         },
         "night": {
             "text": "Sunset to sunrise, while the sun is below the horizon. The sky turns fully dark only once "
@@ -673,6 +679,10 @@ STRINGS: Strings = {
         "latitude_help": "Decimal degrees, e.g. 41.9028",
         "longitude": "Longitude",
         "longitude_help": "Decimal degrees, e.g. 12.4964",
+        "elevation": "Height above the horizon (metres)",
+        "elevation_help": "How far you look down on the horizon: about 30 from a tenth floor or a sea cliff. "
+        "Leave 0 on flat land, however high: a plain at 500 m sees a level horizon. Higher up, "
+        "the sun rises earlier and sets later.",
         "timezone": "Time zone",
         "event_types": "Event types",
         "event_types_help": "💡 Each adds a morning and an evening event. The times of types you leave out "

@@ -18,7 +18,7 @@ How the feed's events are built: what each one spans, what its description says 
 - Titles are short, so month and week views show them whole. The twilights are named dawn and dusk, so a title seen without its time (in an agenda, a notification or a search) still says morning or evening. Each twilight runs between the instant it is named after and the next one on the sun's side.
 - Daylight and Night lead with their length and its share of the date's 24 hours. They tile the day: Daylight is the sun up, Night the sun down. With twilight events subscribed too, those sit inside the Night event.
 - Civil twilight runs from first light to sunrise and from sunset to last light, as weather apps such as Apple Weather use the terms; the military uses them for nautical twilight's 12°.
-- Sunrise and sunset are when the sun's top edge crosses the horizon, allowing for refraction.
+- Sunrise and sunset are when the sun's top edge crosses the horizon, allowing for refraction. From a height (`elev`) the horizon lies lower, so the sun rises earlier and sets later, and the calendar's description and Daylight's About say so; twilight keeps its angles.
 - A date's events belong to the solar day whose transit (solar noon) falls nearest the date's local noon; the day runs from the solar midnight before it to the one after, so each crossing belongs to one day.
 - All-day events, on their local date, whatever event types the feed includes:
   - weekly summaries from Sunday to Saturday: the drift of sunrise and sunset, the change in daylight, the moon's principal phases;

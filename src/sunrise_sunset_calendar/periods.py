@@ -45,7 +45,8 @@ def solar_spans(ev: dict, nxt: dict) -> dict[str, Span | None]:
         (-18.0, ev["astro_begin"], ev["astro_end"], "astronomical_dawn", "astronomical_dusk"),
         (-12.0, ev["nautical_begin"], ev["nautical_end"], "nautical_dawn", "nautical_dusk"),
         (-6.0, ev["civil_begin"], ev["civil_end"], "civil_dawn", "civil_dusk"),
-        (0.0, sunrise, sunset, "sunrise", "sunset"),
+        # The horizon, as the observer's height lowers it
+        (-ev["dip"], sunrise, sunset, "sunrise", "sunset"),
     )
 
     spans: dict[str, Span | None] = {}

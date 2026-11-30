@@ -26,7 +26,7 @@ def year_profile(place: Place, year: int, utc_offset: float) -> list[dict]:
     Each day also has its local noon ("timestamp") and the instant its fractions count from ("midnight").
     """
     lat, lon = place.lat, place.lon
-    key = f"{lat:.4f}:{lon:.4f}:{year}:{utc_offset:.2f}"
+    key = f"{lat:.4f}:{lon:.4f}:{place.elev}:{year}:{utc_offset:.2f}"
     store = cache.get().year_profile
     if key not in store:
         profile = []
@@ -36,7 +36,8 @@ def year_profile(place: Place, year: int, utc_offset: float) -> list[dict]:
             y, m, d = _local_parts(timestamp)
             midnight = utc_timestamp(y, m, d, 0, 0, 0) - round_int(utc_offset * 3600)
             profile.append(
-                {"timestamp": timestamp, "midnight": midnight} | calculate_sun_times(y, m, d, lat, lon, utc_offset)
+                {"timestamp": timestamp, "midnight": midnight}
+                | calculate_sun_times(y, m, d, lat, lon, utc_offset, place.horizon)
             )
         store[key] = profile
     return store[key]
@@ -50,7 +51,7 @@ def _local_parts(timestamp: int) -> tuple[int, int, int]:
 def week_summary(week_start: int, place: Place, utc_offset: float) -> dict:
     """Daylight over the seven days from week_start: first and last lengths, change and trend."""
     lat, lon = place.lat, place.lon
-    key = f"{week_start}:{lat:.4f}:{lon:.4f}:{utc_offset:.2f}"
+    key = f"{week_start}:{lat:.4f}:{lon:.4f}:{place.elev}:{utc_offset:.2f}"
     store = cache.get().week_summary
     if key in store:
         return store[key]
@@ -58,7 +59,7 @@ def week_summary(week_start: int, place: Place, utc_offset: float) -> dict:
     lengths = []
     for i in range(7):
         parts = _local_parts(days_later(week_start, i))
-        result = calculate_sun_times(*parts, lat, lon, utc_offset)
+        result = calculate_sun_times(*parts, lat, lon, utc_offset, place.horizon)
         lengths.append(result["daylength_h"] * 3600)
 
     total = lengths[-1] - lengths[0]
@@ -109,7 +110,7 @@ def year_summary(place: Place, year: int, utc_offset: float) -> dict:
     """Facts about a location's year, derived from its year profile."""
     memo = cache.get().year_summary
     lat, lon = place.lat, place.lon
-    key = f"{lat:.4f}:{lon:.4f}:{year}:{utc_offset:.2f}:{current_zone()}"
+    key = f"{lat:.4f}:{lon:.4f}:{place.elev}:{year}:{utc_offset:.2f}:{current_zone()}"
     if key in memo:
         return memo[key]
 

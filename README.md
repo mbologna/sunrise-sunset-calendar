@@ -64,6 +64,7 @@ Open the web page (`/?token=…`), pick a place and event types, and tap **Subsc
 | `lat`, `lon` | yes | -90 to 90, -180 to 180 |
 | `zone` | yes | IANA time zone, e.g. `Europe/Rome` |
 | `location` | no | Name shown in the calendar title |
+| `elev` | no | Metres (0 to 9000) above the horizon you see, as from a tenth floor or a sea cliff: sunrise and moonrise come earlier, sunset and moonset later. Not the altitude of a plain, whose horizon is level |
 | `civil`, `nautical`, `astro` | no | `1` adds that twilight's morning and evening events |
 | `daynight` | no | `1` adds daylight, night and weekly summary events |
 | `desc` | no | Note appended to daylight and night events |
@@ -109,12 +110,12 @@ Every other path returns 404. Responses carry strict security headers, and a `Co
 
 ## JSON API
 
-`GET /api/v2/now?token=TOKEN&lat=41.9028&lon=12.4964&zone=Europe/Rome` answers with the sun and the moon now, or at `at` (a Unix time, or an ISO 8601 date and time read in `zone`), between 2000 and 2148, with the local date's events, hours, daylight and night.
+`GET /api/v2/now?token=TOKEN&lat=41.9028&lon=12.4964&zone=Europe/Rome` answers with the sun and the moon now, or at `at` (a Unix time, or an ISO 8601 date and time read in `zone`), between 2000 and 2148, seen from `elev` metres above the horizon (0 if left out), with the local date's events, hours, daylight and night.
 
 ```json
 {
   "at": "2026-11-20T12:42:00+01:00",
-  "location": {"lat": 41.9028, "lon": 12.4964, "zone": "Europe/Rome"},
+  "location": {"lat": 41.9028, "lon": 12.4964, "elev": 0, "zone": "Europe/Rome"},
   "sun": {
     "altitude": 27.42, "azimuth": 192.3, "up": true, "period": "daylight",
     "next": {"event": "sunset", "at": "2026-11-20T16:45:19+01:00"}
@@ -163,7 +164,7 @@ Every other path returns 404. Responses carry strict security headers, and a `Co
 | Field | Meaning |
 |-------|---------|
 | `altitude`, `azimuth` | Degrees: the body's centre above the horizon, without refraction, and from north |
-| `up` | The sun's centre above −0.8333°; the moon's upper limb above the horizon |
+| `up` | The sun's centre above −0.8333° (lower with `elev`); the moon's upper limb above the horizon |
 | `sun.period` | `daylight`, `civil_twilight`, `nautical_twilight`, `astronomical_twilight` or `dark` (sun more than 18° down) |
 | `sun.next` | The next sun event and its time |
 | `day.events` | The local date's sun events; `null` when one doesn't happen. `polar` is `"day"`, `"night"` or `null` |
@@ -179,6 +180,7 @@ Percentages keep two decimals. The token can come in an `Authorization: Bearer T
 
 - The sun and the moon come from JPL's DE442 (2024) through skyfield, with ΔT and leap seconds from its IERS tables. The package ships a 12 MB excerpt for 1999–2150; nothing is downloaded at run time.
 - Sunrise and sunset are the sun's centre 0.8333° below the horizon (refraction plus its radius, the US Naval Observatory's definition). Twilight, blue hour and golden hour use −18°, −12°, −6°, −4° and +6°.
+- With `elev`, sunrise, sunset, moonrise and moonset use a horizon lowered by its dip, 1.76′ times the square root of the height in metres (refraction included): from 100 m, about 0.29°, or two minutes of sunrise at mid-latitudes. The twilight angles stay as defined.
 - skyfield's search misses crossings that skim the horizon, so from 60° of latitude for the moon and 85° for the sun the altitude is sampled every 10 minutes and each crossing refined; where both methods work they agree to a millisecond.
 - Tests check sunrise against Paul Schlyter's sunriset algorithm within 2 minutes, every day for a year in three cities; twilight against published Mapello times within a minute; equinoxes, solstices and moon phases within 60 seconds, illumination within 1%; and moonrise and moonset against the US Naval Observatory within 30 seconds. Real times can differ by a minute or more near the horizon: refraction changes with the weather, and the feed assumes a flat horizon at sea level.
 
