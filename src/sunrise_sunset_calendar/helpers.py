@@ -560,7 +560,12 @@ def year_summary(lat: float, lon: float, year: int, utc_offset: float) -> dict:
         end = days[j]["sunrise_frac"]
         if end is None:
             end = days[j]["solar_noon_frac"] if polar_night[j] else None
-        nights.append(round_int((end + 1 - start) * 86400) if start is not None and end is not None else None)
+        if start is None or end is None:
+            nights.append(None)
+        elif d["sunset_frac"] is None and days[j]["sunrise_frac"] is None:
+            nights.append(86400)  # around the clock, solar noon to solar noon: 24 hours, as periods.span_length()
+        else:
+            nights.append(round_int((end + 1 - start) * 86400))
 
     polar = True in polar_day or True in polar_night
     result = {

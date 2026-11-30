@@ -42,7 +42,7 @@ from .helpers import (
     year_summary,
 )
 from .numbers import format_coordinate, round_int
-from .periods import Span, day_timeline, solar_spans
+from .periods import Span, day_timeline, solar_spans, span_length
 from .strings import STRINGS as S
 
 
@@ -193,9 +193,9 @@ def _render(o: Options, now: int) -> bytes:
         else:
             clock_shifts = (None, None)
 
-        night_seconds = spans["night"][1] - spans["night"][0] if spans["night"] else 0
+        night_seconds = span_length(spans["night"]) if spans["night"] else 0
         last_night_span = solar_spans(prev, ev)["night"]
-        last_night = last_night_span[1] - last_night_span[0] if last_night_span else None
+        last_night = span_length(last_night_span) if last_night_span else None
         moon = get_accurate_moon_phase(ev["solar_noon"] + 43200) | {"lat": lat}
         if spans["night"] is not None:
             moon["night"] = [spans["night"][0], spans["night"][1]]

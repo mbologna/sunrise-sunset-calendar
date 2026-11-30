@@ -117,6 +117,15 @@ def solar_spans(ev: dict, nxt: dict) -> dict[str, Span | None]:
     return spans
 
 
+def span_length(span: Span) -> int:
+    """A period's length in seconds. One that runs around the clock, solar noon to solar noon or solar
+    midnight to solar midnight, counts as 24 hours, as daylight under the midnight sun does: solar days
+    run up to half a minute long or short, which would show as 23h 59m or 24h 01m."""
+    if span[2] == span[3] and span[2] in ("solar_noon", "solar_midnight"):
+        return 86400
+    return span[1] - span[0]
+
+
 def light_of(kind: str) -> str:
     """The kind of light of a period kind: "daylight", or "night" for the twilights and the dark sky."""
     return "daylight" if kind == "daylight" else "night"
