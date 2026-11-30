@@ -6,7 +6,7 @@ Working on the code: the commands, the layout, the golden corpus, CI and release
 
 ```bash
 uv sync                          # Python 3.15 and the dev tools
-uv run pytest                    # all tests in parallel (pytest-xdist), with the coverage gate (80%)
+uv run pytest                    # all tests in parallel (pytest-xdist), with the coverage gate (98%)
 uv run ruff check . && uv run ruff format .
 uv run pre-commit run --all-files  # ruff, mypy, bandit, hadolint, workflow and Renovate schemas, file checks
 ```
