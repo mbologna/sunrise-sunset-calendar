@@ -184,6 +184,7 @@ class Strings(TypedDict):
     moon_phases: dict[str, tuple[str, str, str]]
     moon_phase_unknown: tuple[str, str, str]
     moon: MoonStrings
+    moon_events: dict
     seasons: dict[str, dict[str, str]]
     season_text: SeasonText
     day_facts: DayFacts
@@ -515,6 +516,37 @@ STRINGS: Strings = {
         "phase_at": "{}: {}",  # phase name, date (weekly summary)
         "phase_now": "{}",  # phase name, when no principal phase falls in the week
     },
+    # The moon's own events (moon=1): an all-day event for each principal phase and each lunar eclipse
+    # that can be seen from the place
+    "moon_events": {
+        "title": "{} {}",  # emoji, phase name
+        "moment": "{} at {} · {:d}% lit",  # phase name, time, illumination
+        # A full moon nearer than 360,000 km or farther than 405,000 km
+        "supermoon": "Supermoon · {:,} km away",
+        "supermoon_size": "It looks {:d}% larger than an average full moon.",
+        "micromoon": "Micromoon · {:,} km away",
+        "micromoon_size": "It looks {:d}% smaller than an average full moon.",
+        "blue_moon": "A blue moon: the month's second full moon.",
+        "about": {
+            "New Moon": "The moon between the Earth and the sun, its lit side turned away: up by day and "
+            "unseen, it leaves the nights around it the darkest of the month.",
+            "First Quarter": "Half lit and growing, the moon is up through the afternoon and evening and sets "
+            "around midnight.",
+            "Full Moon": "The moon opposite the sun: up all night, it rises around sunset and sets around "
+            "sunrise, and lights the landscape enough to walk by.",
+            "Last Quarter": "Half lit and shrinking, the moon rises around midnight and stays up through the morning.",
+        },
+        "eclipse_titles": {"Partial": "🌘 Partial lunar eclipse", "Total": "🔴 Total lunar eclipse"},
+        "eclipse_greatest": "Greatest at {} · moon {:d}° up",  # time, the moon's altitude
+        "eclipse_partial": "{:d}% of the moon in Earth's shadow",
+        "eclipse_total": "The whole moon in Earth's shadow",
+        "eclipse_about": {
+            "Partial": "The full moon passes through the edge of the Earth's shadow, which takes a dark bite "
+            "out of it. No eye protection needed.",
+            "Total": "The full moon passes wholly into the Earth's shadow and turns a dim copper red, lit only "
+            "by sunlight bent through the Earth's atmosphere. No eye protection needed.",
+        },
+    },
     # Equinoxes and solstices, named by the season they start at the feed's location
     "seasons": {
         "spring_equinox": {"title": "🌱 Spring equinox", "season": "Spring"},
@@ -685,8 +717,8 @@ STRINGS: Strings = {
         "the sun rises earlier and sets later.",
         "timezone": "Time zone",
         "event_types": "Event types",
-        "event_types_help": "💡 Each adds a morning and an evening event. The times of types you leave out "
-        "are still listed in the notes of the others.",
+        "event_types_help": "💡 Each twilight adds a morning and an evening event. The times of types you "
+        "leave out are still listed in the notes of the others.",
         "types": {
             "civil": "🌅 Civil twilight: the sun between 6° below the horizon and sunrise, and between "
             "sunset and 6° below",
@@ -694,6 +726,8 @@ STRINGS: Strings = {
             "astro": "🌌 Astronomical twilight: the sun 12° to 18° below the horizon, morning and evening",
             "daynight": "🔆🌙 Daylight & night: sunrise to sunset, and sunset to sunrise (with day length, the "
             "moon and a weekly summary)",
+            "moon": "🌕 Moon: the four principal phases with moonrise and moonset, supermoons, blue moons, "
+            "and the lunar eclipses you can see",
         },
         "note": "Custom note (optional)",
         "note_placeholder": "Added to daylight and night events",

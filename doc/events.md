@@ -14,6 +14,8 @@ How the feed's events are built: what each one spans, what its description says 
 | Evening nautical twilight | ⚓ Nautical dusk | civil dusk | nautical dusk (12° below) |
 | Evening astronomical twilight | 🌌 Astronomical dusk | nautical dusk | astronomical dusk (18° below) |
 | Night | *moon phase* *length* night · *share* | sunset | the next sunrise |
+| Moon phase (`moon=1`) | 🌕 Full Moon, 🌗 Last Quarter, … | all day | |
+| Lunar eclipse (`moon=1`) | 🌘 Partial lunar eclipse, 🔴 Total lunar eclipse | all day | |
 
 - Titles are short, so month and week views show them whole. The twilights are named dawn and dusk, so a title seen without its time (in an agenda, a notification or a search) still says morning or evening. Each twilight runs between the instant it is named after and the next one on the sun's side.
 - Daylight and Night lead with their length and its share of the date's 24 hours. They tile the day: Daylight is the sun up, Night the sun down. With twilight events subscribed too, those sit inside the Night event.
@@ -26,6 +28,24 @@ How the feed's events are built: what each one spans, what its description says 
   - days when something changes: sunrises or sunsets turning earlier or later, 12 hours of daylight, the start of each meteorological season (outside the tropics), and the start and end of midnight sun, polar night and fully dark nights.
 - An event states facts about its own day only; a fact about another day gets an event on that day.
 - The calendar's description gives the location's daylight range, midnight sun, polar night and white nights.
+
+## The moon's events
+
+With `moon=1`, each principal phase gets an all-day event on its local date, its emoji as the moon looks from the place's hemisphere:
+
+```
+🌕 Full Moon
+Full Moon at 02:28 · 100% lit
+Moonset 08:42
+Moonrise 17:00
+Supermoon · 356,700 km away
+It looks 8% larger than an average full moon.
+```
+
+- The moonrise and moonset are the date's own, in time order.
+- A full moon nearer than 360,000 km is a supermoon, farther than 405,000 km a micromoon, and a calendar month's second full moon a blue moon.
+- Partial and total lunar eclipses get an event of their own, with the time of greatest eclipse, the moon's height then, and how much of it the shadow covers, but only when the moon is above the place's horizon at that moment. Penumbral eclipses, which barely dim the moon, are left out.
+- The Night event and the weekly summary keep their moon lines.
 
 ## Descriptions
 

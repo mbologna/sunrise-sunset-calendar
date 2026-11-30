@@ -31,7 +31,7 @@ from importlib import resources
 from typing import Any, cast
 
 import numpy as np
-from skyfield import almanac
+from skyfield import almanac, eclipselib
 from skyfield.api import load, load_file, wgs84
 from skyfield.nutationlib import iau2000b_radians
 from skyfield.searchlib import find_discrete
@@ -479,6 +479,41 @@ def moon_phase(timestamp: int) -> dict:
         "prev_phase": prev,
         "next_phase": nxt,
     }
+
+
+def moon_distance(timestamp: float) -> float:
+    """The moon's distance from the Earth's centre, in kilometres."""
+    return float(_EARTH.at(_times(timestamp)).observe(_MOON).distance().km)
+
+
+# ============================================================================
+# LUNAR ECLIPSES
+# ============================================================================
+
+
+@_searched(maxsize=16)
+def _lunar_eclipses_year(year: int) -> tuple[tuple[int, str, float], ...]:
+    """The partial and total lunar eclipses of a UTC year: greatest eclipse, kind, umbral magnitude.
+
+    A penumbral eclipse only dims the moon a little, hardly to be seen: those are left out.
+    """
+    span = _times(_year_span(year, 0))
+    t, kinds, details = eclipselib.lunar_eclipses(span[0], span[1], _EPHEMERIS)
+    return tuple(
+        (round_int(float(u)), eclipselib.LUNAR_ECLIPSES[k], float(magnitude))
+        for u, k, magnitude in zip(_unix(t), kinds, details["umbral_magnitude"], strict=True)
+        if k > 0
+    )
+
+
+def lunar_eclipses_between(start: int, stop: int) -> list[dict]:
+    """Partial and total lunar eclipses with their greatest eclipse in [start, stop), in order."""
+    return [
+        {"timestamp": at, "kind": kind, "magnitude": magnitude}
+        for year in range(_utc_year(start), _utc_year(stop) + 1)
+        for at, kind, magnitude in _lunar_eclipses_year(year)
+        if start <= at < stop
+    ]
 
 
 # ============================================================================

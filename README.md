@@ -45,6 +45,7 @@ Sunset to sunrise, while the sun is below the horizon. …
 - **Daylight and night**: sunrise to sunset and sunset to sunrise, titled with their length and share of the day, with the 24-hour bar, the change since yesterday and the year's extremes. Daylight adds what the sun does and blue and golden hour; night adds the moon and what happens in it.
 - **Twilights**: morning and evening civil, nautical and astronomical twilight, each as its own event.
 - **Weekly summaries**, Sunday to Saturday.
+- **The moon**, if you ask for it: each principal phase with the date's moonrise and moonset, supermoons, micromoons and blue moons, and the lunar eclipses the place can see.
 - **Equinoxes and solstices**, named by the local season.
 - **Days of change**: sunrises or sunsets turning earlier or later, 12 hours of daylight, meteorological seasons, and the start and end of midnight sun, polar night and fully dark nights.
 - **Correct times** across daylight-saving changes and through polar day, polar night and white nights.
@@ -67,6 +68,7 @@ Open the web page (`/?token=…`), pick a place and event types, and tap **Subsc
 | `elev` | no | Metres (0 to 9000) above the horizon you see, as from a tenth floor or a sea cliff: sunrise and moonrise come earlier, sunset and moonset later. Not the altitude of a plain, whose horizon is level |
 | `civil`, `nautical`, `astro` | no | `1` adds that twilight's morning and evening events |
 | `daynight` | no | `1` adds daylight, night and weekly summary events |
+| `moon` | no | `1` adds the moon's principal phases and the lunar eclipses visible from the place, as all-day events |
 | `desc` | no | Note appended to daylight and night events |
 
 ## Run it

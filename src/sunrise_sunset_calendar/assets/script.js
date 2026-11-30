@@ -169,8 +169,9 @@ function validateForm() {
     const nautical = document.getElementById('nautical').checked;
     const astro = document.getElementById('astro').checked;
     const daynight = document.getElementById('daynight').checked;
+    const moon = document.getElementById('moon').checked;
 
-    if (!civil && !nautical && !astro && !daynight) {
+    if (!civil && !nautical && !astro && !daynight && !moon) {
         alert(STRINGS.select_type);
         return false;
     }

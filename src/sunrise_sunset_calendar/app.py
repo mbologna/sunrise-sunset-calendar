@@ -392,6 +392,7 @@ def make_app(config: Config | None = None, clock: Callable[[], float] = time.tim
                     "nautical": flag("nautical"),
                     "astro": flag("astro"),
                     "daylight": flag("daynight"),
+                    "moon": flag("moon"),
                 },
                 past_days=config.past_days,
                 window_days=config.window_days,
@@ -424,7 +425,7 @@ def make_app(config: Config | None = None, clock: Callable[[], float] = time.tim
                 # Only when set: most places see a sea-level horizon
                 if param(form, "elev").strip(b" 0"):
                     params.append(("elev", param(form, "elev")))
-                params += [(kind, b"1") for kind in ("civil", "nautical", "astro", "daynight") if kind in form]
+                params += [(kind, b"1") for kind in ("civil", "nautical", "astro", "daynight", "moon") if kind in form]
                 https = environ.get("HTTPS", "") == "on" or environ.get("HTTP_X_FORWARDED_PROTO", "") == "https"
                 host = public_host(environ)
                 subscription_url = ("https" if https else "http") + "://" + host + "/?" + urlencode(params)

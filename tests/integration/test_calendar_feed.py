@@ -805,3 +805,40 @@ def test_the_zone_is_restored() -> None:
     feed(window_days=0)
 
     assert clock.current_zone() == "UTC"
+
+
+MOON_ONLY = {"civil": False, "nautical": False, "astro": False, "daylight": False, "moon": True}
+
+
+def test_moon_events_are_the_principal_phases() -> None:
+    ics = feed(enabled=MOON_ONLY, today="2026-12-01", window_days=30)
+    phases = [(e["DTSTART"], e["SUMMARY"]) for e in events(ics) if "moon" in e["UID"] or "quarter" in e["UID"]]
+    assert phases == [
+        ("20261201", "🌗 Last Quarter"),
+        ("20261209", "🌑 New Moon"),
+        ("20261217", "🌓 First Quarter"),
+        ("20261224", "🌕 Full Moon"),
+        ("20261230", "🌗 Last Quarter"),
+    ]
+    full = text(events_of_type(ics, "full-moon")[0])
+    assert full.startswith("Full Moon at 02:28 · 100% lit\nMoonset ")
+    assert "Supermoon · 356,700 km away\nIt looks 8% larger than an average full moon." in full
+    # No moon events without moon=1
+    assert not events_of_type(feed(today="2026-12-01", window_days=30), "full-moon")
+
+
+def test_a_months_second_full_moon_is_a_blue_moon() -> None:
+    ics = feed(enabled=MOON_ONLY, today="2026-05-01", window_days=31)
+    first, second = (text(e) for e in events_of_type(ics, "full-moon"))
+    assert "blue moon" not in first
+    assert "A blue moon: the month's second full moon." in second
+
+
+def test_lunar_eclipses_only_where_the_moon_is_up() -> None:
+    # 2026-03-03, greatest at 11:33 UTC: night in Los Angeles, midday in Rome
+    def eclipses(**place: Any) -> list[str]:
+        ics = feed(enabled=MOON_ONLY, today="2026-03-03", window_days=0, **place)
+        return [e["SUMMARY"] for e in events_of_type(ics, "total-lunar-eclipse")]
+
+    assert eclipses(lat=34.0522, lon=-118.2437, timezone="America/Los_Angeles") == ["🔴 Total lunar eclipse"]
+    assert eclipses() == []
