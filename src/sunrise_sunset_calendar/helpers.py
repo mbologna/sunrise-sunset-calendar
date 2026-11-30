@@ -313,16 +313,13 @@ def format_schedule_span(label: str, span: Span, note: str) -> str:
     return schedule_entry(span[0], span[1], label, note)
 
 
-def format_span_range(span: Span) -> str:
-    """A period's time range and length, for its details header: "07:07–16:43 (9h 36m)"."""
-    return S["schedule"]["range"].format(
-        format_local(span[0]), format_local(span[1]), format_duration(span[1] - span[0])
-    )
-
-
 def format_moon_section(moon: dict) -> str:
-    """The moon during the night: phase, a principal phase that night, its rises and sets, then the moonless
-    part of the dark sky and how much the moon brightens it."""
+    """The moon during the night: phase, a principal phase that night, then in time order its rises and
+    sets and the moonless parts of the dark sky, and how much the moon brightens it.
+
+    A moonless part names the moonrise or moonset that bounds it ("Moonless from 18:25 to moonrise
+    00:44"), so that rise or set gets no line of its own.
+    """
     texts = S["moon"]
     lat = moon.get("lat", 0.0)
     lit = round_int(moon["illumination"])
@@ -333,36 +330,56 @@ def format_moon_section(moon: dict) -> str:
     if moon.get("night") is not None:
         for phase in moon_phases_between(moon["night"][0], moon["night"][1]):
             lines.append(texts["exact"].format(moon_phase_name(phase["name"]), format_local(phase["timestamp"])))
-    if moon.get("rise_set") is not None and moon.get("night") is not None:
-        lines += [
-            (texts["rise"] if kind == "rise" else texts["set"]).format(format_local(at))
-            for kind, at in moon["rise_set"]["events"]
-        ]
+    if moon.get("rise_set") is None or moon.get("night") is None:
+        return S["headers"]["moon"].format(emoji) + "\n" + "\n".join(lines) + "\n"
+
+    events = moon["rise_set"]["events"]
+    sets = {at for kind, at in events if kind == "set"}
+    rises = {at for kind, at in events if kind == "rise"}
     # Only the dark sky can be moonless in a way that matters: twilight already brightens the rest
-    if moon.get("rise_set") is not None and moon.get("night") is not None and moon.get("dark") is not None:
+    windows: list[list[int]] = []
+    if moon.get("dark") is not None:
         dark_start, dark_end = moon["dark"]
         windows = [
             [max(start, dark_start), min(end, dark_end)]
             for start, end in moonless_windows(moon["rise_set"], moon["night"][0], moon["night"][1])
             if min(end, dark_end) > max(start, dark_start)
         ]
+    bounding = {w[0] for w in windows if w[0] in sets} | {w[1] for w in windows if w[1] in rises}
+    entries = [
+        (at, (texts["rise"] if kind == "rise" else texts["set"]).format(format_local(at)))
+        for kind, at in events
+        if at not in bounding
+    ]
+    if moon.get("dark") is not None:
         whole = dark_end - dark_start
         if not windows:
-            lines.append(texts["moonless_none"])
+            lines += [text for _, text in sorted(entries)] + [texts["moonless_none"]]
         elif len(windows) == 1 and windows[0][1] - windows[0][0] >= whole:
-            lines.append(texts["moonless_all"])
+            lines += [text for _, text in sorted(entries)] + [texts["moonless_all"]]
         else:
-            # One window with its length; several only by their times, to fit one line
-            def window(w: list[int]) -> str:
-                times = format_local(w[0]) + "–" + format_local(w[1])
-                return times + " (" + format_duration(w[1] - w[0]) + ")" if len(windows) == 1 else times
-
-            lines.append(texts["moonless"].format(", ".join(window(w) for w in windows)))
+            entries += [(w[0], moonless_line(w, w[0] in sets, w[1] in rises)) for w in windows]
+            lines += [text for _, text in sorted(entries)]
         up_at_all = not windows or len(windows) > 1 or windows[0][1] - windows[0][0] < whole
         if up_at_all:
             lines.append(texts["impact"]["dark" if lit < 25 else ("partial" if lit <= 75 else "bright")])
+    else:
+        lines += [text for _, text in sorted(entries)]
 
     return S["headers"]["moon"].format(emoji) + "\n" + "\n".join(lines) + "\n"
+
+
+def moonless_line(window: list[int], after_set: bool, until_rise: bool) -> str:
+    """A moonless part of the dark sky, naming the moonset or moonrise that bounds it."""
+    texts = S["moon"]
+    start, end = format_local(window[0]), format_local(window[1])
+    if after_set and until_rise:
+        # "moonset … to moonrise …" would not fit a popup line
+        return texts["window_set_rise"].format(start, end)
+    return texts["window"].format(
+        texts["from_set"].format(start) if after_set else start,
+        texts["to_rise"].format(end) if until_rise else end,
+    )
 
 
 def moonless_windows(rise_set: dict, start: int, stop: int) -> list[list[int]]:
@@ -775,10 +792,17 @@ def missing_boundaries(key: str, span: Span) -> tuple[bool, bool]:
     return span[2 if morning else 3] == "solar_midnight", span[3 if morning else 2] == "solar_noon"
 
 
-def twilight_details(key: str, span: Span, ev: dict, spans: dict[str, Span | None]) -> str:
+def twilight_details(key: str, span: Span, ev: dict, spans: dict[str, Span | None], enabled: dict[str, bool]) -> str:
     """The data lines of a twilight event: how it changes the sky, where it sits among today's twilights,
-    then the sun's path on a day it misses one of the boundaries."""
-    lines = [twilight_note(key, span), format_sequence(key, spans)]
+    then the sun's path on a day it misses one of the boundaries.
+
+    The sequence comes only when another twilight of the same half-day is an event of its own: otherwise
+    the event's schedule lists them all, with their times.
+    """
+    half = key.split("_")[0]
+    others = [k for k, band in _TWILIGHT_BANDS.items() if k != key and k.startswith(half + "_")]
+    own_events = any(enabled[_TWILIGHT_BANDS[k]["flag"]] and spans[k] is not None for k in others)
+    lines = [twilight_note(key, span)] + ([format_sequence(key, spans)] if own_events else [])
     path = twilight_path(key, span, ev)
     if path is not None:
         lines.append(path)
@@ -1121,9 +1145,12 @@ def build_supplemental(
     details = ""
     span = c["spans"][period]
     if with_period and not c["enabled"]["daylight"] and span is not None:
-        text = daylight_details(c) if period == "daylight" else night_details(c)
-        details = S["headers"][f"{period}_details"].format(format_span_range(span)) + "\n" + text.rstrip("\n")
-        details = c["hours"] + "\n\n" + details
+        # The same headers as on the Daylight and Night events: the sun gives the times, 📊 the lengths
+        if period == "daylight":
+            text = S["headers"]["day_length"] + "\n" + daylight_details(c)
+        else:
+            text = night_details(c, S["headers"]["night_length"])
+        details = c["hours"] + "\n\n" + text.rstrip("\n")
     entries.sort(key=lambda e: e[0])
     schedule = "" if not entries else S["headers"][header] + "\n" + "".join(e[1] for e in entries).rstrip("\n")
     return schedule, details

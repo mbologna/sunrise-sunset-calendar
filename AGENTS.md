@@ -1,6 +1,6 @@
 # AGENTS.md — sunrise-sunset-calendar
 
-iCalendar feed of sunrise, sunset, twilight and moon phases for any location, computed from the JPL DE442 ephemeris with skyfield. User-facing docs: `README.md`.
+iCalendar feed of sunrise, sunset, twilight and moon phases for any location, computed from the JPL DE442 ephemeris with skyfield. User-facing docs: `README.md`; the events in detail: `doc/events.md`; working on the code: `doc/development.md`.
 
 ## Layout
 
@@ -10,7 +10,7 @@ iCalendar feed of sunrise, sunset, twilight and moon phases for any location, co
   waitress on `$PORT` (8080).
 - `tests/`: pytest. `tests/golden/` replays a corpus of recorded responses
   and compares the bytes; `make_corpus.py` records it again when the output
-  changes on purpose (README, "Development").
+  changes on purpose (`doc/development.md`, "Golden corpus").
 - `Dockerfile`: two stages, `uv sync --locked` into `/opt/venv`
   (dependencies first, then the app), then a runtime without pip.
 - CI builds the image, pushes it to ghcr.io on every main build, and

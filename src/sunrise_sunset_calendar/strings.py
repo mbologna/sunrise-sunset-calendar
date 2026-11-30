@@ -22,7 +22,10 @@ class MoonStrings(TypedDict):
     current: str
     rise: str
     set: str
-    moonless: str
+    window: str
+    from_set: str
+    to_rise: str
+    window_set_rise: str
     moonless_all: str
     moonless_none: str
     impact: dict[str, str]
@@ -278,10 +281,7 @@ STRINGS: Strings = {
         # On the Night event: this evening's twilights (without twilight events), the dark sky, and
         # tomorrow morning's twilights
         "night_schedule": "🕒 Tonight",
-        # Details of a period that isn't an event of its own, after the schedule ({} = its time range)
-        "daylight_details": "🔆 Daylight {}",
-        "night_details": "🌙 Night {}",
-        "daylight_plain": "🔆 Daylight",  # a section without a time range (weekly summary, seasons)
+        "daylight_plain": "🔆 Daylight",  # the daylight section of the weekly summary and the seasons
     },
     # The 📊 block: the date as two-hour cells from midnight to midnight, then the sun up (daylight) and
     # down (night)
@@ -295,7 +295,6 @@ STRINGS: Strings = {
     # Schedule entries: "06:37–06:49 📷 Blue hour", then an optional indented note
     "schedule": {
         "entry": "{} {}",  # time range, label
-        "range": "{}–{} ({})",  # start, end, length: the time range in a details header
         # Two no-break spaces: Google Calendar's web view collapses ordinary ones
         "indent": "\u00a0\u00a0",
         "until": "until {}",
@@ -492,8 +491,12 @@ STRINGS: Strings = {
         # The moon rising or setting during the night
         "rise": "Moonrise {}",
         "set": "Moonset {}",
-        # The part of the dark sky without the moon: twilight brightens the rest of the night anyway
-        "moonless": "Moonless sky: {}",  # time windows
+        # The parts of the dark sky without the moon (twilight brightens the rest of the night anyway),
+        # each naming the moonset or moonrise that bounds it: "Moonless from 18:25 to moonrise 00:44"
+        "window": "Moonless from {} to {}",  # start, end
+        "from_set": "moonset {}",
+        "to_rise": "moonrise {}",
+        "window_set_rise": "Moonless from set {} to rise {}",  # both bounded: the long form won't fit
         "moonless_all": "Moonless sky: all the dark hours",
         "moonless_none": "Moonless sky: none, moon up",
         # How much the moon brightens the sky while up, by illumination (under 25%, up to 75%, above)

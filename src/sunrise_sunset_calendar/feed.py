@@ -320,7 +320,7 @@ def _render(o: Options, now: int) -> bytes:
                     sun = sun_section(c, "morning")
                 elif key == c["carriers"]["evening"]:
                     sun = sun_section(c, "evening")
-            parts = [twilight_details(key, span, ev, spans), schedule, sun, period, twilight_about(key, span)]
+            parts = [twilight_details(key, span, ev, spans, enabled), schedule, sun, period, twilight_about(key, span)]
             desc = "\n\n".join(part for part in parts if part) + offset_note(offset, offset)
 
             out.append(

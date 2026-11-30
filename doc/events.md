@@ -1,0 +1,97 @@
+# Events
+
+How the feed's events are built: what each one spans, what its description says and in what order, which event carries a period you didn't subscribe to, and what happens near the poles. The [README](../README.md) has the overview.
+
+## The events
+
+| Event | Title | From | To |
+|-------|-------|------|----|
+| Morning astronomical twilight | 🌌 Astronomical dawn | astronomical dawn (sun 18° below) | nautical dawn (12° below) |
+| Morning nautical twilight | ⚓ Nautical dawn | nautical dawn | civil dawn (6° below) |
+| Morning civil twilight | 🌅 Civil dawn | civil dawn | sunrise |
+| Daylight | 🔆 *length* daylight · *share* | sunrise | sunset |
+| Evening civil twilight | 🌇 Civil dusk | sunset | civil dusk (6° below) |
+| Evening nautical twilight | ⚓ Nautical dusk | civil dusk | nautical dusk (12° below) |
+| Evening astronomical twilight | 🌌 Astronomical dusk | nautical dusk | astronomical dusk (18° below) |
+| Night | *moon phase* *length* night · *share* | sunset | the next sunrise |
+
+- Titles are short, so month and week views show them whole. The twilights are named dawn and dusk, so a title seen without its time (in an agenda, a notification or a search) still says morning or evening. Each twilight runs between the instant it is named after and the next one on the sun's side.
+- Daylight and Night lead with their length and its share of the date's 24 hours. They tile the day: Daylight is the sun up, Night the sun down. With twilight events subscribed too, those sit inside the Night event.
+- Civil twilight runs from first light to sunrise and from sunset to last light, as weather apps such as Apple Weather use the terms; the military uses them for nautical twilight's 12°.
+- Sunrise and sunset are when the sun's top edge crosses the horizon, allowing for refraction.
+- A date's events belong to the solar day whose transit (solar noon) falls nearest the date's local noon; the day runs from the solar midnight before it to the one after, so each crossing belongs to one day.
+- All-day events, on their local date, whatever event types the feed includes:
+  - weekly summaries from Sunday to Saturday: the drift of sunrise and sunset, the change in daylight, the moon's principal phases;
+  - equinoxes and solstices, named by the local season, with the exact moment and facts for the location;
+  - days when something changes: sunrises or sunsets turning earlier or later, 12 hours of daylight, the start of each meteorological season (outside the tropics), and the start and end of midnight sun, polar night and fully dark nights.
+- An event states facts about its own day only; a fact about another day gets an event on that day.
+- The calendar's description gives the location's daylight range, midnight sun, polar night and white nights.
+
+## Descriptions
+
+Each section has an emoji that means the same thing in every event:
+
+| Emoji | Section |
+|-------|---------|
+| 📊 | The date's 24 hours |
+| ☀️ | What the sun does: sunrise and sunset with how far each moved on the clock (`Sunrise 07:40 · 1m 13s later`), and solar noon with the sun's height |
+| 🔆 / 🌙 | The period's numbers: `Day length` or `Night length` |
+| 📷 | Blue and golden hour |
+| 🌔 | The moon (the emoji is tonight's phase) |
+| 🕒 | A schedule of times, in time order, each twilight with a short note |
+| ℹ️ | A closing explanation in a sentence or two |
+
+Daylight and Night run in that order. A twilight opens with how it changes the sky ("Horizon appears as stars fade"), then its schedule, the sun, and the hours and numbers of the period it carries, if any. When other twilights of the same half-day are events of their own, which its schedule can't list, a second line gives its place among them: `Astro → [Nautical] → Civil → Sunrise`.
+
+**The numbers** open with the change since yesterday (`vs yesterday: −1m 50s (−0.3%)`), then:
+- a `Year:` bar between the year's shortest and longest, linear, both ends labelled, filled in the period's colour (`9h 08m 🟨⬜⬜⬜⬜⬜⬜⬜ 15h 14m`);
+- the comparison with each extreme (`Shortest Dec 21 · +29m (+5.2%)`);
+- the rank among the year's days (`Longer than 58 of 365 days (16%)`).
+
+In polar years the extremes last weeks, so the rank and the dated extremes are left out.
+
+**The moon** gives its phase and illumination, a principal phase that falls in the night, and the moonless parts of the dark sky. Each part names the moonset or moonrise that bounds it (`Moonless from 18:25 to moonrise 00:44`), and a rise or set that bounds none gets a line of its own. A last line says how much the moon brightens the sky while up.
+
+**Width.** Data lines stay within 38 columns, an emoji counting as two, so they don't wrap in macOS Calendar's popover, on an iPhone or in Google Calendar's popup. Only prose wraps.
+
+## The 24 hours (📊)
+
+```
+📊 24 hours
+00 ⬛⬛⬛⬛🟨🟨🟨🟨⬛⬛⬛⬛ 24
+🟨 Daylight · 8h 59m · 37%
+⬛ Night · 15h 01m · 63%
+```
+
+- The bar is the date from midnight to midnight in two-hour cells. A cell shows the light that fills most of it, the brighter on a tie. A light the date has always gets a cell, so an hour of polar daylight still shows.
+- Shares are of the date, which has 23 or 25 hours across a DST change (the header says so). They always add up to 100%: each rounds down, then the largest remainders round up, so a share can sit a point under its exact value (9h 01m, 37.6% of the day, reads 37%).
+- The Daylight and Night titles show the block's shares. A title's length is its event's own: the night runs into the next morning, and near the poles a daylight can cross midnight, so on those days the title's length and the block's can differ while the share is the block's.
+- The block opens Daylight and Night. On a twilight-only calendar it comes with the daylight and night the twilights carry.
+
+## Which event carries what
+
+Any selection of event types still carries every time. A period without its own event goes into the description of the subscribed event that contains it or comes just before it.
+
+- **Daylight-and-night calendar.** Night lists what it holds under `🕒 Tonight`: this evening's twilights, the dark sky (`✨ Dark sky`, the sun more than 18° down) and tomorrow morning's twilights. With twilight events subscribed too, Night lists only the dark sky.
+- **Twilight-only calendar.**
+  - Daylight rides on the last morning twilight, and night on the first evening one, where it begins; the dark sky closes the schedule of the last evening twilight, which it follows.
+  - The twilight nearest sunrise says how sunrise moved and where the sun peaks, the one nearest sunset how sunset moved.
+  - The schedules (`🕒 This morning`, `🕒 This evening`) include the twilights you didn't subscribe to, and blue and golden hour; evening civil twilight gives the evening's.
+
+## Polar day, polar night, white nights
+
+When the sun never crosses a boundary, an event runs to or from solar noon or solar midnight, and its description says why.
+
+- **Midnight sun:** daylight lasts 24 hours and no twilight or night events appear. On the day it begins or ends, the sun crosses the horizon once, so daylight runs from sunrise to solar midnight or from solar midnight to sunset; twilight boundaries work the same way. The first sunset after the midnight sun can come after local midnight, and its day of change is the date it happens on.
+- **Polar night:** the sun doesn't rise, and night runs from solar noon to solar noon. Civil twilight then peaks at solar noon. Above about 84.6° the winter noon sun can stay more than 18° below the horizon, and the dark sky lasts around the clock.
+- **White nights:** wherever the sun stays within 18° of the horizon all night (above about 48.6° latitude around the summer solstice), the night has no dark sky, and twilight runs through solar midnight.
+
+## Twilight, in more depth
+
+The events keep their explanations short, since they repeat every day. The background:
+
+- At arm's length a fist covers about 10° and three fingers about 6°: civil twilight ends with the sun about three fingers below the horizon, nautical twilight just over a fist, astronomical twilight nearly two.
+- Civil twilight is named for everyday activity outdoors without lamps. Aviation rules in many countries count the night from its end to its start; the military uses "first light" and "last light" for nautical twilight's 12°, where weather apps use them for civil twilight's 6°.
+- Nautical twilight is named for navigation: the horizon is visible while bright stars are out, which a sextant needs.
+- Astronomical twilight is named for astronomers: the faintest galaxies and nebulae need the sun at least 18° down. What glow remains in the dark sky comes from the moon, light pollution, airglow and, under the darkest skies, zodiacal light, sunlight scattered by dust between the planets.
+- A twilight's length changes over the year with the angle at which the sun crosses the horizon: the more gently it rises or sets, the longer twilight lasts. It is shortest a little before the spring equinox and a little after the autumn one, and longest in midsummer.

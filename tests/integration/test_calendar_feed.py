@@ -267,9 +267,7 @@ def test_supplemental_schedule_lists_only_disabled_types() -> None:
         r"^\d\d:\d\d–\d\d:\d\d 🌌 Astronomical\n\u00a0\u00a0Full dark gives way to a faint glow$", dawn, re.M
     )
     assert re.search(r"^\d\d:\d\d–\d\d:\d\d ⚓ Nautical\n\u00a0\u00a0Horizon appears as stars fade$", dawn, re.M)
-    assert re.search(
-        r"\n\n🔆 Daylight \d\d:\d\d–\d\d:\d\d \(\d+h \d\dm\)\nvs yesterday: −\d+m \d\ds \(−0\.\d%\)\nYear: ", dawn
-    )
+    assert re.search(r"\n\n🔆 Day length\nvs yesterday: −\d+m \d\ds \(−0\.\d%\)\nYear: ", dawn)
     assert not re.search(r"^\S+ 🌅 Civil$", dawn, re.M), "The event itself is not in its schedule"
     assert events_of_type(ics, "daylight") == []
 
@@ -631,21 +629,28 @@ def test_twilight_data_comes_before_the_explanation() -> None:
         )[0]
     )
 
-    assert dawn.startswith(
-        "No lamps needed from first light\nAstro → Nautical → [Civil] → Sunrise\n\n🕒 This morning\n"
-    )
+    # With only civil twilight as an event, its schedule lists the other twilights: no sequence line
+    assert dawn.startswith("No lamps needed from first light\n\n🕒 This morning\n")
     assert dawn.find("🕒 This morning") < dawn.find("ℹ️ About")
+    # With every twilight an event, the sequence says where this one sits among them
     nautical = text(events_of_type(feed(window_days=0), "morning-nautical-twilight")[0])
     assert nautical.startswith("Horizon appears as stars fade\nAstro → [Nautical] → Civil → Sunrise\n\nℹ️ About\n")
+    # With civil and astronomical as events, nautical's schedule can't show them: the sequence stays
+    both = {"civil": True, "nautical": False, "astro": True, "daylight": False}
+    civil = text(events_of_type(feed(window_days=0, enabled=both), "morning-civil-twilight")[0])
+    assert "\nAstro → Nautical → [Civil] → Sunrise\n" in civil
 
 
 def test_night_gives_the_moonless_window() -> None:
     def night(today: str) -> str:
         return events_of_type(feed(today=today, window_days=0), "night")[0]["DESCRIPTION"]
 
-    # The moon sets at 21:44:50 (USNO rounds it to 21:45) and the dark sky ends at astronomical dawn
-    assert re.search(r"Moonless sky: 21:44–05:2\d \(7h \d\dm\)", night("2026-11-15"))
-    assert r"lit\nMoonset 21:44\nMoonless sky" in night("2026-11-15"), "The moon's rise and set that night"
+    # The moon sets at 21:44:50 (USNO rounds it to 21:45) and the dark sky ends at astronomical dawn:
+    # the moonless line names the moonset, which gets no line of its own
+    assert re.search(r"lit\\nMoonless from moonset 21:44 to 05:2\d\\n", night("2026-11-15"))
+    assert "Moonset 21:44" not in night("2026-11-15")
+    # A moonrise in the dark sky ends the moonless part
+    assert re.search(r"Moonless from 18:\d\d to moonrise \d\d:\d\d\\n", night("2026-11-29"))
     # The Dec 24 full moon at 02:28 falls in the night of Dec 23: a line of its own, after the phase
     assert re.search(r"Moon\\n\w+ \w+ · \d+% lit\\nFull Moon at 02:28\\n", night("2026-12-23"))
     assert "Next:" not in night("2026-11-15")
@@ -694,18 +699,18 @@ def test_blue_and_golden_hour_come_with_the_daylight_block_without_a_daylight_ev
     assert re.search(
         r"⚓ Nautical\n.+\n\d\d:\d\d–(\d\d:\d\d) 📷 Blue hour\n\u00a0\u00a0Deep, even blue sky\n"
         r"\1–\d\d:\d\d 📷 Golden hour\n\u00a0\u00a0Warm, low light, long shadows\n\n"
-        r"☀️ Sun\nSunrise \d\d:\d\d · .+\nNoon .+\n\n📊 24 hours\n(?:.+\n)+\n🔆 Daylight ",
+        r"☀️ Sun\nSunrise \d\d:\d\d · .+\nNoon .+\n\n📊 24 hours\n(?:.+\n)+\n🔆 Day length\n",
         dawn,
     )
-    assert "📷 Golden hour" not in dawn[dawn.find("🔆 Daylight ") :], "Only the morning"
+    assert "📷 Golden hour" not in dawn[dawn.find("🔆 Day length") :], "Only the morning"
 
     # Evening light opens the evening schedule, before nautical twilight; the sunset follows it
     assert re.search(
-        r"^No lamps needed until last light\nSunset → \[Civil\] → Nautical → Astro\n\n🕒 This evening\n\d\d:\d\d–(\d\d:\d\d) 📷 Golden hour\n.+\n\1–(\d\d:\d\d) 📷 Blue hour\n.+\n"
+        r"^No lamps needed until last light\n\n🕒 This evening\n\d\d:\d\d–(\d\d:\d\d) 📷 Golden hour\n.+\n\1–(\d\d:\d\d) 📷 Blue hour\n.+\n"
         r"\2–\d\d:\d\d ⚓ Nautical\n",
         dusk,
     )
-    assert re.search(r"\n\n☀️ Sun\nSunset \d\d:\d\d · .+\n\n📊 24 hours\n(?:.+\n)+\n🌙 Night ", dusk)
+    assert re.search(r"\n\n☀️ Sun\nSunset \d\d:\d\d · .+\n\n📊 24 hours\n(?:.+\n)+\n🌙 Night length\n", dusk)
 
     # Without evening civil twilight, the evening light stays in the morning schedule, and the
     # nautical twilights say how sunrise and sunset moved
@@ -736,12 +741,12 @@ def test_daylight_and_night_blocks_appear_once_on_the_nearest_twilight() -> None
 
     # Daylight on the last twilight before sunrise, Night on the first one after sunset, where it starts;
     # the dark sky on the last evening twilight, which it follows
-    assert count("morning-civil-twilight", "🔆 Daylight ") == 1
-    assert count("morning-nautical-twilight", "🔆 Daylight") == 0
-    assert count("morning-astronomical-twilight", "🔆 Daylight") == 0
-    assert count("evening-civil-twilight", "🌙 Night ") == 1
-    assert count("evening-nautical-twilight", "🌙 Night") == 0
-    assert count("evening-astronomical-twilight", "🌙 Night") == 0
+    assert count("morning-civil-twilight", "🔆 Day length") == 1
+    assert count("morning-nautical-twilight", "🔆 Day length") == 0
+    assert count("morning-astronomical-twilight", "🔆 Day length") == 0
+    assert count("evening-civil-twilight", "🌙 Night length") == 1
+    assert count("evening-nautical-twilight", "🌙 Night length") == 0
+    assert count("evening-astronomical-twilight", "🌙 Night length") == 0
     assert "✨ Dark sky" in text(events_of_type(ics, "evening-astronomical-twilight")[0])
     assert "✨ Dark sky" not in text(events_of_type(ics, "evening-civil-twilight")[0])
     # Sunrise on the twilight nearest it, sunset on the one nearest it (by its time: the sequence line
