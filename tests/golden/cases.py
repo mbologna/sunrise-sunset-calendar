@@ -156,6 +156,12 @@ def _cases() -> list[Case]:
         "desc-backslash": {"desc": "C:\\photos\\sun, moon; stars"},
         "desc-long": {"desc": "é" * 700},
         "desc-emoji": {"desc": "🌅🌇🌌 " * 40},
+        # Height above the horizon: a sea cliff, the most allowed, and values the feed ignores
+        "elev-300": {"elev": "300"},
+        "elev-max": {"elev": "9000"},
+        "elev-too-high": {"elev": "9001"},
+        "elev-negative": {"elev": "-5"},
+        "elev-decimal": {"elev": "12.5"},
     }
     for (name, lat, lon, zone), (tag, extra) in product(
         [LOCATIONS[12], LOCATIONS[35], LOCATIONS[0]], option_sets.items()
@@ -269,7 +275,7 @@ def _cases() -> list[Case]:
             "page",
             page,
             body="generate_url=1&nautical=&astro=x&civil[]=1&daynight=on&zone=Asia%2FTokyo"
-            "&location=~tilde+%2A+%21&description=a%0Ab",
+            "&location=~tilde+%2A+%21&description=a%0Ab&elev=30",
         ),
         Case("page-post-no-submit", "page", page, body="lat=1"),
         Case("page-get-generate", "page", f"{page}&generate_url=1"),
@@ -289,6 +295,8 @@ def _cases() -> list[Case]:
             path="/api/v2/now",
         ),
         Case("api-bad-zone", "api", f"{api}&lat=1&lon=2&zone=Nowhere", path="/api/v2/now"),
+        Case("api-elev", "api", f"{api}&lat=69.6492&lon=18.9553&zone=Europe%2FOslo&elev=300", path="/api/v2/now"),
+        Case("api-bad-elev", "api", f"{api}&lat=1&lon=2&zone=UTC&elev=-1", path="/api/v2/now"),
     ]
     return cases
 

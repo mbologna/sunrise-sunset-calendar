@@ -45,6 +45,8 @@ class Options:
     lat: float
     lon: float
     timezone: str
+    # Metres above the horizon the observer sees (Place)
+    elev: int = 0
     location: str = ""
     description: str = ""
     enabled: dict[str, bool] = field(
@@ -60,7 +62,7 @@ class Options:
 
     @property
     def place(self) -> Place:
-        return Place(self.lat, self.lon)
+        return Place(self.lat, self.lon, self.elev)
 
 
 def generate_calendar(o: Options) -> str:
@@ -118,6 +120,8 @@ def _render(o: Options, now: int) -> bytes:
     place = (S["place_named"] if o.location != "" else S["place_coordinates"]).format(
         o.location, format_coordinate(lat), format_coordinate(lon)
     )
+    if o.elev:
+        place = S["place_elevated"].format(place, o.elev)
     calendar_description = " ".join(
         [S["calendar_description_format"].format(place, o.timezone), *location_facts(today_year)]
     )
@@ -306,7 +310,7 @@ def daylight_event(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
         sun_section(c, "day"),
         S["headers"]["day_length"] + "\n" + daylight_details(c).rstrip(),
         format_light_block(c["ev"]),
-        daylight_about(c["ev"]),
+        daylight_about(c["ev"], o.elev),
     ]
     desc = "\n\n".join(part for part in parts if part) + _custom_note(o)
     summary = S["summaries"]["daylight"].format(

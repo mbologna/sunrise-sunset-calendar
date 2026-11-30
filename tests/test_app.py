@@ -196,7 +196,7 @@ def test_api_now(config: Config) -> None:
     assert headers[:6] == [*SECURITY, ("Content-Type", "application/json"), NO_STORE]
     data = json.loads(body)
     assert data["at"] == "2026-03-29T12:00:00+02:00"
-    assert data["location"] == {"lat": 41.9028, "lon": 12.4964, "zone": "Europe/Rome"}
+    assert data["location"] == {"lat": 41.9028, "lon": 12.4964, "elev": 0, "zone": "Europe/Rome"}
     assert data["sun"]["period"] == "daylight" and data["sun"]["up"] is True
     assert data["day"]["date"] == "2026-03-29"
     assert call(config, "/api/v2/now", query=API, method="HEAD")[2] == b""
@@ -436,3 +436,17 @@ def test_small_responses_and_errors_stay_plain(config: Config) -> None:
         assert "Content-Encoding" not in dict(headers) and "Vary" not in dict(headers), path
     _, headers, body = call(config, "/assets/script.js", HTTP_ACCEPT_ENCODING="gzip")
     assert ("Content-Encoding", "gzip") in headers and gzip.decompress(body)
+
+
+@pytest.mark.parametrize(("elev", "in_url"), [("30", True), ("0", False), ("", False)])
+def test_form_adds_a_height_only_when_set(config: Config, elev: str, in_url: bool) -> None:
+    body = f"generate_url=1&lat=1&lon=2&zone=UTC&civil=on&elev={elev}".encode()
+    _, _, page = form_post(config, body, "application/x-www-form-urlencoded")
+    assert (b"&amp;elev=30" in page) is in_url
+    assert b"elev=0" not in page
+
+
+def test_api_refuses_a_height_out_of_range(config: Config) -> None:
+    status, _, body = call(config, "/api/v2/now", query=f"{API}&elev=9001")
+    assert status == "400 Bad Request"
+    assert json.loads(body) == {"error": "elev must be a whole number of metres from 0 to 9000"}

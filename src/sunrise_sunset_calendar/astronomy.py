@@ -39,7 +39,7 @@ from skyfield.searchlib import find_discrete
 from . import cache
 from .clock import LocalDate, local, local_timestamp, utc_timestamp
 from .numbers import round_half_up, round_int
-from .place import Place
+from .place import SUNRISE_ALTITUDE, Place
 
 _EPHEMERIS = load_file(str(resources.files(__package__).joinpath("data", "de442-1999-2150.bsp")))
 _TS = load.timescale(builtin=True)
@@ -56,8 +56,8 @@ LAST_YEAR = datetime.fromtimestamp(_COVERAGE[1] - 32 * 86400, UTC).year - 1
 _EARTH, _SUN, _MOON = _EPHEMERIS["earth"], _EPHEMERIS["sun"], _EPHEMERIS["moon"]
 _MOON_HORIZON = almanac.build_horizon_function(_MOON)
 
-SUNRISE_ALTITUDE = -0.8333
-# The events that bound each band, by the altitude of the sun's centre at them
+# The events that bound each band, by the altitude of the sun's centre at them. The observer's
+# height lowers sunrise and sunset (Place.horizon); twilight and the photo light are set angles.
 _BANDS = {
     ("sunrise", "sunset"): SUNRISE_ALTITUDE,
     ("civil_begin", "civil_end"): -6.0,
@@ -200,12 +200,12 @@ def _sun_height(observer, altitude: float) -> Callable[[np.ndarray], np.ndarray]
     return _in_chunks(height)
 
 
-def _moon_height(observer) -> Callable[[np.ndarray], np.ndarray]:
-    """Degrees of the moon's upper limb above the horizon, refraction included."""
+def _moon_height(observer, dip: float = 0.0) -> Callable[[np.ndarray], np.ndarray]:
+    """Degrees of the moon's upper limb above the horizon, refraction included, the horizon dip degrees down."""
 
     def height(unix: np.ndarray) -> np.ndarray:
         altitude, _, distance = observer.at(_sampled_times(unix)).observe(_MOON).apparent(deflectors=()).altaz()
-        return np.degrees(altitude.radians - _MOON_HORIZON(distance))
+        return np.degrees(altitude.radians - _MOON_HORIZON(distance)) + dip
 
     return _in_chunks(height)
 
@@ -222,21 +222,22 @@ def _observer(place: Place):
 def sun_position(ts: float, place: Place) -> tuple[float, float, bool]:
     """The sun's altitude (its centre, without refraction) and azimuth in degrees, and whether it's up.
 
-    Up means its centre is above -0.8333°, the sunrise and sunset rule.
+    Up means its centre is above the place's horizon, -0.8333° at sea level, the sunrise and sunset rule.
     """
     observer = _observer(place)
     altitude, azimuth, _ = observer.at(_times(ts)).observe(_SUN).apparent().altaz()
-    return float(altitude.degrees), float(azimuth.degrees), bool(altitude.degrees > SUNRISE_ALTITUDE)
+    return float(altitude.degrees), float(azimuth.degrees), bool(altitude.degrees > place.horizon)
 
 
 def moon_position(ts: float, place: Place) -> tuple[float, float, bool]:
     """The moon's altitude (its centre, without refraction) and azimuth in degrees, and whether it's up.
 
-    Up means its upper limb is above the horizon, refraction included, the moonrise rule.
+    Up means its upper limb is above the horizon, refraction and the place's dip included, the moonrise rule.
     """
     observer = _observer(place)
     altitude, azimuth, distance = observer.at(_times(ts)).observe(_MOON).apparent().altaz()
-    return float(altitude.degrees), float(azimuth.degrees), bool(altitude.radians > _MOON_HORIZON(distance))
+    up = altitude.radians > _MOON_HORIZON(distance) - math.radians(place.dip)
+    return float(altitude.degrees), float(azimuth.degrees), bool(up)
 
 
 # ============================================================================
@@ -246,8 +247,11 @@ def moon_position(ts: float, place: Place) -> tuple[float, float, bool]:
 
 # About 45 kB a year and place: 256 of them stay under 12 MB
 @_searched(maxsize=256)
-def _solar_year(lat: float, lon: float, year: int) -> tuple[np.ndarray, np.ndarray, dict[float, Crossings]]:
-    """The sun's transits and its declination at each, and every band altitude's risings and settings.
+def _solar_year(
+    lat: float, lon: float, year: int, horizon: float = SUNRISE_ALTITUDE
+) -> tuple[np.ndarray, np.ndarray, dict[float, Crossings]]:
+    """The sun's transits and its declination at each, and every band altitude's risings and settings,
+    sunrise and sunset at horizon.
 
     Covers a UTC year and three days either side, so every day of the year
     finds its transit and its crossings in one search.
@@ -257,7 +261,7 @@ def _solar_year(lat: float, lon: float, year: int) -> tuple[np.ndarray, np.ndarr
     span = _times([start, stop])
     transits = almanac.find_transits(observer, _SUN, span[0], span[1])
     _, dec, _ = observer.at(transits).observe(_SUN).apparent().radec("date")
-    altitudes = set(_BANDS.values())
+    altitudes = {horizon if band[0] == "sunrise" else altitude for band, altitude in _BANDS.items()}
     if abs(lat) < _SUN_SEARCH_LIMIT:
         crossings = {alt: _hour_angle_crossings(observer, _SUN, start, stop, alt) for alt in altitudes}
     else:
@@ -267,9 +271,14 @@ def _solar_year(lat: float, lon: float, year: int) -> tuple[np.ndarray, np.ndarr
     return _unix(transits), dec.degrees, crossings
 
 
-def calculate_sun_times(y: int, m: int, d: int, lat: float, lon: float, utc_offset: float) -> dict:
-    """Sun times for one date as day fractions in a fixed UTC offset, plus day length and declination."""
-    key = f"{y}-{m}-{d}:{lat:.4f}:{lon:.4f}:{utc_offset:.2f}"
+def calculate_sun_times(
+    y: int, m: int, d: int, lat: float, lon: float, utc_offset: float, horizon: float = SUNRISE_ALTITUDE
+) -> dict:
+    """Sun times for one date as day fractions in a fixed UTC offset, plus day length and declination.
+
+    Sunrise and sunset are the sun's centre at horizon degrees (Place.horizon).
+    """
+    key = f"{y}-{m}-{d}:{lat:.4f}:{lon:.4f}:{utc_offset:.2f}:{horizon}"
     store = cache.get().solar_calc
     cached = store.get(key)
     if cached is not None:
@@ -284,7 +293,7 @@ def calculate_sun_times(y: int, m: int, d: int, lat: float, lon: float, utc_offs
     # local noon earlier, so the choice holds across it.
     mean_noon = DAY / 2 - lon * 240
     target = mean_noon + math.ceil((noon - mean_noon) / DAY - 0.5) * DAY
-    transits, declinations, crossings = _solar_year(float(lat), float(lon), _utc_year(target))
+    transits, declinations, crossings = _solar_year(float(lat), float(lon), _utc_year(target), horizon)
     i = int(np.searchsorted(transits, target))
     if i == len(transits) or (i > 0 and target - transits[i - 1] < transits[i] - target):
         i -= 1
@@ -299,7 +308,8 @@ def calculate_sun_times(y: int, m: int, d: int, lat: float, lon: float, utc_offs
 
     result: dict = {"declination_deg": decl, "solar_noon_frac": frac(transit)}
     for (begin, end), altitude in _BANDS.items():
-        rises, sets = crossings[altitude]
+        sunrise = begin == "sunrise"
+        rises, sets = crossings[horizon if sunrise else altitude]
         first_rise, noon_rise, last_rise = np.searchsorted(rises, [day_start, transit, day_end], "right")
         first_set, noon_set, last_set = np.searchsorted(sets, [day_start, transit, day_end])
         # The rise before solar noon and the set after it. Each side stands alone: the day a polar
@@ -309,7 +319,7 @@ def calculate_sun_times(y: int, m: int, d: int, lat: float, lon: float, utc_offs
         # for the day's daylight. Twilight keeps to its side of noon, where its spans are.
         rise = float(rises[noon_rise - 1]) if noon_rise > first_rise else None
         set_ = float(sets[noon_set]) if last_set > noon_set else None
-        if altitude == SUNRISE_ALTITUDE:
+        if sunrise:
             if rise is None and last_rise > noon_rise:
                 rise = float(rises[noon_rise])
             if set_ is None and noon_set > first_set:
@@ -319,7 +329,7 @@ def calculate_sun_times(y: int, m: int, d: int, lat: float, lon: float, utc_offs
 
     rise, set_, noon_frac = result["sunrise_frac"], result["sunset_frac"], result["solar_noon_frac"]
     if rise is None and set_ is None:
-        polar = "day" if 90 - abs(lat - decl) > SUNRISE_ALTITUDE else "night"
+        polar = "day" if 90 - abs(lat - decl) > horizon else "night"
         result["daylength_h"] = 24.0 if polar == "day" else 0.0
     else:
         # A missing sunrise or sunset: the sun is up from or until solar midnight
@@ -344,7 +354,7 @@ def sun_events(day: LocalDate, place: Place) -> dict:
     lat = place.lat
     y, m, d = day.year, day.month, day.day
     offset = day.set_time(12, 0).offset() / 3600
-    calc = calculate_sun_times(y, m, d, lat, place.lon, offset)
+    calc = calculate_sun_times(y, m, d, lat, place.lon, offset, place.horizon)
     events: dict = {}
     for field in _EVENT_FIELDS:
         frac = calc[f"{field}_frac"]
@@ -356,6 +366,8 @@ def sun_events(day: LocalDate, place: Place) -> dict:
         noon_elevation=90 - abs(lat - calc["declination_deg"]),
         midnight_elevation=abs(lat + calc["declination_deg"]) - 90,
         utc_offset=offset,
+        # How far the observer's height lowers the horizon, in degrees
+        dip=place.dip,
     )
     return events
 
@@ -475,14 +487,18 @@ def moon_phase(timestamp: int) -> dict:
 
 
 @_searched(maxsize=256)
-def _moon_year(lat: float, lon: float, year: int) -> tuple[np.ndarray, np.ndarray]:
-    """Moonrises and moonsets of a UTC year and 31 days either side: their times, in order, and which are rises."""
+def _moon_year(lat: float, lon: float, year: int, dip: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
+    """Moonrises and moonsets of a UTC year and 31 days either side: their times, in order, and which are rises.
+
+    skyfield's search knows only the moon's own horizon: below a horizon dip degrees lower, the altitude
+    is sampled.
+    """
     observer = _EARTH + wgs84.latlon(lat, lon)
     start, stop = _year_span(year, 31 * DAY)
-    if abs(lat) < _MOON_SEARCH_LIMIT:
+    if abs(lat) < _MOON_SEARCH_LIMIT and dip == 0:
         rises, sets = _hour_angle_crossings(observer, _MOON, start, stop, None)
     else:
-        height = _moon_height(observer)
+        height = _moon_height(observer, dip)
         grid = np.arange(start, stop + _SAMPLE, _SAMPLE, dtype=float)
         rises, sets = _sampled_crossings(height, grid, height(grid))
     times = np.concatenate([rises, sets])
@@ -495,9 +511,11 @@ def moon_rise_set(start: int, stop: int, place: Place) -> dict:
 
     For spans of up to 31 days, which the search around start's year covers.
     """
-    times, is_rise = _moon_year(float(place.lat), float(place.lon), _utc_year(start))
+    times, is_rise = _moon_year(float(place.lat), float(place.lon), _utc_year(start), place.dip)
     i, j = (int(k) for k in np.searchsorted(times, [start, stop], "right"))
     # Without a crossing in the month before start, whether the moon is up then still holds
-    up_at_start = bool(is_rise[i - 1]) if i else bool(_moon_height(_observer(place))(np.array([start]))[0] > 0)
+    up_at_start = (
+        bool(is_rise[i - 1]) if i else bool(_moon_height(_observer(place), place.dip)(np.array([start]))[0] > 0)
+    )
     events = [("rise" if is_rise[k] else "set", round_int(float(times[k]))) for k in range(i, j)]
     return {"up_at_start": up_at_start, "events": events}

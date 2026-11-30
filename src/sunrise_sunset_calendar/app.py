@@ -32,7 +32,7 @@ from .api import now_json
 from .astronomy import FIRST_YEAR, LAST_YEAR
 from .clock import zone
 from .feed import Options, render_feed
-from .place import Place
+from .place import MAX_ELEVATION, Place
 from .strings import STRINGS
 from .timezones import timezone_identifiers, timezone_set
 from .web import DEFAULT_LAT, DEFAULT_LAT_TEXT, DEFAULT_LON, DEFAULT_LON_TEXT, DEFAULT_TIMEZONE, render_page
@@ -262,12 +262,15 @@ def api_now(query: dict[str, bytes], now: int) -> tuple[str, bytes, list[tuple[s
         return error("lon must be a number from -180 to 180")
     if zone_name not in timezone_set():
         return error("zone must be a time zone name, such as Europe/Rome")
+    elev = parse_int(param(query, "elev", b"0"))
+    if elev is None or not 0 <= elev <= MAX_ELEVATION:
+        return error(f"elev must be a whole number of metres from 0 to {MAX_ELEVATION}")
     at = parse_moment(param(query, "at"), zone_name, now)
     if at is None:
         return error("at must be a Unix time or an ISO 8601 date and time")
     if not FIRST_YEAR <= datetime.fromtimestamp(at, UTC).year <= LAST_YEAR:
         return error(f"at must fall between {FIRST_YEAR} and {LAST_YEAR}")
-    body = json.dumps(now_json(Place(lat, lon), zone_name, at), separators=(",", ":"), ensure_ascii=False)
+    body = json.dumps(now_json(Place(lat, lon, elev), zone_name, at), separators=(",", ":"), ensure_ascii=False)
     return "200 OK", body.encode(), [JSON, NO_STORE]
 
 
@@ -380,6 +383,7 @@ def make_app(config: Config | None = None, clock: Callable[[], float] = time.tim
             options = Options(
                 lat=sanitize_float(param(query, "lat"), DEFAULT_LAT, -90, 90),
                 lon=sanitize_float(param(query, "lon"), DEFAULT_LON, -180, 180),
+                elev=sanitize_int(param(query, "elev"), 0, 0, MAX_ELEVATION),
                 timezone=sanitize_timezone(param(query, "zone", DEFAULT_TIMEZONE.encode())),
                 location=sanitize_text(param(query, "location")),
                 description=sanitize_text(param(query, "desc")),
@@ -417,6 +421,9 @@ def make_app(config: Config | None = None, clock: Callable[[], float] = time.tim
                     ("location", param(form, "location")),
                     ("desc", param(form, "description")),
                 ]
+                # Only when set: most places see a sea-level horizon
+                if param(form, "elev").strip(b" 0"):
+                    params.append(("elev", param(form, "elev")))
                 params += [(kind, b"1") for kind in ("civil", "nautical", "astro", "daynight") if kind in form]
                 https = environ.get("HTTPS", "") == "on" or environ.get("HTTP_X_FORWARDED_PROTO", "") == "https"
                 host = public_host(environ)

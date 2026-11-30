@@ -39,11 +39,11 @@ uv run pre-commit run --all-files  # ruff, mypy, bandit, hadolint, workflow and 
 
 ## Golden corpus
 
-`tests/golden/` holds 382 recorded responses:
+`tests/golden/` holds 399 recorded responses:
 - 46 locations: polar day and night, both hemispheres, the equator, the date line, and every kind of DST rule, including changes at midnight;
 - the full default window, and extra dates (DST changes, New Year, a leap day);
 - every combination of event types for six representative places;
-- notes, malformed input and environment settings;
+- notes, heights above the horizon, malformed input and environment settings;
 - the web page and its form, and the JSON endpoint.
 
 `test_golden.py` replays every request and compares the bytes, apart from `DTSTAMP`, the moment a feed is generated. When the output changes on purpose, `uv run python -m tests.golden.make_corpus` records the corpus again; review the changed lines before committing.
