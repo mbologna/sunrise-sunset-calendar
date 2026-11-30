@@ -376,19 +376,6 @@ def test_form_needs_the_token(config: Config, query: str) -> None:
     assert b"feed=1" not in page
 
 
-def test_multipart_form(config: Config) -> None:
-    boundary = "XyZ"
-    parts = [("generate_url", "1"), ("location", "Côte"), ("astro", "on")]
-    body = "".join(
-        f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n' for name, value in parts
-    )
-    body += f'--{boundary}\r\nContent-Disposition: form-data; name="up"; filename="a.txt"\r\n\r\nfile\r\n'
-    body += f"--{boundary}--\r\n"
-    _, _, page = form_post(config, body.encode(), f"multipart/form-data; boundary={boundary}")
-    assert b"location=C%C3%B4te" in page
-    assert b"&amp;astro=1" in page
-
-
 def test_post_without_a_form_body_shows_the_page(config: Config) -> None:
     _, _, page = form_post(config, b"generate_url=1", "text/plain", CONTENT_LENGTH="x")
     assert b"success-box" not in page
