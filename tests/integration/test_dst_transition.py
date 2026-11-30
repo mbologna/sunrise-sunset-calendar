@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import re
+
 from sunrise_sunset_calendar import clock
 from sunrise_sunset_calendar.astronomy import calculate_sun_times
+from sunrise_sunset_calendar.feed import Options, generate_calendar
 
 
 def utc_midnight(text: str) -> int:
@@ -146,3 +149,19 @@ def test_eu_dst_fall_back_sun_times() -> None:
             assert diff > -300
 
         prev_sunset = result["sunset_frac"] * 86400
+
+
+def test_sunrise_and_sunset_move_on_the_clock_across_dst_changes() -> None:
+    """The hour the clocks change shows on the day they change, and the next day moves by minutes only."""
+
+    def sun(day: str) -> list[str]:
+        enabled = {"civil": False, "nautical": False, "astro": False, "daylight": True}
+        options = Options(
+            lat=45.7, lon=9.55, timezone="Europe/Rome", enabled=enabled, past_days=0, window_days=0, today=day
+        )
+        return re.findall(r"Sun(?:rise|set) \d\d:\d\d · [^\\]*", generate_calendar(options).replace("\r\n ", ""))
+
+    assert sun("2026-10-25") == ["Sunrise 06:51 · 59m earlier", "Sunset 17:19 · 1h 02m earlier"]
+    assert sun("2026-10-26") == ["Sunrise 06:53 · 1m 23s later", "Sunset 17:17 · 1m 36s earlier"]
+    assert sun("2027-03-28") == ["Sunrise 07:10 · 58m later", "Sunset 19:44 · 1h 01m later"]
+    assert sun("2027-03-29") == ["Sunrise 07:08 · 1m 54s earlier", "Sunset 19:45 · 1m 19s later"]

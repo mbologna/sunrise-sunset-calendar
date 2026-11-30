@@ -34,7 +34,7 @@ Each section has an emoji that means the same thing in every event:
 | Emoji | Section |
 |-------|---------|
 | 📊 | The date's 24 hours |
-| ☀️ | What the sun does: sunrise and sunset with how far each moved on the clock (`Sunrise 07:40 · 1m 13s later`), and solar noon with the sun's height |
+| ☀️ | What the sun does: sunrise and sunset with how far each moved on the clock (`Sunrise 07:40 · 1m 13s later`; on the day the clocks change, the hour shows), and solar noon with the sun's height |
 | 🔆 / 🌙 | The period's numbers: `Day length` or `Night length` |
 | 📷 | Blue and golden hour |
 | 🌔 | The moon (the emoji is tonight's phase) |

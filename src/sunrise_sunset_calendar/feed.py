@@ -179,7 +179,9 @@ def _render(o: Options, now: int) -> bytes:
 
         # Clock time of day, so a sunrise that moves with a DST change reads as it does on the clock
         def clock(ts: int) -> int:
-            return ts - LocalDate.from_timestamp(ts, tz).set_time(0, 0).ts
+            # The wall clock's time of day, not the seconds since midnight: a DST date has 23 or 25 hours
+            wall = LocalDate.from_timestamp(ts, tz).wall
+            return wall.hour * 3600 + wall.minute * 60 + wall.second
 
         def shift(today: int, yesterday: int) -> int:
             """How far a clock time moved, the short way round midnight: 23:44 to 00:12 is 28 minutes later."""
