@@ -197,7 +197,7 @@ def test_midnight_sun_has_all_day_daylight_and_no_twilight() -> None:
     daylight = events_of_type(ics, "daylight")[0]
     length = ical_timestamp(daylight["DTEND"]) - ical_timestamp(daylight["DTSTART"])
     assert length == 86400
-    assert r"\n\n🔆 Day length\nMidnight sun: the sun does not set today." in daylight["DESCRIPTION"]
+    assert r"\n\n🔆 Day length\nMidnight sun: the sun doesn't set today." in daylight["DESCRIPTION"]
     assert "of the year" not in daylight["DESCRIPTION"], "No rank among tied 24-hour days"
 
     types = [
@@ -267,7 +267,7 @@ def test_supplemental_schedule_lists_only_disabled_types() -> None:
         r"^\d\d:\d\d–\d\d:\d\d 🌌 Astronomical\n\u00a0\u00a0Full dark gives way to a faint glow$", dawn, re.M
     )
     assert re.search(r"^\d\d:\d\d–\d\d:\d\d ⚓ Nautical\n\u00a0\u00a0Horizon appears as stars fade$", dawn, re.M)
-    assert re.search(r"\n\n🔆 Day length\nvs yesterday: −\d+m \d\ds \(−0\.\d%\)\nYear: ", dawn)
+    assert re.search(r"\n\n🔆 Day length\n\d+m \d\ds shorter than yesterday \(−0\.\d%\)\nYear: ", dawn)
     assert not re.search(r"^\S+ 🌅 Civil$", dawn, re.M), "The event itself is not in its schedule"
     assert events_of_type(ics, "daylight") == []
 
@@ -353,7 +353,7 @@ def test_daylight_shows_change_and_place_in_the_year() -> None:
         "Noon 11:54 · 30° high\n"
         "Sunset 16:49 · 53s earlier\n\n"
         "🔆 Day length\n"
-        "vs yesterday: −2m 07s (−0.4%)\n"
+        "2m 07s shorter than yesterday (−0.4%)\n"
         "Year: 9h 08m ─●──────── 15h 14m\n"
         "Shortest Dec 21 · +42m (+7.7%)\n"
         "Longest Jun 21 · −5h 24m (−35%)\n"
@@ -438,7 +438,8 @@ def test_calendar_description_has_location_facts() -> None:
     ics = feed(window_days=0).replace("\r\n ", "")
 
     assert re.search(
-        r"X-WR-CALDESC:Sunrise\\, sunset and twilight for Rome \(41\.9028\\, 12\.4964\)\\, times in Europe/Rome\..*"
+        r"X-WR-CALDESC:Daylight\\, night\\, twilight and the moon for Rome \(41\.9028\\, 12\.4964\)\\, "
+        r"times in Europe/Rome\\, computed from NASA JPL's DE442 ephemeris\. "
         r"Daylight here ranges from 9h 0\dm \(Dec 2\d\) to 15h 1\dm \(Jun 2\d\) over the year\.",
         ics,
     )
@@ -553,7 +554,7 @@ def test_a_sunset_that_crosses_midnight_moves_the_short_way() -> None:
     ics = feed(lat=78.2232, lon=15.6267, timezone="Arctic/Longyearbyen", today="2026-04-17", window_days=0)
 
     daylight = text(events_of_type(ics, "daylight")[0])
-    assert "🔆 Day length\nvs yesterday: +48m 16s (+3.8%)\n" in daylight
+    assert "🔆 Day length\n48m longer than yesterday (+3.8%)\n" in daylight
     # From ten minutes, to the minute
     assert "Sunrise 02:07 · 20m earlier\n" in daylight
     assert "Sunset 00:12 · 28m later\n" in daylight
@@ -760,7 +761,10 @@ def test_daylight_and_night_blocks_appear_once_on_the_nearest_twilight() -> None
 def test_offsets_are_explained() -> None:
     daylight = events_of_type(feed(window_days=0, rise_offset=-600, set_offset=900), "daylight")[0]
 
-    assert r"Calendar times shifted from the actual times: start −10m\, end +15m." in daylight["DESCRIPTION"]
+    assert (
+        r"Shifted in your calendar: start −10m\, end +15m\; the times listed here are the real ones."
+        in daylight["DESCRIPTION"]
+    )
 
 
 def test_deep_polar_night_lasts_around_the_clock() -> None:

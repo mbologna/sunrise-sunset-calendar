@@ -45,11 +45,11 @@ def test_signed_duration() -> None:
 
 
 def test_comparison_longer() -> None:
-    assert format_comparison(150, "yesterday", 9 * 3600) == "vs yesterday: +2m 30s (+0.5%)"
+    assert format_comparison(150, "yesterday", 9 * 3600) == "2m 30s longer than yesterday (+0.5%)"
 
 
 def test_comparison_shorter() -> None:
-    assert format_comparison(-105, "last night", 11 * 3600) == "vs last night: −1m 45s (−0.3%)"
+    assert format_comparison(-105, "last night", 11 * 3600) == "1m 45s shorter than last night (−0.3%)"
 
 
 def test_comparison_same() -> None:
@@ -58,9 +58,9 @@ def test_comparison_same() -> None:
 
 def test_comparison_leaves_out_a_percentage_that_rounds_to_zero() -> None:
     # Near the solstices the day changes by seconds: 2s of 9h is 0.006%
-    assert format_comparison(2, "yesterday", 9 * 3600) == "vs yesterday: +2s"
+    assert format_comparison(2, "yesterday", 9 * 3600) == "2s longer than yesterday"
     # Nothing to compare against after a day without daylight
-    assert format_comparison(1800, "yesterday", 0) == "vs yesterday: +30m 00s"
+    assert format_comparison(1800, "yesterday", 0) == "30m longer than yesterday", "From ten minutes, to the minute"
 
 
 def test_percent_rounding() -> None:

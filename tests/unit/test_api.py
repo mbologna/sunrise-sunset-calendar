@@ -81,7 +81,7 @@ def test_day_length_comparisons_match_the_feed() -> None:
     ics = generate_calendar(Options(*ROME, enabled=enabled, past_days=0, window_days=0, today="2026-11-22")).replace(
         "\r\n ", ""
     )
-    assert "vs yesterday: −1m 50s (−0.3%)" in ics
+    assert "1m 50s shorter than yesterday (−0.3%)" in ics
     assert f"Longer than {today['year']['shorter_days']} of {today['year']['days']} days" in ics
 
 
