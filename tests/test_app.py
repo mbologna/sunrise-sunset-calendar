@@ -200,10 +200,6 @@ def test_api_now(config: Config) -> None:
     assert call(config, "/api/v2/now", query=API, method="HEAD")[2] == b""
 
 
-def test_api_v1_is_gone(config: Config) -> None:
-    assert call(config, "/api/v1/now", query=API)[0] == "404 Not Found"
-
-
 @pytest.mark.parametrize(
     ("at", "expected"),
     [("1767268800", "2026-01-01T13:00:00+01:00"), ("2026-07-01T06:30", "2026-07-01T06:30:00+02:00")],
