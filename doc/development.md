@@ -27,7 +27,7 @@ uv run pre-commit run --all-files  # ruff, mypy, bandit, hadolint, workflow and 
 │   ├── clock.py        # dates and times in the feed's zone, on datetime and zoneinfo
 │   ├── numbers.py      # rounding, and how coordinates are written
 │   ├── place.py        # where the sky is seen from
-│   ├── web.py          # the web page
+│   ├── web.py          # the web page, from templates/page.html
 │   ├── strings.py      # all user-facing text
 │   ├── timezones.py    # accepted time zones (the tz database's zone.tab, plus UTC)
 │   ├── cache.py        # per-request memoisation

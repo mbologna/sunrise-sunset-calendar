@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from functools import cache as memoize
 from html import escape
 from importlib import resources
+from string import Template
 from urllib.parse import quote
 
 from . import cache
@@ -27,43 +29,15 @@ _W = STRINGS["web"]
 e = escape
 
 
-def json_encode_strings(values: dict[str, str]) -> str:
-    """json_encode() with JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE, for a flat dict."""
+def json_for_html(values: dict[str, str]) -> str:
+    """JSON that a <script> block can hold: <, > and & as escapes, so the text can't close the block."""
+    text = json.dumps(values, ensure_ascii=False, separators=(",", ":"))
+    return text.replace("<", "\\u003C").replace(">", "\\u003E").replace("&", "\\u0026")
 
-    def enc(text: str) -> str:
-        out = ['"']
-        for ch in text:
-            code = ord(ch)
-            if ch == '"':
-                out.append('\\"')
-            elif ch == "\\":
-                out.append("\\\\")
-            elif ch == "/":
-                out.append("\\/")
-            elif ch == "<":
-                out.append("\\u003C")
-            elif ch == ">":
-                out.append("\\u003E")
-            elif ch == "&":
-                out.append("\\u0026")
-            elif ch == "\b":
-                out.append("\\b")
-            elif ch == "\f":
-                out.append("\\f")
-            elif ch == "\n":
-                out.append("\\n")
-            elif ch == "\r":
-                out.append("\\r")
-            elif ch == "\t":
-                out.append("\\t")
-            elif code < 0x20 or code in (0x2028, 0x2029):
-                out.append(f"\\u{code:04x}")
-            else:
-                out.append(ch)
-        out.append('"')
-        return "".join(out)
 
-    return "{" + ",".join(f"{enc(k)}:{enc(v)}" for k, v in values.items()) + "}"
+@memoize
+def _template(name: str) -> Template:
+    return Template(resources.files(__package__).joinpath("templates", name).read_text(encoding="utf-8"))
 
 
 @memoize
@@ -96,164 +70,42 @@ def render_page(
             _W["today_light"].format(format_time(today["civil_begin"]), format_time(today["civil_end"])),
             _W["today_dark"].format(format_local(dark[0]), format_local(dark[1])) if dark else _W["today_no_dark"],
         ]
-        times = "".join(f"                {e(line)}<br>\n" for line in lines)
+        times = "\n".join(f"                {e(line)}<br>" for line in lines)
 
-    out = [
-        "<!DOCTYPE html>\n"
-        '<html lang="en">\n'
-        "\n"
-        "<head>\n"
-        '    <meta charset="utf-8">\n'
-        '    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
-        f"    <title>{e(_W['title'])}</title>\n"
-        f'    <link rel="stylesheet" href="{asset_url("styles.css")}">\n'
-        "</head>\n"
-        "\n"
-        "<body>\n"
-        '    <div class="container">\n'
-        f"        <h1>{e(_W['heading'])}</h1>\n"
-        "\n"
-        '        <div class="info-box">\n'
-        f"            <strong>{e(heading)}</strong><br>\n"
-        '            <span id="time-display">\n' + times + "            </span>\n"
-        "        </div>\n"
-        "\n"
-        "        "
-    ]
-    out.append("\n        ")
+    fields = {key: e(value) for key, value in _W.items() if isinstance(value, str)}
+    ready = ""
     if subscription_url is not None and webcal_url is not None:
         # Apple Calendar subscribes from a webcal:// link; Google adds a calendar from its own page,
         # given the feed's URL
         google = "https://calendar.google.com/calendar/render?cid=" + quote(webcal_url, safe="")
-        out.append(
-            '            <div class="success-box">\n'
-            f"                <h3>{e(_W['generated'])}</h3>\n"
-            '                <div class="subscribe-row">\n'
-            f'                    <a class="subscribe" href="{e(webcal_url)}">{e(_W["subscribe_apple"])}</a>\n'
-            f'                    <a class="subscribe" href="{e(google)}" target="_blank" rel="noopener">'
-            f"{e(_W['subscribe_google'])}</a>\n"
-            "                </div>\n"
-            "\n"
-            f'                <p class="spaced">{e(_W["copy_fallback"])}</p>\n'
-            f'                <div class="url-display" id="webcal-url">{e(webcal_url)}</div>\n'
-            '                <button class="copy-button" data-copy="webcal-url">'
-            f"{e(_W['copy_url'])}</button>\n"
-            f'                <p class="spaced help-text">{e(_W["https_version"])}</p>\n'
-            f'                <div class="url-display" id="subscription-url">{e(subscription_url)}</div>\n'
-            '                <button class="copy-button" data-copy="subscription-url">'
-            f"{e(_W['copy_url'])}</button>\n"
-            "\n"
-            f'                <p class="spaced help-text">{e(_W["mac_without_safari"])} {e(_W["refresh_note"])}</p>\n'
-            "            </div>\n"
-            "        "
-        )
-    options = "".join(
-        f'                        <option value="{e(tz)}"{" selected" if tz == DEFAULT_TIMEZONE else ""}>'
-        f"{e(tz)}</option>\n                    "
+        urls = {"webcal_url": e(webcal_url), "google_url": e(google), "subscription_url": e(subscription_url)}
+        ready = _template("ready.html").substitute(fields | urls)
+    options = "\n".join(
+        f'                    <option value="{e(tz)}"{" selected" if tz == DEFAULT_TIMEZONE else ""}>{e(tz)}</option>'
         for tz in timezones
     )
-    types = "".join(
-        '                    <div class="checkbox-group">\n'
-        f'                        <input type="checkbox" name="{name}" id="{name}"'
+    types = "\n".join(
+        '                <div class="checkbox-group">\n'
+        f'                    <input type="checkbox" name="{name}" id="{name}"'
         f"{' checked' if name in ('civil', 'daynight') else ''}>\n"
-        f'                        <label for="{name}">{e(label)}</label>\n'
-        "                    </div>\n"
-        "                "
+        f'                    <label for="{name}">{e(label)}</label>\n'
+        "                </div>"
         for name, label in _W["types"].items()
     )
-    footer = "".join(
-        f"                <strong>{e(heading)}</strong>\n                <p>{e(text)}</p>\n            "
-        for heading, text in _W["footer"]
+    footer = "\n".join(
+        f"            <strong>{e(heading)}</strong>\n            <p>{e(text)}</p>" for heading, text in _W["footer"]
     )
-    out.append(
-        "\n"
-        '        <div class="button-row">\n'
-        f'            <button id="use-location" class="secondary">{e(_W["use_location"])}</button>\n'
-        f'            <button id="show-address-search" class="secondary">{e(_W["search_address"])}</button>\n'
-        "        </div>\n"
-        '        <div id="location-status"></div>\n'
-        "\n"
-        '        <div id="address-search" hidden>\n'
-        '            <div class="form-group">\n'
-        f'                <label for="address-input">{e(_W["address"])}</label>\n'
-        f'                <input type="text" id="address-input" placeholder="{e(_W["address_placeholder"])}">\n'
-        '                <button id="geocode-address">'
-        f"{e(_W['search_location'])}</button>\n"
-        "            </div>\n"
-        '            <div id="geocode-status"></div>\n'
-        "        </div>\n"
-        "\n"
-        '        <form method="post" id="feed-form">\n'
-        "            <hr>\n"
-        "\n"
-        '            <div class="form-group">\n'
-        f'                <label for="location">{e(_W["location"])}</label>\n'
-        '                <input type="text" name="location" id="location" '
-        f'placeholder="{e(_W["location_placeholder"])}">\n'
-        f'                <div class="help-text">{e(_W["location_help"])}</div>\n'
-        "            </div>\n"
-        "\n"
-        '            <div class="form-group">\n'
-        f'                <label for="lat">{e(_W["latitude"])} <span class="required">*</span></label>\n'
-        '                <input type="number" name="lat" id="lat" step="0.000001" min="-90" max="90"\n'
-        f'                    value="{DEFAULT_LAT_TEXT}" required>\n'
-        f'                <div class="help-text">{e(_W["latitude_help"])}</div>\n'
-        "            </div>\n"
-        "\n"
-        '            <div class="form-group">\n'
-        f'                <label for="lon">{e(_W["longitude"])} <span class="required">*</span></label>\n'
-        '                <input type="number" name="lon" id="lon" step="0.000001" min="-180" max="180"\n'
-        f'                    value="{DEFAULT_LON_TEXT}" required>\n'
-        f'                <div class="help-text">{e(_W["longitude_help"])}</div>\n'
-        "            </div>\n"
-        "\n"
-        '            <div class="form-group">\n'
-        f'                <label for="zone">{e(_W["timezone"])} <span class="required">*</span></label>\n'
-        '                <select name="zone" id="zone" required>\n'
-        "                    " + options + "                </select>\n"
-        "            </div>\n"
-        "\n"
-        "            <hr>\n"
-        "\n"
-        '            <div class="form-group">\n'
-        f'                <strong>{e(_W["event_types"])} <span class="required">*</span></strong>\n'
-        f'                <div class="help-text event-types-help">{e(_W["event_types_help"])}</div>\n'
-        "                " + types + "            </div>\n"
-        "\n"
-        "            <hr>\n"
-        "\n"
-        '            <div class="form-group">\n'
-        f'                <label for="rise_off">{e(_W["rise_offset"])}</label>\n'
-        '                <input type="number" name="rise_off" id="rise_off" value="0" min="-1440" max="1440">\n'
-        f'                <div class="help-text">{e(_W["offset_help"])}</div>\n'
-        "            </div>\n"
-        "\n"
-        '            <div class="form-group">\n'
-        f'                <label for="set_off">{e(_W["set_offset"])}</label>\n'
-        '                <input type="number" name="set_off" id="set_off" value="0" min="-1440" max="1440">\n'
-        f'                <div class="help-text">{e(_W["offset_help"])}</div>\n'
-        "            </div>\n"
-        "\n"
-        "            <hr>\n"
-        "\n"
-        '            <div class="form-group">\n'
-        f'                <label for="description">{e(_W["note"])}</label>\n'
-        '                <textarea name="description" id="description" rows="3"\n'
-        f'                    placeholder="{e(_W["note_placeholder"])}"></textarea>\n'
-        "            </div>\n"
-        "\n"
-        f'            <input type="submit" name="generate_url" value="{e(_W["submit"])}">\n'
-        "        </form>\n"
-        "\n"
-        '        <div class="footer">\n'
-        "            " + footer + "        </div>\n"
-        "    </div>\n"
-        "\n"
-        # Data, not code: the Content-Security-Policy runs no inline script
-        f'    <script type="application/json" id="strings">{json_encode_strings(_W["js"])}</script>\n'
-        f'    <script src="{asset_url("script.js")}"></script>\n'
-        "</body>\n"
-        "\n"
-        "</html>\n"
+    return _template("page.html").substitute(
+        fields,
+        stylesheet=asset_url("styles.css"),
+        script=asset_url("script.js"),
+        today_title=e(heading),
+        today_lines=times,
+        ready=ready,
+        default_lat=DEFAULT_LAT_TEXT,
+        default_lon=DEFAULT_LON_TEXT,
+        zone_options=options,
+        types=types,
+        footer=footer,
+        strings_json=json_for_html(_W["js"]),
     )
-    return "".join(out)
