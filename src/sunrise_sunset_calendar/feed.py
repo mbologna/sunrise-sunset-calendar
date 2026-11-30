@@ -29,7 +29,7 @@ from .describe import (
     twilight_details,
     week_description,
 )
-from .formatting import format_comparison, format_duration, format_hours_block, format_signed_duration, moon_phase_emoji
+from .formatting import format_comparison, format_duration, format_hours_block, moon_phase_emoji
 from .ical import Output, ical_duration, ical_event, ical_text_property
 from .numbers import format_coordinate, round_int
 from .periods import Span, day_timeline, solar_spans, span_length
@@ -40,15 +40,13 @@ from .year import special_astronomical_events, year_day_facts, year_summary
 
 @dataclass
 class Options:
-    """What a feed contains: location, offsets in seconds, and the subscribed event types."""
+    """What a feed contains: the location, the note, and the subscribed event types."""
 
     lat: float
     lon: float
     timezone: str
     location: str = ""
     description: str = ""
-    rise_offset: int = 0
-    set_offset: int = 0
     enabled: dict[str, bool] = field(
         default_factory=lambda: {"civil": False, "nautical": False, "astro": False, "daylight": False}
     )
@@ -107,13 +105,6 @@ def all_day(day: LocalDate, days: int = 1) -> list[str]:
         "DTSTART;VALUE=DATE:" + day.format(BASIC_DATE),
         "DTEND;VALUE=DATE:" + day.add_days(days).format(BASIC_DATE),
     ]
-
-
-def offset_note(start: int, end: int) -> str:
-    """Offsets move an event away from the instants its description names: say so."""
-    if start == 0 and end == 0:
-        return ""
-    return "\n\n" + S["labels"]["offset_note"].format(format_signed_duration(start), format_signed_duration(end))
 
 
 def _render(o: Options, now: int) -> bytes:
@@ -288,7 +279,6 @@ def twilight_events(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
         span: Span | None = c["spans"][key]
         if not enabled[band["flag"]] or span is None:
             continue
-        offset = f.o.rise_offset if band["morning"] else f.o.set_offset
         schedule, period = build_dawn_supplemental(c, key) if band["morning"] else build_dusk_supplemental(c, key)
         sun = ""
         if not enabled["daylight"]:
@@ -297,8 +287,8 @@ def twilight_events(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
             elif key == c["carriers"]["evening"]:
                 sun = sun_section(c, "evening")
         parts = [twilight_details(key, span, c["ev"], c["spans"], enabled), schedule, sun, period]
-        desc = "\n\n".join(part for part in [*parts, twilight_about(key, span)] if part) + offset_note(offset, offset)
-        events.append(f.event(band["uid"], day, timed(span[0] + offset, span[1] + offset), S["summaries"][key], desc))
+        desc = "\n\n".join(part for part in [*parts, twilight_about(key, span)] if part)
+        events.append(f.event(band["uid"], day, timed(span[0], span[1]), S["summaries"][key], desc))
     return events
 
 
@@ -318,11 +308,11 @@ def daylight_event(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
         format_light_block(c["ev"]),
         daylight_about(c["ev"]),
     ]
-    desc = "\n\n".join(part for part in parts if part) + offset_note(o.rise_offset, o.set_offset) + _custom_note(o)
+    desc = "\n\n".join(part for part in parts if part) + _custom_note(o)
     summary = S["summaries"]["daylight"].format(
         format_duration(c["daylight"]["seconds"]), f"{c['shares']['daylight']}%"
     )
-    return [f.event("daylight", day, timed(span[0] + o.rise_offset, span[1] + o.set_offset), summary, desc)]
+    return [f.event("daylight", day, timed(span[0], span[1]), summary, desc)]
 
 
 def night_event(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
@@ -337,10 +327,10 @@ def night_event(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
         build_night_schedule(c),
         night_about(),
     ]
-    desc = "\n\n".join(part for part in parts if part) + offset_note(o.set_offset, o.rise_offset) + _custom_note(o)
+    desc = "\n\n".join(part for part in parts if part) + _custom_note(o)
     summary = S["summaries"]["night"].format(
         moon_phase_emoji(c["night"]["moon"]["phase_name"], o.lat),
         format_duration(c["night"]["seconds"]),
         f"{c['shares']['night']}%",
     )
-    return [f.event("night", day, timed(span[0] + o.set_offset, span[1] + o.rise_offset), summary, desc)]
+    return [f.event("night", day, timed(span[0], span[1]), summary, desc)]

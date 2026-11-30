@@ -30,11 +30,6 @@ def format_duration(seconds: int, with_seconds: bool = False) -> str:
     return units["hours_minutes"].format(minutes // 60, minutes % 60)
 
 
-def format_signed_duration(seconds: int) -> str:
-    """A signed duration rounded to the minute, with a true minus sign as every other change: "+15m", "−1h 05m"."""
-    return ("−" if seconds <= -30 else "+") + format_duration(seconds)
-
-
 def moon_phase_emoji(phase_name: str, lat: float = 0.0) -> str:
     """The moon phase emoji as the moon looks from the observer's hemisphere."""
     return S["moon_phases"].get(phase_name, S["moon_phase_unknown"])[1 if lat < 0 else 0]

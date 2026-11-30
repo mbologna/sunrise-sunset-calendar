@@ -162,7 +162,7 @@ def sanitize_float(value: bytes, default: float, low: float, high: float) -> flo
     return default if number is None or number < low or number > high else number
 
 
-def sanitize_int(value: bytes, default: int, low: int = -1440, high: int = 1440) -> int:
+def sanitize_int(value: bytes, default: int, low: int, high: int) -> int:
     number = parse_int(value)
     return default if number is None or number < low or number > high else number
 
@@ -383,8 +383,6 @@ def make_app(config: Config | None = None, clock: Callable[[], float] = time.tim
                 timezone=sanitize_timezone(param(query, "zone", DEFAULT_TIMEZONE.encode())),
                 location=sanitize_text(param(query, "location")),
                 description=sanitize_text(param(query, "desc")),
-                rise_offset=sanitize_int(param(query, "rise_off"), 0) * 60,
-                set_offset=sanitize_int(param(query, "set_off"), 0) * 60,
                 enabled={
                     "civil": flag("civil"),
                     "nautical": flag("nautical"),
@@ -417,8 +415,6 @@ def make_app(config: Config | None = None, clock: Callable[[], float] = time.tim
                     ("lon", param(form, "lon", DEFAULT_LON_TEXT.encode())),
                     ("zone", param(form, "zone", DEFAULT_TIMEZONE.encode())),
                     ("location", param(form, "location")),
-                    ("rise_off", param(form, "rise_off", b"0")),
-                    ("set_off", param(form, "set_off", b"0")),
                     ("desc", param(form, "description")),
                 ]
                 params += [(kind, b"1") for kind in ("civil", "nautical", "astro", "daynight") if kind in form]

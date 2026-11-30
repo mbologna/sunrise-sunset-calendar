@@ -66,7 +66,6 @@ Open the web page (`/?token=…`), pick a place and event types, and tap **Subsc
 | `location` | no | Name shown in the calendar title |
 | `civil`, `nautical`, `astro` | no | `1` adds that twilight's morning and evening events |
 | `daynight` | no | `1` adds daylight, night and weekly summary events |
-| `rise_off`, `set_off` | no | Minutes (-1440 to 1440) to shift morning and evening events |
 | `desc` | no | Note appended to daylight and night events |
 
 ## Run it

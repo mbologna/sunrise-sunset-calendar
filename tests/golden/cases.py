@@ -145,18 +145,11 @@ def _cases() -> list[Case]:
                 )
             )
 
-    # D. Options and input handling: offsets, notes, names, malformed values
+    # D. Options and input handling: notes, names, malformed values
     short = {"CALENDAR_PAST_DAYS": "1", "CALENDAR_WINDOW_DAYS": "8"}
     option_sets = {
-        "offsets": {"rise_off": "15", "set_off": "-20"},
-        "offset-rise-only": {"rise_off": "-45"},
-        "offset-set-only": {"set_off": "90"},
-        "offset-small": {"rise_off": "1", "set_off": "0"},
-        "offset-limits": {"rise_off": "1440", "set_off": "-1440"},
-        "offset-out-of-range": {"rise_off": "1441", "set_off": "-2000"},
-        "offset-invalid": {"rise_off": "1.5", "set_off": "abc"},
-        "offset-padded": {"rise_off": " 30 ", "set_off": "+10"},
-        "offset-leading-zero": {"rise_off": "010", "set_off": "-0"},
+        # Offsets were dropped: an old URL that still has them gets the feed without them
+        "old-offsets": {"rise_off": "15", "set_off": "-20"},
         "desc": {"desc": "Bring a tripod; check the forecast, too."},
         "desc-html": {"desc": "<b>Bold</b> <script>alert(1)</script>text <!-- note --> a<b ok"},
         "desc-newlines": {"desc": "line one\r\nline two\nline three\rfour"},
