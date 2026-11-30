@@ -56,7 +56,7 @@ def test_segments_tile_the_date(place: tuple[float, float, str], date: str) -> N
 def test_an_ordinary_day_runs_through_every_period_in_order() -> None:
     t, _ = timeline(MAPELLO, "2026-11-30")
     assert [kind for _, _, kind in t["segments"]] == [
-        "night",
+        "dark",
         "astronomical_twilight",
         "nautical_twilight",
         "civil_twilight",
@@ -64,9 +64,10 @@ def test_an_ordinary_day_runs_through_every_period_in_order() -> None:
         "civil_twilight",
         "nautical_twilight",
         "astronomical_twilight",
-        "night",
+        "dark",
     ]
-    assert t["percent"] == {"daylight": 37, "twilight": 15, "night": 48}
+    # The night, the sun down, holds the twilights and the dark sky
+    assert t["percent"] == {"daylight": 37, "night": 63}
 
 
 def test_dst_days_have_23_and_25_hours() -> None:
@@ -76,19 +77,17 @@ def test_dst_days_have_23_and_25_hours() -> None:
 
 
 def test_polar_extremes() -> None:
-    assert timeline(LONGYEARBYEN, "2026-06-10")[0]["percent"] == {"daylight": 100, "twilight": 0, "night": 0}
-    polar_night = timeline(LONGYEARBYEN, "2026-12-10")[0]
-    assert polar_night["seconds"]["daylight"] == 0 and polar_night["seconds"]["night"] > 0
-    assert timeline(HELSINKI, "2026-06-21")[0]["seconds"]["night"] == 0
+    assert timeline(LONGYEARBYEN, "2026-06-10")[0]["percent"] == {"daylight": 100, "night": 0}
+    assert timeline(LONGYEARBYEN, "2026-12-10")[0]["percent"] == {"daylight": 0, "night": 100}
+    # A white night is never fully dark, but the sun sets: it is a night all the same
+    white = timeline(HELSINKI, "2026-06-21")[0]
+    assert white["percent"] == {"daylight": 79, "night": 21}
+    assert "dark" not in [kind for _, _, kind in white["segments"]]
 
 
 def test_shares_add_up_to_100_within_a_point_of_exact() -> None:
-    """9h 01m is 37.6% of the day: it reads 37% so that the three shares make 100, not 101."""
-    assert whole_percentages({"daylight": 32460, "twilight": 12720, "night": 41220}) == {
-        "daylight": 37,
-        "twilight": 15,
-        "night": 48,
-    }
+    """Shares add up to 100, each within a point of its exact value: the largest remainders round up."""
+    assert whole_percentages({"daylight": 32460, "night": 53940}) == {"daylight": 38, "night": 62}
     assert whole_percentages({"daylight": 1, "twilight": 1, "night": 1}) == {
         "daylight": 34,
         "twilight": 33,
@@ -103,11 +102,7 @@ def test_shares_add_up_to_100_within_a_point_of_exact() -> None:
 
 def test_block_draws_two_hour_cells_and_lists_the_lights() -> None:
     assert block(MAPELLO, "2026-11-30") == (
-        "📊 24 hours\n"
-        "00 ⬛⬛⬛🟦🟨🟨🟨🟨🟦⬛⬛⬛ 24\n"
-        "🟨 Daylight · 8h 59m · 37%\n"
-        "🟦 Twilight · 3h 33m · 15%\n"
-        "⬛ Night · 11h 28m · 48%"
+        "📊 24 hours\n00 ⬛⬛⬛⬛🟨🟨🟨🟨⬛⬛⬛⬛ 24\n🟨 Daylight · 8h 59m · 37%\n⬛ Night · 15h 01m · 63%"
     )
 
 
@@ -122,20 +117,20 @@ def test_a_tied_cell_shows_the_brighter_light() -> None:
         day = clock.LocalDate.parse("2026-01-01", clock.zone("UTC"))
         hour = 3600
         t = {
-            # One hour of night and one of daylight in the first cell, then twilight
+            # One hour of twilight and one of daylight in the first cell, then the dark sky
             "segments": [
-                (day.ts, day.ts + hour, "night"),
+                (day.ts, day.ts + hour, "civil_twilight"),
                 (day.ts + hour, day.ts + 2 * hour, "daylight"),
-                (day.ts + 2 * hour, day.ts + 24 * hour, "civil_twilight"),
+                (day.ts + 2 * hour, day.ts + 24 * hour, "dark"),
             ],
-            "seconds": {"daylight": hour, "twilight": 22 * hour, "night": hour},
+            "seconds": {"daylight": hour, "night": 23 * hour},
             "length": 24 * hour,
-            "percent": {"daylight": 4, "twilight": 92, "night": 4},
+            "percent": {"daylight": 4, "night": 96},
         }
-        assert format_hours_block(t, day).split("\n")[1] == "00 🟨" + "🟦" * 11 + " 24"
+        assert format_hours_block(t, day).split("\n")[1] == "00 🟨" + "⬛" * 11 + " 24"
 
 
 def test_a_light_the_date_has_always_gets_a_cell() -> None:
     """Tromsø on Jan 16, 2027: 1h 15m of daylight fills no two-hour cell most, but still shows."""
     bar = block((69.65, 18.96, "Europe/Oslo"), "2027-01-16").split("\n")[1]
-    assert bar == "00 ⬛⬛⬛🟦🟦🟨🟦🟦🟦⬛⬛⬛ 24"
+    assert bar == "00 ⬛⬛⬛⬛⬛🟨⬛⬛⬛⬛⬛⬛ 24"

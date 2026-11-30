@@ -41,7 +41,7 @@ _PERIODS = (
 
 
 def _period(altitude: float) -> str:
-    return next((name for floor, name in _PERIODS if altitude > floor), "night")
+    return next((name for floor, name in _PERIODS if altitude > floor), "dark")
 
 
 def _daylight(lat: float, lon: float, day: LocalDate, today: dict, yesterday: dict, tz: tzinfo) -> dict:
@@ -94,7 +94,8 @@ def now_json(lat: float, lon: float, zone_name: str, ts: int) -> dict:
         day = LocalDate.from_timestamp(ts, tz).set_time(0, 0)
         yesterday, today, tomorrow = (sun_events(day.add_days(i), lat, lon) for i in (-1, 0, 1))
         timeline = day_timeline(day, lat, lon)
-        night = solar_spans(today, tomorrow)["night"]
+        spans = solar_spans(today, tomorrow)
+        night, dark = spans["night"], spans["dark"]
         last_night = solar_spans(yesterday, today)["night"]
         daylight = _daylight(lat, lon, day, today, yesterday, tz)
         phase = get_accurate_moon_phase(ts)
@@ -117,6 +118,7 @@ def now_json(lat: float, lon: float, zone_name: str, ts: int) -> dict:
             "end": iso(night[1]),
             "seconds": seconds,
             "vs_last_night": _change(seconds, last_night[1] - last_night[0]) if last_night is not None else None,
+            "dark": {"start": iso(dark[0]), "end": iso(dark[1]), "seconds": dark[1] - dark[0]} if dark else None,
         }
     return {
         "at": iso(ts),

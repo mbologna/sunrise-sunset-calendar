@@ -1,4 +1,4 @@
-"""The periods of a solar day: daylight, the six twilights and the night."""
+"""The periods of a solar day: daylight, the six twilights, the night and its dark sky."""
 
 from __future__ import annotations
 
@@ -10,7 +10,8 @@ from .clock import LocalDate
 # A calendar period: start, end, and the instants that bound it ("sunrise", "solar_noon", ...)
 Span = tuple[int, int, str, str]
 
-# What each calendar period is, by the sun's altitude, as the JSON names it
+# What each period of the day's timeline is, by the sun's altitude, as the JSON names it. The night,
+# sunset to sunrise, is not among them: it holds the evening twilights, the dark sky and the morning ones.
 PERIOD_KINDS = {
     "morning_astronomical": "astronomical_twilight",
     "morning_nautical": "nautical_twilight",
@@ -19,16 +20,17 @@ PERIOD_KINDS = {
     "evening_civil": "civil_twilight",
     "evening_nautical": "nautical_twilight",
     "evening_astronomical": "astronomical_twilight",
-    "night": "night",
+    "dark": "dark",
 }
-# The three kinds of light a day is split into, brightest first
-LIGHTS = ("daylight", "twilight", "night")
+# The two kinds of light a day is split into, brightest first: the sun up, and the sun down
+LIGHTS = ("daylight", "night")
 
 
 def solar_spans(ev: dict, nxt: dict) -> dict[str, Span | None]:
     """Split one day into calendar periods, from morning astronomical twilight to night.
 
-    When the sun never crosses one of a twilight's altitudes, solar noon or
+    The night runs from sunset to the next sunrise, over the evening twilights, the dark sky
+    (astronomical night, "dark") and the next morning's twilights. When the sun never crosses one of a twilight's altitudes, solar noon or
     solar midnight stands in, so polar days and white nights yield
     continuous, well-ordered periods. Each period also names the instants
     that bound it: (start, end, start instant, end instant).
@@ -83,31 +85,41 @@ def solar_spans(ev: dict, nxt: dict) -> dict[str, Span | None]:
     elif ev["polar"] == "day":
         daylight = (noon - 43200, noon + 43200, "solar_midnight", "solar_midnight")
 
-    # Night runs from astronomical dusk to the next astronomical dawn. On a day the sun stays
-    # more than 18° below the horizon, solar noon stands in, so nights join up in polar night.
+    def bounded(start: int | None, end: int | None, start_name: str, end_name: str) -> Span | None:
+        return (start, end, start_name, end_name) if start is not None and end is not None else None
+
+    # Night runs from sunset to the next sunrise. Without a sunset (polar night) solar noon stands in,
+    # so nights join up in polar night as days do under the midnight sun.
+    def sunless(e: dict) -> bool:
+        return e["polar"] == "night"
+
+    night = bounded(
+        ev["sunset"] if ev["sunset"] is not None else (noon if sunless(ev) else None),
+        nxt["sunrise"] if nxt["sunrise"] is not None else (nxt["solar_noon"] if sunless(nxt) else None),
+        "sunset" if ev["sunset"] is not None else "solar_noon",
+        "sunrise" if nxt["sunrise"] is not None else "solar_noon",
+    )
+
+    # The dark sky, astronomical night, runs from astronomical dusk to the next astronomical dawn.
+    # On a day the sun stays more than 18° below the horizon, solar noon stands in the same way.
     def all_dark(e: dict) -> bool:
         return e["astro_begin"] is None and e["noon_elevation"] < -18
 
-    night_start = ev["astro_end"] if ev["astro_end"] is not None else (noon if all_dark(ev) else None)
-    night_end = nxt["astro_begin"] if nxt["astro_begin"] is not None else (nxt["solar_noon"] if all_dark(nxt) else None)
-    night = (
-        (
-            night_start,
-            night_end,
-            "astronomical_dusk" if ev["astro_end"] is not None else "solar_noon",
-            "astronomical_dawn" if nxt["astro_begin"] is not None else "solar_noon",
-        )
-        if night_start is not None and night_end is not None
-        else None
+    dark = bounded(
+        ev["astro_end"] if ev["astro_end"] is not None else (noon if all_dark(ev) else None),
+        nxt["astro_begin"] if nxt["astro_begin"] is not None else (nxt["solar_noon"] if all_dark(nxt) else None),
+        "astronomical_dusk" if ev["astro_end"] is not None else "solar_noon",
+        "astronomical_dawn" if nxt["astro_begin"] is not None else "solar_noon",
     )
     spans["daylight"] = daylight
     spans["night"] = night
+    spans["dark"] = dark
     return spans
 
 
 def light_of(kind: str) -> str:
-    """The kind of light of a period kind: "daylight", "twilight" or "night"."""
-    return "twilight" if kind.endswith("_twilight") else kind
+    """The kind of light of a period kind: "daylight", or "night" for the twilights and the dark sky."""
+    return "daylight" if kind == "daylight" else "night"
 
 
 def day_timeline(day: LocalDate, lat: float, lon: float) -> dict:
@@ -124,7 +136,7 @@ def day_timeline(day: LocalDate, lat: float, lon: float) -> dict:
     pieces = []
     for ev, nxt in pairwise(events):
         for key, span in solar_spans(ev, nxt).items():
-            if span is not None and span[1] > start and span[0] < end:
+            if key in PERIOD_KINDS and span is not None and span[1] > start and span[0] < end:
                 pieces.append((max(span[0], start), min(span[1], end), PERIOD_KINDS[key]))
     pieces.sort()
 
@@ -141,7 +153,7 @@ def day_timeline(day: LocalDate, lat: float, lon: float) -> dict:
         else:
             segments.append([piece_start, piece_end, kind])
     if not segments:
-        segments = [[start, end, "night"]]
+        segments = [[start, end, "dark"]]
     segments[0][0] = start
     segments[-1][1] = end
 

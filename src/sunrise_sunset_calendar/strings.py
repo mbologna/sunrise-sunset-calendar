@@ -275,22 +275,22 @@ STRINGS: Strings = {
         # Schedules (times only, in time order)
         "today": "🕒 This morning",  # on the morning twilight carrying the daylight
         "tonight": "🕒 This evening",  # on the evening twilights
-        # Twilights on a calendar without twilight events, on the event right before them
-        "this_evening": "🕒 This evening",
-        "earlier_today": "🕒 Earlier today",  # the evening twilights on a Night event (no Daylight that day)
-        "tomorrow_morning": "🕒 Tomorrow morning",
+        # On the Night event: this evening's twilights (without twilight events), the dark sky, and
+        # tomorrow morning's twilights
+        "night_schedule": "🕒 Tonight",
         # Details of a period that isn't an event of its own, after the schedule ({} = its time range)
         "daylight_details": "🔆 Daylight {}",
         "night_details": "🌙 Night {}",
         "daylight_plain": "🔆 Daylight",  # a section without a time range (weekly summary, seasons)
     },
-    # The 📊 block: the date as two-hour cells from midnight to midnight, then each kind of light
+    # The 📊 block: the date as two-hour cells from midnight to midnight, then the sun up (daylight) and
+    # down (night)
     "hours": {
         "bar": "00 {} 24",  # the cells
         "line": "{} {} · {} · {}",  # cell, name, length, share: "🟨 Daylight · 8h 59m · 37%"
-        "cells": {"daylight": "🟨", "twilight": "🟦", "night": "⬛"},
+        "cells": {"daylight": "🟨", "night": "⬛"},
         "empty": "⬜",  # the part of a Year bar above today's length
-        "names": {"daylight": "Daylight", "twilight": "Twilight", "night": "Night"},
+        "names": {"daylight": "Daylight", "night": "Night"},
     },
     # Schedule entries: "06:37–06:49 📷 Blue hour", then an optional indented note
     "schedule": {
@@ -301,6 +301,7 @@ STRINGS: Strings = {
         "until": "until {}",
         "from": "from {}",
         "all_day": "All day",
+        "all_night": "All night",  # the dark sky of a polar night that is dark around the clock
     },
     # Data lines
     "labels": {
@@ -317,8 +318,7 @@ STRINGS: Strings = {
         "sun_peak_skimming": "Noon {} · skimming the horizon",
         "sun_skimming_all_day": "The sun circles the sky skimming the horizon all day.",
         "midnight_sun": "Midnight sun: the sun does not set today.",
-        "night_all_day": "Polar night: the sun stays more than 18° below the horizon all day, so night lasts "
-        "around the clock.",
+        "night_all_day": "Polar night: the sun stays below the horizon all day, so night lasts around the clock.",
         "offset_note": "Calendar times shifted from the actual times: start {}, end {}.",
         "good_for": "Good for: {}",
     },
@@ -411,8 +411,8 @@ STRINGS: Strings = {
             "buildings and your own height change what you see.",
         },
         "night": {
-            "text": "The sun is more than 18° below the horizon, too deep to light the sky: what glow remains "
-            "comes from the moon, light pollution and the air itself.",
+            "text": "Sunset to sunrise, while the sun is below the horizon. The sky turns fully dark only once "
+            "the sun is 18° down, after the evening twilights.",
         },
     },
     # Sentences that depend on the day
@@ -435,12 +435,10 @@ STRINGS: Strings = {
         "light": "Blue hour (sun 6° to 4° below) and golden hour (4° below to 6° above) are photographers' "
         "rules of thumb: a deep, even blue sky, then warm, low light, if the weather allows.",
     },
-    # When the sun stays more than 18° below the horizon all day, solar noon bounds the night
+    # When the sun stays below the horizon all day (polar night), solar noon bounds the night
     "no_crossing": {
-        "night_from_noon": "The sun stays more than 18° below the horizon all day today, so this night starts "
-        "at solar noon.",
-        "night_to_noon": "The sun stays more than 18° below the horizon all day tomorrow, so this night lasts "
-        "until solar noon.",
+        "night_from_noon": "The sun stays below the horizon all day today, so this night starts at solar noon.",
+        "night_to_noon": "The sun stays below the horizon all day tomorrow, so this night lasts until solar noon.",
     },
     # How each twilight changes the sky between its start and its end: the first line of a twilight
     # event and its note in a schedule. Civil twilight runs from first light to sunrise and from sunset
@@ -455,6 +453,7 @@ STRINGS: Strings = {
         "evening_astronomical": "The last glow fades to full dark",
         "morning_civil_unbounded": "Enough light without lamps",
         "evening_civil_unbounded": "Enough light without lamps",
+        "dark": "The sky at its darkest",  # the dark sky, in the night's schedule
     },
     # The twilights in a schedule, whose header already says the part of the day
     "schedule_names": {
@@ -464,6 +463,7 @@ STRINGS: Strings = {
         "evening_civil": "🌇 Civil",
         "evening_nautical": "⚓ Nautical",
         "evening_astronomical": "🌌 Astronomical",
+        "dark": "✨ Dark sky",  # astronomical night: the sun more than 18° below the horizon
     },
     # The weekly summary, Sunday to Saturday
     "week": {
@@ -492,9 +492,10 @@ STRINGS: Strings = {
         # The moon rising or setting during the night
         "rise": "Moonrise {}",
         "set": "Moonset {}",
+        # The part of the dark sky without the moon: twilight brightens the rest of the night anyway
         "moonless": "Moonless sky: {}",  # time windows
-        "moonless_all": "Moonless sky: all night",
-        "moonless_none": "Moonless sky: none, moon up all night",
+        "moonless_all": "Moonless sky: all the dark hours",
+        "moonless_none": "Moonless sky: none, moon up",
         # How much the moon brightens the sky while up, by illumination (under 25%, up to 75%, above)
         "impact": {
             "dark": "Too thin to brighten the sky much.",
@@ -600,12 +601,12 @@ STRINGS: Strings = {
         "white_nights_begins": {
             "title": "🌌 Nights stop getting fully dark",
             "lead": "From tonight the sun doesn't get 18° below the horizon even at midnight, so the sky never "
-            "gets fully dark and there are no Night events, for about {:d} nights.",
+            "gets fully dark, for about {:d} nights.",
         },
         "white_nights_ends": {
             "title": "🌌 Fully dark nights return",
             "lead": "Tonight the sun gets 18° below the horizon again, for the first time in about {:d} nights: "
-            "astronomical night, and the Night events, are back.",
+            "the sky turns fully dark again.",
         },
         "meteorological": {
             "title": "🌡️ Meteorological {} begins",  # season, lowercase
@@ -628,8 +629,7 @@ STRINGS: Strings = {
         "range": "Daylight here ranges from {} ({}) to {} ({}) over the year.",
         "midnight_sun": "Midnight sun from {}.",
         "polar_night": "Polar night from {}.",
-        "white_nights": "From {} the sun never gets 18° below the horizon, so there is no "
-        "astronomical night and the calendar has no Night events.",
+        "white_nights": "From {} the sun never gets 18° below the horizon, so the night never gets fully dark.",
     },
     # Responses of the HTTP entry point
     "errors": {
@@ -691,8 +691,8 @@ STRINGS: Strings = {
             "sunset and 6° below",
             "nautical": "⚓ Nautical twilight: the sun 6° to 12° below the horizon, morning and evening",
             "astro": "🌌 Astronomical twilight: the sun 12° to 18° below the horizon, morning and evening",
-            "daynight": "🔆🌙 Daylight & night: sunrise to sunset, and night with the sun more than 18° below "
-            "(with day length, the moon and a weekly summary)",
+            "daynight": "🔆🌙 Daylight & night: sunrise to sunset, and sunset to sunrise (with day length, the "
+            "moon and a weekly summary)",
         },
         "rise_offset": "Morning offset (minutes)",
         "set_offset": "Evening offset (minutes)",
@@ -714,7 +714,7 @@ STRINGS: Strings = {
             ),
             (
                 "Tip",
-                "Choose only Daylight & night for an uncluttered calendar: the Daylight event still lists "
+                "Choose only Daylight & night for an uncluttered calendar: the Night event still lists "
                 "every twilight time.",
             ),
         ],

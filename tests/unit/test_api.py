@@ -39,7 +39,7 @@ def test_noon_in_rome() -> None:
 
 def test_night_in_rome() -> None:
     data = rome_at("2026-11-20 03:00")
-    assert data["sun"]["period"] == "night" and data["sun"]["up"] is False
+    assert data["sun"]["period"] == "dark" and data["sun"]["up"] is False
     assert data["sun"]["next"]["event"] == "astronomical_dawn"
 
 
@@ -103,13 +103,14 @@ def test_the_dates_hours_tile_it_and_match_the_feed() -> None:
     assert timeline[0]["start"] == "2026-11-22T00:00:00+01:00" and timeline[-1]["end"] == "2026-11-23T00:00:00+01:00"
     assert all(a["end"] == b["start"] for a, b in pairwise(timeline))
     assert [s["period"] for s in timeline][:5] == [
-        "night",
+        "dark",
         "astronomical_twilight",
         "nautical_twilight",
         "civil_twilight",
         "daylight",
     ]
     hours = day["hours"]
+    assert list(hours) == ["daylight", "night"]
     assert sum(h["seconds"] for h in hours.values()) == 86400
     assert abs(sum(h["percent"] for h in hours.values()) - 100) < 0.02
     enabled = {"civil": False, "nautical": False, "astro": False, "daylight": True}
@@ -120,9 +121,22 @@ def test_the_dates_hours_tile_it_and_match_the_feed() -> None:
 
 
 def test_tonight_against_last_night() -> None:
-    night = rome_at("2026-11-22 12:00")["day"]["night"]
-    assert night["start"].startswith("2026-11-22T18:") and night["end"].startswith("2026-11-23T05:")
+    """Tonight runs from sunset to the next sunrise; the dark sky, astronomical night, sits inside it."""
+    day = rome_at("2026-11-22 12:00")["day"]
+    night = day["night"]
+    assert night["start"] == day["events"]["sunset"]
+    assert night["start"].startswith("2026-11-22T16:") and night["end"].startswith("2026-11-23T07:")
     assert night["vs_last_night"]["seconds"] > 0, "Nights still lengthen in November"
+    dark = night["dark"]
+    assert dark["start"] == day["events"]["astronomical_dusk"] and dark["end"].startswith("2026-11-23T05:")
+    assert night["start"] < dark["start"] and dark["end"] < night["end"]
+
+
+def test_a_white_night_has_no_dark_sky() -> None:
+    with clock.use_zone("Europe/Helsinki"):
+        ts = clock.LocalDate.parse("2026-06-21", clock.zone("Europe/Helsinki")).set_time(12, 0).ts
+    night = api.now_json(60.1699, 24.9384, "Europe/Helsinki", ts)["day"]["night"]
+    assert night["start"].startswith("2026-06-21T22:") and night["dark"] is None
 
 
 def test_no_night_under_the_midnight_sun() -> None:

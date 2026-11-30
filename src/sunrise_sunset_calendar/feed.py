@@ -13,7 +13,7 @@ from .helpers import (
     DayContext,
     build_dawn_supplemental,
     build_dusk_supplemental,
-    build_twilight_schedule,
+    build_night_schedule,
     day_fact_text,
     daylight_about,
     daylight_details,
@@ -198,6 +198,8 @@ def _render(o: Options, now: int) -> bytes:
         if spans["night"] is not None:
             moon["night"] = [spans["night"][0], spans["night"][1]]
             moon["rise_set"] = moon_rise_set(spans["night"][0], spans["night"][1], lat, lon)
+        if spans["dark"] is not None:
+            moon["dark"] = [spans["dark"][0], spans["dark"][1]]
 
         # The twilight nearest to daylight and to night carry those periods' blocks
         # when they aren't events of their own
@@ -211,9 +213,10 @@ def _render(o: Options, now: int) -> bytes:
             "year": year_info,
             "carriers": {
                 "morning": nearest(("morning_civil", "morning_nautical", "morning_astronomical")),
-                "evening": nearest(("evening_astronomical", "evening_nautical", "evening_civil")),
-                # Sunset goes on the evening twilight nearest it, as sunrise goes on the morning carrier
-                "sunset": nearest(("evening_civil", "evening_nautical", "evening_astronomical")),
+                # The night starts at sunset: it goes on the evening twilight nearest it, with the sunset
+                "evening": nearest(("evening_civil", "evening_nautical", "evening_astronomical")),
+                # The dark sky comes after the evening twilights: it goes on the last of them
+                "dark": nearest(("evening_astronomical", "evening_nautical", "evening_civil")),
             },
             # Tomorrow morning's twilights go on tonight's Night when no twilight is an event
             "spans_tomorrow": solar_spans(nxt, sun_events(day.add_days(2), lat, lon))
@@ -315,7 +318,7 @@ def _render(o: Options, now: int) -> bytes:
             if not enabled["daylight"]:
                 if key == c["carriers"]["morning"]:
                     sun = sun_section(c, "morning")
-                elif key == c["carriers"]["sunset"]:
+                elif key == c["carriers"]["evening"]:
                     sun = sun_section(c, "evening")
             parts = [twilight_details(key, span, ev, spans), schedule, sun, period, twilight_about(key, span)]
             desc = "\n\n".join(part for part in parts if part) + offset_note(offset, offset)
@@ -333,14 +336,12 @@ def _render(o: Options, now: int) -> bytes:
         # Daylight
         if enabled["daylight"] and spans["daylight"] is not None:
             start, end = spans["daylight"][0], spans["daylight"][1]
-            # This evening's twilights follow Daylight; tomorrow morning's too when no Night comes between
+            # The twilights come after sunset, so the Night lists them
             parts = [
                 c["hours"],
                 sun_section(c, "day"),
                 S["headers"]["day_length"] + "\n" + daylight_details(c).rstrip(),
                 format_light_block(ev),
-                build_twilight_schedule(c, "this_evening"),
-                build_twilight_schedule(c, "tomorrow_morning") if spans["night"] is None else "",
                 daylight_about(ev),
             ]
             desc = "\n\n".join(part for part in parts if part) + offset_note(o.rise_offset, o.set_offset) + custom_note
@@ -359,14 +360,11 @@ def _render(o: Options, now: int) -> bytes:
         # Night
         if enabled["daylight"] and spans["night"] is not None:
             start, end = spans["night"][0], spans["night"][1]
-            # Tomorrow morning's twilights follow the night; this evening's go here only when
-            # there is no Daylight event today to carry them (polar night)
-            earlier = build_twilight_schedule(c, "this_evening", "earlier_today") if spans["daylight"] is None else ""
+            # The night holds this evening's twilights, the dark sky and tomorrow morning's twilights
             parts = [
                 c["hours"],
                 night_details(c, S["headers"]["night_length"]).rstrip(),
-                earlier,
-                build_twilight_schedule(c, "tomorrow_morning"),
+                build_night_schedule(c),
                 night_about(),
             ]
             desc = "\n\n".join(part for part in parts if part) + offset_note(o.set_offset, o.rise_offset) + custom_note

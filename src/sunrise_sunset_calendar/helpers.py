@@ -34,10 +34,12 @@ S = STRINGS
 class Carriers(TypedDict):
     """The twilight events that carry the Daylight and Night blocks, when those aren't events."""
 
+    # The morning twilight nearest sunrise: the daylight, and how sunrise moved
     morning: str | None
+    # The evening twilight nearest sunset: the night, which starts there, and how sunset moved
     evening: str | None
-    # The evening twilight nearest sunset, which says how sunset moved
-    sunset: str | None
+    # The last evening twilight: the dark sky, which follows it
+    dark: str | None
 
 
 class DaylightInfo(TypedDict):
@@ -292,11 +294,12 @@ def format_clock_shift(shift_seconds: int) -> str:
     return texts["later" if shift_seconds > 0 else "earlier"].format(length)
 
 
-def schedule_entry(start: int | None, end: int | None, label: str, note: str | None) -> str:
-    """One schedule entry, time first, then an optional indented note."""
+def schedule_entry(start: int | None, end: int | None, label: str, note: str | None, whole: str = "all_day") -> str:
+    """One schedule entry, time first, then an optional indented note. Without either end it lasts the
+    whole of its day, or its night when whole is "all_night"."""
     texts = S["schedule"]
     if start is None:
-        when = texts["all_day"] if end is None else texts["until"].format(format_local(end))
+        when = texts[whole] if end is None else texts["until"].format(format_local(end))
     elif end is None:
         when = texts["from"].format(format_local(start))
     else:
@@ -318,7 +321,8 @@ def format_span_range(span: Span) -> str:
 
 
 def format_moon_section(moon: dict) -> str:
-    """The moon during the night: phase, moonless window, brightness and a principal phase that night."""
+    """The moon during the night: phase, a principal phase that night, its rises and sets, then the moonless
+    part of the dark sky and how much the moon brightens it."""
     texts = S["moon"]
     lat = moon.get("lat", 0.0)
     lit = round_int(moon["illumination"])
@@ -334,8 +338,15 @@ def format_moon_section(moon: dict) -> str:
             (texts["rise"] if kind == "rise" else texts["set"]).format(format_local(at))
             for kind, at in moon["rise_set"]["events"]
         ]
-        windows = moonless_windows(moon["rise_set"], moon["night"][0], moon["night"][1])
-        whole = moon["night"][1] - moon["night"][0]
+    # Only the dark sky can be moonless in a way that matters: twilight already brightens the rest
+    if moon.get("rise_set") is not None and moon.get("night") is not None and moon.get("dark") is not None:
+        dark_start, dark_end = moon["dark"]
+        windows = [
+            [max(start, dark_start), min(end, dark_end)]
+            for start, end in moonless_windows(moon["rise_set"], moon["night"][0], moon["night"][1])
+            if min(end, dark_end) > max(start, dark_start)
+        ]
+        whole = dark_end - dark_start
         if not windows:
             lines.append(texts["moonless_none"])
         elif len(windows) == 1 and windows[0][1] - windows[0][0] >= whole:
@@ -518,19 +529,18 @@ def year_summary(lat: float, lon: float, year: int, utc_offset: float) -> dict:
     # No astronomical night: the sun never crosses -18° because it stays above it at midnight
     white_nights = [d["astro_begin_frac"] is None and abs(lat + d["declination_deg"]) - 90 > -18 for d in days]
 
-    # Night lengths by day, with the solar-noon stand-in for days the sun stays more than
-    # 18° below the horizon. December's last night borrows January 1 for its morning.
-    all_dark = [d["astro_begin_frac"] is None and 90 - abs(lat - d["declination_deg"]) < -18 for d in days]
+    # Night lengths by day, sunset to the next sunrise, with the solar-noon stand-in for days the sun
+    # doesn't rise (polar night). December's last night borrows January 1 for its morning.
     nights: list[int | None] = []
     count = len(days)
     for i, d in enumerate(days):
         j = (i + 1) % count
-        start = d["astro_end_frac"]
+        start = d["sunset_frac"]
         if start is None:
-            start = d["solar_noon_frac"] if all_dark[i] else None
-        end = days[j]["astro_begin_frac"]
+            start = d["solar_noon_frac"] if polar_night[i] else None
+        end = days[j]["sunrise_frac"]
         if end is None:
-            end = days[j]["solar_noon_frac"] if all_dark[j] else None
+            end = days[j]["solar_noon_frac"] if polar_night[j] else None
         nights.append(round_int((end + 1 - start) * 86400) if start is not None and end is not None else None)
 
     polar = True in polar_day or True in polar_night
@@ -991,7 +1001,7 @@ def night_details(c: DayContext, header: str | None = None) -> str:
     n = c["night"]
     labels = S["labels"]
 
-    # Deep polar night: solar noon stands in for the start or end of the night
+    # Polar night: solar noon stands in for the start or end of the night
     noon_start = span[2] == "solar_noon"
     noon_end = span[3] == "solar_noon"
     lines = []
@@ -1011,8 +1021,8 @@ def night_details(c: DayContext, header: str | None = None) -> str:
         shortest = (lo, days[next(k for k, v in nights.items() if v == lo)])
         longest = (hi, days[next(k for k, v in nights.items() if v == hi)])
         lines.append(labels["over_year"].format(format_range_bar(n["seconds"], shortest[0], longest[0], "night")))
-        # Polar or white-night years have no single shortest or longest night worth dating
-        if not c["year"]["polar"] and not c["year"]["white_nights"]:
+        # Polar years have no single shortest or longest night worth dating
+        if not c["year"]["polar"]:
             lines += format_extremes("night", n["seconds"], shortest, longest, list(nights.values()))
 
     if header is not None and lines:
@@ -1048,30 +1058,47 @@ def build_dawn_supplemental(c: DayContext, key: str) -> tuple[str, str]:
 
 
 def build_dusk_supplemental(c: DayContext, key: str) -> tuple[str, str]:
-    """The evening schedule and the Night details (counterpart of build_dawn_supplemental())."""
+    """The evening schedule and the Night details (counterpart of build_dawn_supplemental()). Without a
+    Night event, the last evening twilight's schedule ends with the dark sky."""
     twilights = ("evening_civil", "evening_nautical", "evening_astronomical")
     light = ["evening"] if key == "evening_civil" and not c["enabled"]["daylight"] else []
-    return build_supplemental(c, "tonight", twilights, "night", c["carriers"]["evening"] == key, light)
+    dark = dark_entry(c) if key == c["carriers"]["dark"] and not c["enabled"]["daylight"] else None
+    extra = [] if dark is None else [dark]
+    return build_supplemental(c, "tonight", twilights, "night", c["carriers"]["evening"] == key, light, extra)
 
 
-def build_twilight_schedule(c: DayContext, part: str, header: str | None = None) -> str:
-    """Twilights for a calendar subscribed to no twilight events, on the event right before them; ""
-    when there are none."""
+def dark_entry(c: DayContext) -> tuple[float, str] | None:
+    """The dark sky, astronomical night, as a schedule entry (sort key, text); None on a night that never
+    gets fully dark. A solar-noon boundary (polar night) reads as "until" or "from", or "All night"."""
+    span = c["spans"]["dark"]
+    if span is None:
+        return None
+    start = None if span[2] == "solar_noon" else span[0]
+    end = None if span[3] == "solar_noon" else span[1]
+    return span[0], schedule_entry(start, end, S["schedule_names"]["dark"], S["supplemental"]["dark"], "all_night")
+
+
+def build_night_schedule(c: DayContext) -> str:
+    """🕒 Tonight on the Night event: this evening's twilights, the dark sky, then tomorrow morning's
+    twilights. The twilights come only on a calendar with no twilight events, which list them otherwise."""
     enabled = c["enabled"]
-    if enabled["civil"] or enabled["nautical"] or enabled["astro"]:
-        return ""
-    if part == "this_evening":
-        spans = c["spans"]
-        keys = ("evening_civil", "evening_nautical", "evening_astronomical")
-    else:
-        spans = c["spans_tomorrow"] or {}
-        keys = ("morning_astronomical", "morning_nautical", "morning_civil")
-    info = ""
-    for key in keys:
-        span = spans.get(key)
-        if span is not None:
-            info += format_schedule_span(S["schedule_names"][key], span, twilight_note(key, span))
-    return "" if info == "" else S["headers"][header or part] + "\n" + info.rstrip("\n")
+    entries: list[tuple[float, str]] = []
+    if not (enabled["civil"] or enabled["nautical"] or enabled["astro"]):
+        for spans, keys in (
+            (c["spans"], ("evening_civil", "evening_nautical", "evening_astronomical")),
+            (c["spans_tomorrow"] or {}, ("morning_astronomical", "morning_nautical", "morning_civil")),
+        ):
+            for key in keys:
+                span = spans.get(key)
+                if span is not None:
+                    entries.append(
+                        (span[0], format_schedule_span(S["schedule_names"][key], span, twilight_note(key, span)))
+                    )
+    dark = dark_entry(c)
+    if dark is not None:
+        entries.append(dark)
+    entries.sort(key=lambda e: e[0])
+    return "" if not entries else S["headers"]["night_schedule"] + "\n" + "".join(e[1] for e in entries).rstrip("\n")
 
 
 def build_supplemental(
@@ -1081,10 +1108,11 @@ def build_supplemental(
     period: str,
     with_period: bool,
     light: list[str] | None = None,
+    extra: list[tuple[float, str]] | None = None,
 ) -> tuple[str, str]:
-    """A schedule of times in order, and the details of the period it leads to, under a header with
-    the period's times. Each is "" when empty."""
-    entries = light_entries(c["ev"], light or [])
+    """A schedule of times in order, with any extra entries, and the details of the period it leads to,
+    under a header with the period's times. Each is "" when empty."""
+    entries = light_entries(c["ev"], light or []) + (extra or [])
     for key in twilights:
         span = c["spans"][key]
         if not c["enabled"][_TWILIGHT_BANDS[key]["flag"]] and span is not None:

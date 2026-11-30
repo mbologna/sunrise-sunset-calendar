@@ -8,10 +8,10 @@ An [iCalendar](https://en.wikipedia.org/wiki/ICalendar) feed of sunrise, sunset,
 
 ## What the feed contains
 
-- Daylight and night as events, each titled with its length first and its share of the date's 24 hours (`🔆 9h 01m daylight · 37%`), so a month or week view that cuts titles short still shows them. Both open with the date's 24 hours as a bar of two-hour cells, from midnight to midnight (`00 ⬛⬛⬛🟦🟨🟨🟨🟨🟦⬛⬛⬛ 24`), and the length and share of daylight, twilight and night (`🟨 Daylight · 8h 59m · 37%`). A cell shows the light that fills most of it, and a light the date has always gets one, so an hour of polar daylight still shows. Shares are of the date, which has 23 or 25 hours across a DST change; they always add up to 100%, so one can sit a point under its exact value (9h 01m, 37.6% of the day, reads 37%), and the titles show the same ones. A title's length is its event's: the night runs into the next morning, and near the poles a daylight can cross midnight, so on those days the title's length and the block's can differ while the share is the block's. The description gives the change since yesterday with its percentage, the day's rank among the year's, and how it compares with the year's shortest and longest.
+- Daylight and night as events, each titled with its length first and its share of the date's 24 hours (`🔆 9h 01m daylight · 37%`), so a month or week view that cuts titles short still shows them. Daylight runs from sunrise to sunset and night from sunset to the next sunrise, so the two tile the day. Both open with the date's 24 hours as a bar of two-hour cells, from midnight to midnight (`00 ⬛⬛⬛⬛🟨🟨🟨🟨⬛⬛⬛⬛ 24`), and the length and share of daylight and night (`🟨 Daylight · 8h 59m · 37%`, `⬛ Night · 15h 01m · 63%`): the sun up and the sun down. A cell shows the light that fills most of it, and a light the date has always gets one, so an hour of polar daylight still shows. Shares are of the date, which has 23 or 25 hours across a DST change; they always add up to 100%, so one can sit a point under its exact value (9h 01m, 37.6% of the day, reads 37%), and the titles show the same ones. A title's length is its event's: the night runs into the next morning, and near the poles a daylight can cross midnight, so on those days the title's length and the block's can differ while the share is the block's. The description gives the change since yesterday with its percentage, the day's rank among the year's, and how it compares with the year's shortest and longest.
 - Morning and evening civil, nautical and astronomical twilight, each as its own event, opening with how it changes the sky ("Horizon appears as stars fade") and where it sits among the day's twilights (`Astro → [Nautical] → Civil → Sunrise`). Civil twilight runs from first light to sunrise and from sunset to last light, as weather apps such as Apple Weather use the terms; the military uses them for nautical twilight's 12°.
 - On Daylight: what the sun does (sunrise and sunset with how far each moved on the clock, `Sunrise 07:40 · 1m 13s later`, and solar noon with the sun's height) and the morning and evening blue and golden hours.
-- On Night: the moon's phase and illumination, when it rises or sets during the night, and the moonless part of the night.
+- On Night: what happens in it (`🕒 Tonight`): the evening twilights, the dark sky, when the sun is more than 18° down and the sky as dark as it gets, and the morning twilights; then the moon's phase and illumination, when it rises or sets during the night, and the moonless part of the dark sky.
 - Weekly summaries from Sunday to Saturday, with the drift of sunrise and sunset, the change in daylight and the moon's principal phases.
 - Equinoxes and solstices, named by the local season, with the exact moment and facts for the location.
 - All-day events on the days something changes: sunrises or sunsets turning earlier or later, 12 hours of daylight, the start of each meteorological season (outside the tropics), and the start and end of midnight sun, polar night and fully dark nights.
@@ -93,11 +93,10 @@ Every other path returns 404. Every response carries `X-Content-Type-Options`, `
     },
     "hours": {
       "daylight": {"seconds": 34787, "percent": 40.26},
-      "twilight": {"seconds": 11702, "percent": 13.54},
-      "night": {"seconds": 39911, "percent": 46.19}
+      "night": {"seconds": 51613, "percent": 59.74}
     },
     "timeline": [
-      {"period": "night", "start": "2026-11-20T00:00:00+01:00", "end": "2026-11-20T05:28:00+01:00"},
+      {"period": "dark", "start": "2026-11-20T00:00:00+01:00", "end": "2026-11-20T05:28:00+01:00"},
       {"period": "astronomical_twilight", "start": "2026-11-20T05:28:00+01:00", "end": "2026-11-20T06:01:10+01:00"},
       "…"
     ],
@@ -111,8 +110,9 @@ Every other path returns 404. Every response carries `X-Content-Type-Options`, `
       }
     },
     "night": {
-      "start": "2026-11-20T18:22:49+01:00", "end": "2026-11-21T05:29:01+01:00", "seconds": 39972,
-      "vs_last_night": {"seconds": 94, "percent": 0.24}
+      "start": "2026-11-20T16:45:19+01:00", "end": "2026-11-21T07:06:43+01:00", "seconds": 51684,
+      "vs_last_night": {"seconds": 115, "percent": 0.22},
+      "dark": {"start": "2026-11-20T18:22:49+01:00", "end": "2026-11-21T05:29:01+01:00", "seconds": 39972}
     }
   },
   "moon": {
@@ -124,14 +124,15 @@ Every other path returns 404. Every response carries `X-Content-Type-Options`, `
 ```
 
 - `altitude` is the centre of the body above the horizon, in degrees and without refraction; `azimuth` is in degrees from north. `up` follows the feed's rules: the sun's centre above −0.8333°, the moon's upper limb above the horizon.
-- `period` is where the sun is: `daylight`, `civil_twilight`, `nautical_twilight`, `astronomical_twilight` or `night`.
+- `period` is where the sun is: `daylight`, `civil_twilight`, `nautical_twilight`, `astronomical_twilight` or `dark` (more than 18° below the horizon, the dark sky).
 - `day` is the local date of the moment. `events` holds its sun events; one that doesn't happen (polar day or night) is `null`, and `polar` is `"day"`, `"night"` or `null`. `civil_dawn` and `civil_dusk` are what weather apps call first and last light.
-- `timeline` is the date from midnight to midnight as the periods the sun goes through, in time order and without gaps, named as in `period`; `hours` totals them as daylight, twilight (the three together) and night, in seconds and as a percentage of the date, which has 23 or 25 hours across a DST change. They are the numbers behind the feed's 📊 block, which draws the date in two-hour cells; a client can draw it finer.
+- `timeline` is the date from midnight to midnight as the periods the sun goes through, in time order and without gaps, named as in `period`; `hours` totals them as daylight and night (the sun down: the twilights and the dark sky together), in seconds and as a percentage of the date, which has 23 or 25 hours across a DST change. They are the numbers behind the feed's 📊 block, which draws the date in two-hour cells; a client can draw it finer.
 - `daylight` is sunrise to sunset, as the feed's Daylight event: its length in seconds (it can differ by a second from `hours.daylight`, which counts the clock date), the change since yesterday in seconds and as a percentage of yesterday's length (`null` after a day without daylight), the year's shortest and longest day, and how many of the year's days are shorter. In polar years many days tie at 0 or 24 hours; the extremes are the first of them.
-- `night` is tonight, astronomical dusk to the next astronomical dawn, as the feed's Night event, with the change since last night (`null` after a night that didn't happen); `night` itself is `null` when the sun doesn't get 18° below the horizon (midnight sun, white nights).
+- `night` is tonight, sunset to the next sunrise (solar noon in polar night), as the feed's Night event, with the change since last night (`null` after a day without a night); `night` itself is `null` under the midnight sun. `night.dark` is its dark sky, astronomical dusk to the next astronomical dawn, `null` when the sun doesn't get 18° below the horizon (white nights).
 - Percentages keep two decimals: rounding for display is the client's.
 - The token can come in an `Authorization: Bearer TOKEN` header instead of `?token=`, which keeps it out of request logs and shell history: `curl -H "Authorization: Bearer $TOKEN" 'https://example.com/api/v2/now?lat=41.9028&lon=12.4964&zone=Europe/Rome'`. The header wins when both are given.
 - Without a valid token, 401 with `{"error": "Invalid authentication token"}` and `WWW-Authenticate: Bearer`. Input it can't read gets a 400 with `{"error": "…"}`, unlike the feed, which falls back to defaults. Responses are `no-store`.
+- Since 2026-11-30 `night` runs from sunset to sunrise: `hours.twilight` is gone (the twilights count as night), astronomical night is `night.dark`, and the `night` period is `dark`.
 - Version 1, `/api/v1/now`, is gone and answers 404. Its `sun.today` moved to `day`: the event times to `day.events`, `day_length` to `day.daylight.seconds`, `vs_yesterday` and `year` to `day.daylight`, and `polar` to `day.polar`.
 
 ## Feed URL parameters
@@ -151,9 +152,9 @@ Every other path returns 404. Every response carries `X-Content-Type-Options`, `
 | `rise_off`, `set_off` | no | Minutes (-1440 to 1440) to shift morning and evening events |
 | `desc` | no | Note appended to daylight and night events |
 
-Any selection of event types still carries every time. A period without its own event goes into the description of the subscribed event nearest in time: the one that contains it or comes just before it. Each description lists its times as one schedule in time order (`🕒 This morning`, `🕒 This evening`), each twilight with a short note, then the carried period's details in a section of their own, headed with its times. When there is no Daylight event, the schedule includes blue and golden hour.
+Any selection of event types still carries every time. A period without its own event goes into the description of the subscribed event nearest in time: the one that contains it or comes just before it. Each description lists its times as one schedule in time order (`🕒 This morning`, `🕒 This evening`, `🕒 Tonight`), each twilight with a short note, then the carried period's details in a section of their own, headed with its times. When there is no Daylight event, the schedule includes blue and golden hour.
 
-On a twilight-only calendar, daylight rides on the last morning twilight and night on the last evening one. The twilight nearest sunrise says how sunrise moved and where the sun peaks, the one nearest sunset how sunset moved; evening civil twilight gives the evening's blue and golden hour. On a daylight-and-night calendar, Daylight lists this evening's twilights and Night tomorrow morning's.
+On a twilight-only calendar, daylight rides on the last morning twilight and night on the first evening one, where it begins; the dark sky closes the schedule of the last evening twilight, which it follows. The twilight nearest sunrise says how sunrise moved and where the sun peaks, the one nearest sunset how sunset moved; evening civil twilight gives the evening's blue and golden hour. On a daylight-and-night calendar, Night lists the twilights and the dark sky it holds; with twilight events subscribed too, they sit inside the Night event, which lists only the dark sky.
 
 ## Events
 
@@ -168,11 +169,11 @@ Each event is a period with a short title: the twilights are named dawn and dusk
 | Evening civil twilight | 🌇 Civil dusk | sunset | civil dusk (6° below) |
 | Evening nautical twilight | ⚓ Nautical dusk | civil dusk | nautical dusk (12° below) |
 | Evening astronomical twilight | 🌌 Astronomical dusk | nautical dusk | astronomical dusk (18° below) |
-| Night | *moon phase* *length* night · *share* | astronomical dusk | the next astronomical dawn |
+| Night | *moon phase* *length* night · *share* | sunset | the next sunrise |
 
 Sunrise and sunset are when the sun's top edge crosses the horizon, allowing for refraction. Weekly summaries, equinoxes, solstices and the other days of change are all-day events on their local date, so they appear whatever event types the feed includes. An event states facts about its own day only; a fact about another day gets an event on that day.
 
-When the sun never crosses a boundary, an event runs to or from solar noon or solar midnight, and its description says why. During polar night, civil twilight peaks at solar noon. Under the midnight sun, daylight lasts 24 hours and no twilight or night events appear. On the day the midnight sun begins or ends, the sun crosses the horizon once, so daylight runs from sunrise to solar midnight or from solar midnight to sunset; twilight boundaries work the same way. The first sunset after the midnight sun can come after local midnight, and its day of change is the date it happens on. Wherever the sun stays within 18° of the horizon all night (above about 48.6° latitude around the summer solstice), there are no night events. Above about 84.6° the winter noon sun can stay more than 18° below the horizon, and night then runs from solar noon to solar noon.
+When the sun never crosses a boundary, an event runs to or from solar noon or solar midnight, and its description says why. During polar night, civil twilight peaks at solar noon. Under the midnight sun, daylight lasts 24 hours and no twilight or night events appear. On the day the midnight sun begins or ends, the sun crosses the horizon once, so daylight runs from sunrise to solar midnight or from solar midnight to sunset; twilight boundaries work the same way. The first sunset after the midnight sun can come after local midnight, and its day of change is the date it happens on. Wherever the sun stays within 18° of the horizon all night (above about 48.6° latitude around the summer solstice), the night has no dark sky. During polar night the sun doesn't rise, and night runs from solar noon to solar noon; above about 84.6° the winter noon sun can stay more than 18° below the horizon, and the dark sky then lasts around the clock.
 
 ### Twilight, in more depth
 
@@ -218,7 +219,7 @@ CI runs ruff and the tests through `mbologna/.github`'s `python-ci`, then builds
 │   ├── api.py          # the JSON endpoint: the sun and the moon at a moment, the date's hours
 │   ├── feed.py         # generate_calendar(): builds the VCALENDAR
 │   ├── helpers.py      # iCalendar escaping and folding, descriptions, year statistics
-│   ├── periods.py      # a solar day's periods: daylight, twilights, night
+│   ├── periods.py      # a solar day's periods: daylight, twilights, night and its dark sky
 │   ├── astronomy.py    # skyfield: sun_events(), twilight, equinoxes and solstices, moon phases, moonrise and moonset
 │   ├── clock.py        # dates and times in the feed's zone, on datetime and zoneinfo
 │   ├── numbers.py      # rounding, and how coordinates are written
