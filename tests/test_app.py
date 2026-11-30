@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import gzip
+import html
 import io
 import json
 import re
+from urllib.parse import unquote
 
 import pytest
 
@@ -328,6 +330,12 @@ def test_form_generates_urls(config: Config) -> None:
     )
     assert url.encode() in page
     assert url.replace("https://", "webcal://").encode() in page
+    # One tap: Apple Calendar subscribes from the webcal:// link, Google from its add page given the URL
+    webcal = url.replace("https://", "webcal://")
+    assert f'<a class="subscribe" href="{webcal}">'.encode() in page
+    google = re.search(rb'href="https://calendar\.google\.com/calendar/render\?cid=([^"]+)"', page)
+    assert google is not None
+    assert unquote(google[1].decode()) == html.unescape(webcal)
 
 
 def test_form_over_plain_http(config: Config) -> None:
