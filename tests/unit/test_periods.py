@@ -9,6 +9,7 @@ import pytest
 from sunrise_sunset_calendar import clock
 from sunrise_sunset_calendar.formatting import format_hours_block
 from sunrise_sunset_calendar.periods import day_timeline, span_length, whole_percentages
+from sunrise_sunset_calendar.place import Place
 from sunrise_sunset_calendar.year import year_summary
 
 MAPELLO = (45.7, 9.55, "Europe/Rome")
@@ -22,7 +23,7 @@ def timeline(place: tuple[float, float, str], date: str) -> tuple[dict, clock.Lo
     lat, lon, name = place
     with clock.use_zone(name):
         day = clock.LocalDate.parse(date, clock.zone(name))
-        return day_timeline(day, lat, lon), day
+        return day_timeline(day, Place(lat, lon)), day
 
 
 def block(place: tuple[float, float, str], date: str) -> str:
@@ -147,5 +148,5 @@ def test_a_round_the_clock_period_counts_24_hours() -> None:
 def test_polar_nights_read_24_hours_in_the_year() -> None:
     lat, lon, name = LONGYEARBYEN
     with clock.use_zone(name):
-        nights = year_summary(lat, lon, 2026, 1.0)["nights"]
+        nights = year_summary(Place(lat, lon), 2026, 1.0)["nights"]
     assert max(n for n in nights if n is not None) == 86400

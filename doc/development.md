@@ -26,6 +26,7 @@ uv run pre-commit run --all-files  # ruff, mypy, bandit, hadolint, workflow and 
 │   ├── astronomy.py    # skyfield: sun_events(), twilight, equinoxes and solstices, moon phases, moonrise and moonset
 │   ├── clock.py        # dates and times in the feed's zone, on datetime and zoneinfo
 │   ├── numbers.py      # rounding, and how coordinates are written
+│   ├── place.py        # where the sky is seen from
 │   ├── web.py          # the web page
 │   ├── strings.py      # all user-facing text
 │   ├── timezones.py    # accepted time zones (the tz database's zone.tab, plus UTC)

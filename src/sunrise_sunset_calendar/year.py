@@ -17,13 +17,15 @@ from .clock import (
     utc_timestamp,
 )
 from .numbers import round_int
+from .place import Place
 
 
-def year_profile(lat: float, lon: float, year: int, utc_offset: float) -> list[dict]:
+def year_profile(place: Place, year: int, utc_offset: float) -> list[dict]:
     """Solar calculations for every day of a year at one fixed UTC offset.
 
     Each day also has its local noon ("timestamp") and the instant its fractions count from ("midnight").
     """
+    lat, lon = place.lat, place.lon
     key = f"{lat:.4f}:{lon:.4f}:{year}:{utc_offset:.2f}"
     store = cache.get().year_profile
     if key not in store:
@@ -45,8 +47,9 @@ def _local_parts(timestamp: int) -> tuple[int, int, int]:
     return lt.year, lt.month, lt.day
 
 
-def week_summary(week_start: int, lat: float, lon: float, utc_offset: float) -> dict:
+def week_summary(week_start: int, place: Place, utc_offset: float) -> dict:
     """Daylight over the seven days from week_start: first and last lengths, change and trend."""
+    lat, lon = place.lat, place.lon
     key = f"{week_start}:{lat:.4f}:{lon:.4f}:{utc_offset:.2f}"
     store = cache.get().week_summary
     if key in store:
@@ -102,14 +105,15 @@ def _sunlit_all_date(day: dict) -> bool:
     return format_local_time(instant, ISO_DATE) != format_local_time(day["timestamp"], ISO_DATE)
 
 
-def year_summary(lat: float, lon: float, year: int, utc_offset: float) -> dict:
+def year_summary(place: Place, year: int, utc_offset: float) -> dict:
     """Facts about a location's year, derived from its year profile."""
     memo = cache.get().year_summary
+    lat, lon = place.lat, place.lon
     key = f"{lat:.4f}:{lon:.4f}:{year}:{utc_offset:.2f}:{current_zone()}"
     if key in memo:
         return memo[key]
 
-    days = year_profile(lat, lon, year, utc_offset)
+    days = year_profile(place, year, utc_offset)
     timestamps = [d["timestamp"] for d in days]
     lengths = [d["daylength_h"] for d in days]
 

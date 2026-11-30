@@ -13,6 +13,7 @@ from .astronomy import sun_events
 from .clock import LocalDate, format_local_time, use_zone, zone
 from .formatting import format_hours_block, format_local, format_time
 from .periods import day_timeline, solar_spans
+from .place import Place
 from .strings import STRINGS
 
 DEFAULT_LAT = 41.9028
@@ -20,6 +21,7 @@ DEFAULT_LON = 12.4964
 DEFAULT_TIMEZONE = "Europe/Rome"
 DEFAULT_LAT_TEXT = "41.9028"
 DEFAULT_LON_TEXT = "12.4964"
+DEFAULT_PLACE = Place(DEFAULT_LAT, DEFAULT_LON)
 
 _W = STRINGS["web"]
 e = escape
@@ -85,11 +87,11 @@ def render_page(
     cache.reset()
     with use_zone(DEFAULT_TIMEZONE):
         day = LocalDate.today(zone(DEFAULT_TIMEZONE), now)
-        today = sun_events(day, DEFAULT_LAT, DEFAULT_LON)
-        dark = solar_spans(today, sun_events(day.add_days(1), DEFAULT_LAT, DEFAULT_LON))["dark"]
+        today = sun_events(day, DEFAULT_PLACE)
+        dark = solar_spans(today, sun_events(day.add_days(1), DEFAULT_PLACE))["dark"]
         heading = _W["today_heading"].format(format_local_time(now, _W["today_date_format"]))
         lines = [
-            *format_hours_block(day_timeline(day, DEFAULT_LAT, DEFAULT_LON), day).split("\n"),
+            *format_hours_block(day_timeline(day, DEFAULT_PLACE), day).split("\n"),
             _W["today_sun"].format(format_time(today["sunrise"]), format_time(today["sunset"])),
             _W["today_light"].format(format_time(today["civil_begin"]), format_time(today["civil_end"])),
             _W["today_dark"].format(format_local(dark[0]), format_local(dark[1])) if dark else _W["today_no_dark"],

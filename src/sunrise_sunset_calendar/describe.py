@@ -24,6 +24,7 @@ from .formatting import (
 )
 from .numbers import round_int
 from .periods import Span
+from .place import Place
 from .strings import STRINGS, DayFactKind
 from .year import week_summary
 
@@ -667,10 +668,11 @@ def build_supplemental(
     return schedule, details
 
 
-def week_description(day: LocalDate, ev: dict, lat: float, lon: float) -> tuple[str, str]:
+def week_description(day: LocalDate, ev: dict, place: Place) -> tuple[str, str]:
     """The weekly summary from Sunday day: its title and, in the sections the other events use, the sun's
     times, the daylight and the moon's principal phases."""
-    week = week_summary(day.ts, lat, lon, ev["utc_offset"])
+    lat = place.lat
+    week = week_summary(day.ts, place, ev["utc_offset"])
     texts = S["week"]
     phases = moon_phases_between(day.ts, day.add_days(7).ts)
     if phases:
@@ -686,7 +688,7 @@ def week_description(day: LocalDate, ev: dict, lat: float, lon: float) -> tuple[
 
     sections = [texts["range"]]
     # Clock times people notice: in December sunsets stop getting earlier while sunrises keep getting later
-    saturday = sun_events(day.add_days(6), lat, lon)
+    saturday = sun_events(day.add_days(6), place)
     if None not in (ev["sunrise"], ev["sunset"], saturday["sunrise"], saturday["sunset"]):
         sections.append(
             S["headers"]["sun"]

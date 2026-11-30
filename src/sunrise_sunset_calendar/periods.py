@@ -6,6 +6,7 @@ from itertools import pairwise
 
 from .astronomy import sun_events
 from .clock import LocalDate
+from .place import Place
 
 # A calendar period: start, end, and the instants that bound it ("sunrise", "solar_noon", ...)
 Span = tuple[int, int, str, str]
@@ -131,7 +132,7 @@ def light_of(kind: str) -> str:
     return "daylight" if kind == "daylight" else "night"
 
 
-def day_timeline(day: LocalDate, lat: float, lon: float) -> dict:
+def day_timeline(day: LocalDate, place: Place) -> dict:
     """A local date from midnight to midnight, as the periods the sun goes through.
 
     "segments" lists (start, end, kind) in time order, without gaps, from the date's midnight to
@@ -141,7 +142,7 @@ def day_timeline(day: LocalDate, lat: float, lon: float) -> dict:
     """
     start = day.set_time(0, 0).ts
     end = day.add_days(1).set_time(0, 0).ts
-    events = [sun_events(day.add_days(i), lat, lon) for i in range(-1, 3)]
+    events = [sun_events(day.add_days(i), place) for i in range(-1, 3)]
     pieces = []
     for ev, nxt in pairwise(events):
         for key, span in solar_spans(ev, nxt).items():

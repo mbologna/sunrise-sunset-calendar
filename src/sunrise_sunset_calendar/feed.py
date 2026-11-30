@@ -33,6 +33,7 @@ from .formatting import format_comparison, format_duration, format_hours_block, 
 from .ical import Output, ical_duration, ical_event, ical_text_property
 from .numbers import format_coordinate, round_int
 from .periods import Span, day_timeline, solar_spans, span_length
+from .place import Place
 from .strings import STRINGS as S
 from .year import special_astronomical_events, year_day_facts, year_summary
 
@@ -58,6 +59,10 @@ class Options:
     today: str | None = None
     # Seconds since the epoch for DTSTAMP and "today"; the current time when None
     now: int | None = None
+
+    @property
+    def place(self) -> Place:
+        return Place(self.lat, self.lon)
 
 
 def generate_calendar(o: Options) -> str:
@@ -118,7 +123,7 @@ def _render(o: Options, now: int) -> bytes:
     refresh = ical_duration(o.refresh_seconds)
 
     today = LocalDate.parse(o.today, tz) if o.today is not None else LocalDate.today(tz, now)
-    today_year = year_summary(lat, lon, today.year, today.set_time(12, 0).offset() / 3600)
+    today_year = year_summary(o.place, today.year, today.set_time(12, 0).offset() / 3600)
     place = (S["place_named"] if o.location != "" else S["place_coordinates"]).format(
         o.location, format_coordinate(lat), format_coordinate(lon)
     )
@@ -165,12 +170,12 @@ def _render(o: Options, now: int) -> bytes:
 
 def day_context(o: Options, day: LocalDate) -> DayContext:
     """One day of the feed, as the event descriptions read it."""
-    lat, lon, enabled = o.lat, o.lon, o.enabled
-    ev = sun_events(day, lat, lon)
-    prev = sun_events(day.add_days(-1), lat, lon)
-    nxt = sun_events(day.add_days(1), lat, lon)
+    place, lat, enabled = o.place, o.lat, o.enabled
+    ev = sun_events(day, place)
+    prev = sun_events(day.add_days(-1), place)
+    nxt = sun_events(day.add_days(1), place)
     spans = solar_spans(ev, nxt)
-    timeline = day_timeline(day, lat, lon)
+    timeline = day_timeline(day, place)
     daylight_seconds = round_int(ev["daylength_h"] * 3600)
 
     def clock(ts: int) -> int:
@@ -195,7 +200,7 @@ def day_context(o: Options, day: LocalDate) -> DayContext:
     moon = moon_phase(ev["solar_noon"] + 43200) | {"lat": lat}
     if spans["night"] is not None:
         moon["night"] = [spans["night"][0], spans["night"][1]]
-        moon["rise_set"] = moon_rise_set(spans["night"][0], spans["night"][1], lat, lon)
+        moon["rise_set"] = moon_rise_set(spans["night"][0], spans["night"][1], place)
     if spans["dark"] is not None:
         moon["dark"] = [spans["dark"][0], spans["dark"][1]]
 
@@ -209,7 +214,7 @@ def day_context(o: Options, day: LocalDate) -> DayContext:
         "ev": ev,
         "spans": spans,
         "enabled": enabled,
-        "year": year_summary(lat, lon, day.year, ev["utc_offset"]),
+        "year": year_summary(place, day.year, ev["utc_offset"]),
         "carriers": {
             "morning": nearest(("morning_civil", "morning_nautical", "morning_astronomical")),
             # The night starts at sunset: it goes on the evening twilight nearest it, with the sunset
@@ -218,7 +223,7 @@ def day_context(o: Options, day: LocalDate) -> DayContext:
             "dark": nearest(("evening_astronomical", "evening_nautical", "evening_civil")),
         },
         # Tomorrow morning's twilights go on tonight's Night when no twilight is an event
-        "spans_tomorrow": solar_spans(nxt, sun_events(day.add_days(2), lat, lon))
+        "spans_tomorrow": solar_spans(nxt, sun_events(day.add_days(2), place))
         if enabled["daylight"] and no_twilight_events
         else None,
         "daylight": {
@@ -243,7 +248,7 @@ def week_event(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
     """The weekly summary: an all-day event from Sunday through Saturday."""
     if not (f.o.enabled["daylight"] and day.wall.weekday() == 6):
         return []
-    summary, desc = week_description(day, c["ev"], f.o.lat, f.o.lon)
+    summary, desc = week_description(day, c["ev"], f.o.place)
     return [f.event("week", day, all_day(day, 7), summary, desc)]
 
 

@@ -10,6 +10,7 @@ import pytest
 
 from sunrise_sunset_calendar import clock
 from sunrise_sunset_calendar.astronomy import moon_rise_set
+from sunrise_sunset_calendar.place import Place
 
 
 def local_timestamp(date: str, time: str) -> int:
@@ -49,7 +50,7 @@ def test_rise_set_matches_usno(lat: float, lon: float, zone: str, date: str, exp
     """Expected: [event, local HH:MM] from USNO."""
     with clock.use_zone(zone):
         start = local_timestamp(date, "00:00")
-        events = moon_rise_set(start, start + 86400, lat, lon)["events"]
+        events = moon_rise_set(start, start + 86400, Place(lat, lon))["events"]
 
         assert [e[0] for e in events] == [e[0] for e in expected], f"Events on {date}"
         for i, (kind, time) in enumerate(expected):

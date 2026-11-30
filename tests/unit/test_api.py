@@ -8,6 +8,7 @@ from sunrise_sunset_calendar import api, clock
 from sunrise_sunset_calendar.astronomy import moon_phase, sun_events
 from sunrise_sunset_calendar.feed import Options, generate_calendar
 from sunrise_sunset_calendar.formatting import format_duration
+from sunrise_sunset_calendar.place import Place
 
 ROME = (41.9028, 12.4964, "Europe/Rome")
 
@@ -15,7 +16,7 @@ ROME = (41.9028, 12.4964, "Europe/Rome")
 def rome_at(text: str) -> dict:
     with clock.use_zone("Europe/Rome"):
         ts = clock.LocalDate.parse(text[:10], clock.zone("Europe/Rome")).set_time(int(text[11:13]), int(text[14:16])).ts
-    return api.now_json(*ROME, ts)
+    return api.now_json(Place(*ROME[:2]), ROME[2], ts)
 
 
 def test_noon_in_rome() -> None:
@@ -27,7 +28,7 @@ def test_noon_in_rome() -> None:
     assert sun["next"]["event"] == "sunset"
 
     with clock.use_zone("Europe/Rome"):
-        events = sun_events(clock.LocalDate.parse("2026-11-20", clock.zone("Europe/Rome")), 41.9028, 12.4964)
+        events = sun_events(clock.LocalDate.parse("2026-11-20", clock.zone("Europe/Rome")), Place(41.9028, 12.4964))
     sunrise = clock.LocalDate.from_timestamp(events["sunrise"], clock.zone("Europe/Rome")).wall.isoformat()
     day = data["day"]
     assert day["date"] == "2026-11-20"
@@ -46,7 +47,7 @@ def test_night_in_rome() -> None:
 def test_polar_night_in_tromso() -> None:
     with clock.use_zone("Europe/Oslo"):
         ts = clock.LocalDate.parse("2026-12-21", clock.zone("Europe/Oslo")).set_time(12, 0).ts
-    data = api.now_json(69.6492, 18.9553, "Europe/Oslo", ts)
+    data = api.now_json(Place(69.6492, 18.9553), "Europe/Oslo", ts)
     assert data["day"]["events"]["sunrise"] is None and data["day"]["events"]["sunset"] is None
     assert data["day"]["polar"] == "night"
     assert data["day"]["hours"]["daylight"] == {"seconds": 0, "percent": 0.0}
@@ -89,7 +90,7 @@ def test_day_length_in_a_polar_year() -> None:
     """Days tie at 0 and 24 hours: the extremes are the first such days, and nothing compares with 0."""
     with clock.use_zone("Europe/Oslo"):
         ts = clock.LocalDate.parse("2026-12-21", clock.zone("Europe/Oslo")).set_time(12, 0).ts
-    today = api.now_json(69.6492, 18.9553, "Europe/Oslo", ts)["day"]["daylight"]
+    today = api.now_json(Place(69.6492, 18.9553), "Europe/Oslo", ts)["day"]["daylight"]
     assert today["vs_yesterday"] == {"seconds": 0, "percent": None}
     assert today["year"]["shortest"]["day_length"] == 0
     assert today["year"]["longest"]["day_length"] == 86400
@@ -135,14 +136,14 @@ def test_tonight_against_last_night() -> None:
 def test_a_white_night_has_no_dark_sky() -> None:
     with clock.use_zone("Europe/Helsinki"):
         ts = clock.LocalDate.parse("2026-06-21", clock.zone("Europe/Helsinki")).set_time(12, 0).ts
-    night = api.now_json(60.1699, 24.9384, "Europe/Helsinki", ts)["day"]["night"]
+    night = api.now_json(Place(60.1699, 24.9384), "Europe/Helsinki", ts)["day"]["night"]
     assert night["start"].startswith("2026-06-21T22:") and night["dark"] is None
 
 
 def test_no_night_under_the_midnight_sun() -> None:
     with clock.use_zone("Arctic/Longyearbyen"):
         ts = clock.LocalDate.parse("2026-06-21", clock.zone("Arctic/Longyearbyen")).set_time(12, 0).ts
-    day = api.now_json(78.2232, 15.6267, "Arctic/Longyearbyen", ts)["day"]
+    day = api.now_json(Place(78.2232, 15.6267), "Arctic/Longyearbyen", ts)["day"]
     assert day["night"] is None
     assert day["timeline"] == [
         {"period": "daylight", "start": "2026-06-21T00:00:00+02:00", "end": "2026-06-22T00:00:00+02:00"}
