@@ -185,7 +185,7 @@ def format_range_bar(seconds: int, shortest: int, longest: int, width: int = 10)
 
 def format_hours_block(timeline: dict, day: LocalDate) -> str:
     """The date's hours as a bar of two-hour cells from midnight to midnight, then each kind of light
-    with its length and share: "00 ⬛⬛⬛🟦🟨🟨🟨🟨🟦⬛⬛⬛ 24", "🟨 Daylight · 8h 59m · 37%".
+    with its length and share: "00 🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦 24", "🟨 Daylight · 8h 59m · 37%".
 
     A cell shows the light that fills most of it, the brighter on a tie. A light the date has always
     gets a cell, the one it fills most, so an hour of polar daylight still shows. Kinds the date lacks
