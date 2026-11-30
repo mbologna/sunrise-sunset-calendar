@@ -19,12 +19,14 @@ from .describe import (
     daylight_about,
     daylight_details,
     format_light_block,
+    grouped_light_periods,
     location_facts,
     lunar_eclipse_text,
     meteorological_fact,
     moon_phase_text,
     night_about,
     night_details,
+    photo_text,
     season_description,
     sun_section,
     twilight_about,
@@ -52,7 +54,14 @@ class Options:
     location: str = ""
     description: str = ""
     enabled: dict[str, bool] = field(
-        default_factory=lambda: {"civil": False, "nautical": False, "astro": False, "daylight": False, "moon": False}
+        default_factory=lambda: {
+            "civil": False,
+            "nautical": False,
+            "astro": False,
+            "daylight": False,
+            "moon": False,
+            "photo": False,
+        }
     )
     past_days: int = 30
     window_days: int = 400
@@ -158,6 +167,7 @@ def _render(o: Options, now: int) -> bytes:
         out.extend(fact_events(f, day, c, day_facts[day.year], seasons.get(day.format(ISO_DATE))))
         out.extend(moon_events(f, day))
         out.extend(twilight_events(f, day, c))
+        out.extend(photo_events(f, day, c))
         out.extend(daylight_event(f, day, c))
         out.extend(night_event(f, day, c))
         day = day.add_days(1)
@@ -315,6 +325,23 @@ def twilight_events(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
     return events
 
 
+def photo_events(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
+    """Golden and blue hours, morning and evening. Where solar midnight bounds one it stands in for the
+    missing end, and a day golden from start to finish gets an all-day event."""
+    if not f.o.enabled.get("photo"):
+        return []
+    events = []
+    noon = c["ev"]["solar_noon"]
+    for group, kind, start, end in grouped_light_periods(c["ev"]):
+        title, text = photo_text(group, kind, start, end, c["ev"], f.o.place)
+        if start is None and end is None:
+            dates = all_day(day)
+        else:
+            dates = timed(noon - 43200 if start is None else start, noon + 43200 if end is None else end)
+        events.append(f.event(f"{kind}-hour" if group == "midday" else f"{group}-{kind}-hour", day, dates, title, text))
+    return events
+
+
 def _custom_note(o: Options) -> str:
     return "\n\n" + o.description if o.description != "" else ""
 
@@ -324,12 +351,14 @@ def daylight_event(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
     o, span = f.o, c["spans"]["daylight"]
     if not o.enabled["daylight"] or span is None:
         return []
+    # Blue and golden hour as events of their own aren't listed again
+    photo = bool(o.enabled.get("photo"))
     parts = [
         c["hours"],
         sun_section(c, "day"),
         S["headers"]["day_length"] + "\n" + daylight_details(c).rstrip(),
-        format_light_block(c["ev"]),
-        daylight_about(c["ev"], o.elev),
+        "" if photo else format_light_block(c["ev"]),
+        daylight_about(c["ev"], o.elev, photo),
     ]
     desc = "\n\n".join(part for part in parts if part) + _custom_note(o)
     summary = S["summaries"]["daylight"].format(

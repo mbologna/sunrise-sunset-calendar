@@ -842,3 +842,36 @@ def test_lunar_eclipses_only_where_the_moon_is_up() -> None:
 
     assert eclipses(lat=34.0522, lon=-118.2437, timezone="America/Los_Angeles") == ["🔴 Total lunar eclipse"]
     assert eclipses() == []
+
+
+CIVIL_PHOTO = {"civil": True, "nautical": False, "astro": False, "daylight": False, "photo": True}
+
+
+def test_golden_and_blue_hours_are_events_and_leave_the_schedules() -> None:
+    plain = feed(enabled=CIVIL_PHOTO | {"photo": False}, today="2026-11-30", window_days=0)
+    photo = feed(enabled=CIVIL_PHOTO, today="2026-11-30", window_days=0)
+    assert "📷 Golden hour" in text(events_of_type(plain, "evening-civil-twilight")[0])
+    assert "📷" not in text(events_of_type(photo, "evening-civil-twilight")[0])
+    hours = [e["SUMMARY"] for e in events(photo) if "-hour-" in e["UID"]]
+    assert hours == [
+        "🔵 Morning blue hour",
+        "🟠 Morning golden hour",
+        "🟠 Evening golden hour",
+        "🔵 Evening blue hour",
+    ]
+    golden = text(events_of_type(photo, "evening-golden-hour")[0])
+    assert "Sun from 6° up to 4° below\nSunset 16:40 · 241° WSW\nMoon down" in golden
+
+
+def test_the_daylight_event_leaves_out_the_hours_with_photo_events() -> None:
+    enabled = {**ALL_TYPES, "photo": True}
+    daylight = text(events_of_type(feed(enabled=enabled, today="2026-11-30", window_days=0), "daylight")[0])
+    assert "📷" not in daylight and "golden hour" not in daylight
+
+
+def test_compass_points() -> None:
+    from sunrise_sunset_calendar.describe import compass_point
+
+    # Each point covers 22.5°: N from 348.75° to 11.25°
+    azimuths = (0, 11.2, 11.3, 121, 239, 348.7, 348.8, 359.9)
+    assert [compass_point(a) for a in azimuths] == ["N", "N", "NNE", "ESE", "WSW", "NNW", "N", "N"]

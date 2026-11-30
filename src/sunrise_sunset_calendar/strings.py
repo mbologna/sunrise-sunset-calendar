@@ -185,6 +185,7 @@ class Strings(TypedDict):
     moon_phase_unknown: tuple[str, str, str]
     moon: MoonStrings
     moon_events: dict
+    photo: dict
     seasons: dict[str, dict[str, str]]
     season_text: SeasonText
     day_facts: DayFacts
@@ -359,6 +360,35 @@ STRINGS: Strings = {
         "golden_entry": "📷 Golden hour",
         "blue_note": "Deep, even blue sky",
         "golden_note": "Warm, low light, long shadows",
+    },
+    # Golden and blue hour as events of their own (photo=1): titles name their half of the day, like the
+    # twilights, so a title seen without its time still says morning or evening
+    "photo": {
+        "titles": {
+            "morning_blue": "🔵 Morning blue hour",
+            "morning_golden": "🟠 Morning golden hour",
+            "midday_golden": "🟠 Golden hour",
+            "evening_golden": "🟠 Evening golden hour",
+            "evening_blue": "🔵 Evening blue hour",
+        },
+        # The sun's path through the period, when it crosses both of its angles
+        "path": {
+            "morning_blue": "Sun from 6° to 4° below",
+            "morning_golden": "Sun from 4° below to 6° up",
+            "midday_golden": "Sun stays under 6° up all day",
+            "evening_golden": "Sun from 6° up to 4° below",
+            "evening_blue": "Sun from 4° to 6° below",
+        },
+        "bearing": "{} · {:d}° {}",  # "Sunrise 07:40", azimuth, compass point
+        "compass": ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"],
+        "moon_up": "Moon up · {:d}% lit",
+        "moon_down": "Moon down",
+        "about": {
+            "blue": "The sun just below the horizon leaves only the sky's own blue light, deep and even, a match "
+            "for city lights, if the weather allows. Good for: cityscapes and long exposures.",
+            "golden": "The sun low enough for warm, directional light and long, soft shadows, if the weather "
+            "allows. Good for: portraits and landscapes.",
+        },
     },
     # Length comparisons, the change first: "1m 50s shorter than yesterday (−0.3%)"
     "comparisons": {
@@ -728,6 +758,8 @@ STRINGS: Strings = {
             "moon and a weekly summary)",
             "moon": "🌕 Moon: the four principal phases with moonrise and moonset, supermoons, blue moons, "
             "and the lunar eclipses you can see",
+            "photo": "📷 Golden and blue hour: the low, warm light and the deep blue sky around sunrise and "
+            "sunset, morning and evening",
         },
         "note": "Custom note (optional)",
         "note_placeholder": "Added to daylight and night events",

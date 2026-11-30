@@ -16,6 +16,8 @@ How the feed's events are built: what each one spans, what its description says 
 | Night | *moon phase* *length* night · *share* | sunset | the next sunrise |
 | Moon phase (`moon=1`) | 🌕 Full Moon, 🌗 Last Quarter, … | all day | |
 | Lunar eclipse (`moon=1`) | 🌘 Partial lunar eclipse, 🔴 Total lunar eclipse | all day | |
+| Blue hour (`photo=1`) | 🔵 Morning blue hour, 🔵 Evening blue hour | sun 6° below | 4° below |
+| Golden hour (`photo=1`) | 🟠 Morning golden hour, 🟠 Evening golden hour | sun 4° below | 6° above |
 
 - Titles are short, so month and week views show them whole. The twilights are named dawn and dusk, so a title seen without its time (in an agenda, a notification or a search) still says morning or evening. Each twilight runs between the instant it is named after and the next one on the sun's side.
 - Daylight and Night lead with their length and its share of the date's 24 hours. They tile the day: Daylight is the sun up, Night the sun down. With twilight events subscribed too, those sit inside the Night event.
@@ -46,6 +48,21 @@ It looks 8% larger than an average full moon.
 - A full moon nearer than 360,000 km is a supermoon, farther than 405,000 km a micromoon, and a calendar month's second full moon a blue moon.
 - Partial and total lunar eclipses get an event of their own, with the time of greatest eclipse, the moon's height then, and how much of it the shadow covers, but only when the moon is above the place's horizon at that moment. Penumbral eclipses, which barely dim the moon, are left out.
 - The Night event and the weekly summary keep their moon lines.
+
+## Golden and blue hour
+
+With `photo=1`, golden and blue hour are events of their own, named for their half of the day like the twilights:
+
+```
+🟠 Evening golden hour
+Warm, low light, long shadows
+Sun from 6° up to 4° below
+Sunset 16:39 · 239° WSW
+Moon down
+```
+
+- The sun's path, when it crosses both of the period's angles; the sunrise or sunset it surrounds, with its compass bearing, where the light comes from; and the moon: up (with how much is lit), down, or the moonrise or moonset during it.
+- On a day the sun never climbs past 6° there is one golden hour around noon. Where solar midnight bounds a period, it runs from or to solar midnight, and a day golden from start to finish has an all-day event.
 
 ## Descriptions
 
@@ -91,7 +108,7 @@ In polar years the extremes last weeks, so the rank and the dated extremes are l
 
 ## Which event carries what
 
-Any selection of event types still carries every time. A period without its own event goes into the description of the subscribed event that contains it or comes just before it.
+Any selection of event types still carries every time. A period without its own event goes into the description of the subscribed event that contains it or comes just before it; one with its own event isn't listed again, so with `photo=1` Daylight drops its `📷 Blue and golden hour` block and the twilight schedules their blue and golden hour entries.
 
 - **Daylight-and-night calendar.** Night lists what it holds under `🕒 Tonight`: this evening's twilights, the dark sky (`✨ Dark sky`, the sun more than 18° down) and tomorrow morning's twilights. With twilight events subscribed too, Night lists only the dark sky.
 - **Twilight-only calendar.**

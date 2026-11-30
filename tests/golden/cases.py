@@ -260,6 +260,19 @@ def _cases() -> list[Case]:
         if name in ("Rome", "Los Angeles", "Sydney", "Longyearbyen"):
             cases.append(Case(f"moon-{slug(name)}", "moon", feed_query(lat, lon, zone, name, {"moon": "1"})))
 
+    # E3. Golden and blue hour as events, on their own and beside twilights or daylight and night (which
+    # then leave them out), for a week; and for a year near the pole, through the midnight sun and the
+    # polar night
+    week = {"CALENDAR_PAST_DAYS": "1", "CALENDAR_WINDOW_DAYS": "8"}
+    for name, lat, lon, zone in LOCATIONS:
+        if name in ("Rome", "Sydney"):
+            for tag, flags in (("civil", {"civil": "1", "photo": "1"}), ("daynight", {"daynight": "1", "photo": "1"})):
+                cases.append(
+                    Case(f"photo-{tag}-{slug(name)}", "photo", feed_query(lat, lon, zone, name, flags), env=week)
+                )
+        if name in ("Longyearbyen", "Tromsø"):
+            cases.append(Case(f"photo-year-{slug(name)}", "photo", feed_query(lat, lon, zone, name, {"photo": "1"})))
+
     # F. The web page, on three days, and its form: the page needs the token too
     page = f"token={TOKEN}"
     for moment in ("2026-03-29 10:00:00", "2026-06-21 03:00:00", "2026-12-21 23:30:00"):
