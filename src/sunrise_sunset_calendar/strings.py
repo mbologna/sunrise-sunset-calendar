@@ -196,8 +196,8 @@ STRINGS: Strings = {
     # Calendar metadata
     "calendar_prodid": "-//Sun & Twilight Calendar//EN",
     "calendar_name_format": "🌅 {} · Sun & Twilight",  # {} = location name, or coordinates
-    "calendar_description_format": "Sunrise, sunset and twilight for {0}, times in {1}. The sun and "
-    "the moon computed from the JPL DE442 ephemeris.",  # {0} = place, {1} = time zone
+    "calendar_description_format": "Daylight, night, twilight and the moon for {0}, times in {1}, computed "
+    "from NASA JPL's DE442 ephemeris.",  # {0} = place, {1} = time zone
     "place_named": "{0} ({1}, {2})",  # name, latitude, longitude
     "place_coordinates": "{1}, {2}",
     # Date and time formats (templates over clock.format_fields())
@@ -235,7 +235,7 @@ STRINGS: Strings = {
     "week_titles": {
         "increasing": "📈 {} more daylight this week",
         "decreasing": "📉 {} less daylight this week",
-        "stable": "➡️ Day length steady this week",
+        "stable": "➡️ Daylight steady this week",
     },
     # Period names in running text ("About morning civil twilight")
     "names": {
@@ -319,9 +319,9 @@ STRINGS: Strings = {
         "sun_low_skimming": "skimming the horizon",
         "sun_peak_skimming": "Noon {} · skimming the horizon",
         "sun_skimming_all_day": "The sun circles the sky skimming the horizon all day.",
-        "midnight_sun": "Midnight sun: the sun does not set today.",
+        "midnight_sun": "Midnight sun: the sun doesn't set today.",
         "night_all_day": "Polar night: the sun stays below the horizon all day, so night lasts around the clock.",
-        "offset_note": "Calendar times shifted from the actual times: start {}, end {}.",
+        "offset_note": "Shifted in your calendar: start {}, end {}; the times listed here are the real ones.",
         "good_for": "Good for: {}",
     },
     # How far sunrise or sunset moved on the clock since yesterday ("1m 11s later")
@@ -359,9 +359,10 @@ STRINGS: Strings = {
         "blue_note": "Deep, even blue sky",
         "golden_note": "Warm, low light, long shadows",
     },
-    # Length comparisons: "vs yesterday: −1m 50s (−0.3%)"
+    # Length comparisons, the change first: "1m 50s shorter than yesterday (−0.3%)"
     "comparisons": {
-        "vs": "vs {}: {}",  # referent, signed length
+        "longer": "{} longer than {}",  # change, referent
+        "shorter": "{} shorter than {}",
         "percent": "{} ({})",  # signed length, signed percentage
         "same": "Same length as {}",
         "yesterday": "yesterday",
@@ -380,7 +381,7 @@ STRINGS: Strings = {
         },
         "morning_nautical": {
             "angles": "The sun climbs from 12° to 6° below the horizon.",
-            "text": "The horizon appears while bright stars are still out, as sailors needed for star sights; "
+            "text": "The horizon appears while bright stars are still out, which sailors need for star sights; "
             "trees and buildings stand out as silhouettes.",
             "good_for": "bright planets and silhouette photos.",
         },

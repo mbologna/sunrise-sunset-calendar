@@ -255,10 +255,16 @@ def format_extremes(
 
 
 def format_comparison(diff_seconds: int, referent: str, base: int) -> str:
-    """A length against an earlier one: "vs yesterday: −1m 50s (−0.3%)", the percentage of base."""
+    """A length against an earlier one, the change first and in words: "1m 50s shorter than yesterday
+    (−0.3%)", the percentage of base. From ten minutes (near the poles) to the minute, as sunrise's shift,
+    which also keeps "59m shorter than last night" within a popup line."""
+    texts = S["comparisons"]
     if diff_seconds == 0:
-        return S["comparisons"]["same"].format(referent)
-    return S["comparisons"]["vs"].format(referent, format_signed_length(diff_seconds, True, base))
+        return texts["same"].format(referent)
+    length = format_duration(diff_seconds, abs(diff_seconds) < 600)
+    line = texts["longer" if diff_seconds > 0 else "shorter"].format(length, referent)
+    percent = format_percent(diff_seconds, base)
+    return line if percent is None else texts["percent"].format(line, percent)
 
 
 def format_signed_length(diff_seconds: int, with_seconds: bool, base: int) -> str:

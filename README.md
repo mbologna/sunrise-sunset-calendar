@@ -19,7 +19,7 @@ A Night event, as an iPhone or Google Calendar shows it:
 🟦 Night · 15h 03m · 63%
 
 🌙 Night length
-vs last night: +1m 35s (+0.2%)
+1m 35s longer than last night (+0.2%)
 Year: 8h 17m ─────────● 15h 20m
 Shortest Jun 20 · +6h 46m (+82%)
 Longest Dec 21 · −16m (−1.7%)
