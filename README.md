@@ -44,6 +44,7 @@ Sunset to sunrise, while the sun is below the horizon. …
 
 - **Daylight and night**: sunrise to sunset and sunset to sunrise, titled with their length and share of the day, with the 24-hour bar, the change since yesterday and the year's extremes. Daylight adds what the sun does and blue and golden hour; night adds the moon and what happens in it.
 - **Twilights**: morning and evening civil, nautical and astronomical twilight, each as its own event.
+- **Golden and blue hour**, if you ask for them: morning and evening, each with the sun's path, the compass point it rises or sets at, and the moon.
 - **Weekly summaries**, Sunday to Saturday.
 - **The moon**, if you ask for it: each principal phase with the date's moonrise and moonset, supermoons, micromoons and blue moons, and the lunar eclipses the place can see.
 - **Equinoxes and solstices**, named by the local season.
@@ -69,6 +70,7 @@ Open the web page (`/?token=…`), pick a place and event types, and tap **Subsc
 | `civil`, `nautical`, `astro` | no | `1` adds that twilight's morning and evening events |
 | `daynight` | no | `1` adds daylight, night and weekly summary events |
 | `moon` | no | `1` adds the moon's principal phases and the lunar eclipses visible from the place, as all-day events |
+| `photo` | no | `1` adds golden hour (sun 4° below to 6° above) and blue hour (6° to 4° below) events, morning and evening |
 | `desc` | no | Note appended to daylight and night events |
 
 ## Run it

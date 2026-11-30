@@ -14,6 +14,7 @@ from .astronomy import (
     moon_position,
     moon_rise_set,
     sun_events,
+    sun_position,
 )
 from .clock import LocalDate
 from .formatting import (
@@ -572,11 +573,12 @@ def night_details(c: DayContext, header: str | None = None) -> str:
     return ("" if not lines else "\n".join(lines) + "\n\n") + format_moon_section(n["moon"])
 
 
-def daylight_about(ev: dict, elev: int = 0) -> str:
-    """The "About" section of the Daylight event, which says whose horizon the times are for."""
+def daylight_about(ev: dict, elev: int = 0, photo_events: bool = False) -> str:
+    """The "About" section of the Daylight event, which says whose horizon the times are for, and what the
+    blue and golden hours in it mean unless they are events of their own."""
     about = S["about"]["daylight"]
     text = about["text_elevated"].format(elev) if elev else about["text"]
-    if light_periods(ev):
+    if light_periods(ev) and not photo_events:
         text += " " + S["about_dynamic"]["light"]
     return S["headers"]["about"] + "\n" + text
 
@@ -591,10 +593,11 @@ def build_dawn_supplemental(c: DayContext, key: str) -> tuple[str, str]:
     Daylight details, on the morning twilight nearest daylight."""
     twilights = ("morning_astronomical", "morning_nautical", "morning_civil")
     carrier = c["carriers"]["morning"] == key
-    # Without a Daylight event the photo light joins the schedule; the evening part goes on the
-    # evening civil twilight instead when there is one, since later evening events start after it
+    # Without a Daylight event (or events of its own) the photo light joins the schedule; the evening
+    # part goes on the evening civil twilight instead when there is one, since later evening events
+    # start after it
     light: list[str] = []
-    if carrier and not c["enabled"]["daylight"]:
+    if carrier and not c["enabled"]["daylight"] and not c["enabled"].get("photo"):
         evening_civil = c["enabled"]["civil"] and c["spans"]["evening_civil"] is not None
         light = ["morning", "midday"] if evening_civil else ["morning", "midday", "evening"]
     return build_supplemental(c, "today", twilights, "daylight", carrier, light)
@@ -604,7 +607,8 @@ def build_dusk_supplemental(c: DayContext, key: str) -> tuple[str, str]:
     """The evening schedule and the Night details (counterpart of build_dawn_supplemental()). Without a
     Night event, the last evening twilight's schedule ends with the dark sky."""
     twilights = ("evening_civil", "evening_nautical", "evening_astronomical")
-    light = ["evening"] if key == "evening_civil" and not c["enabled"]["daylight"] else []
+    photo_light = not c["enabled"]["daylight"] and not c["enabled"].get("photo")
+    light = ["evening"] if key == "evening_civil" and photo_light else []
     dark = dark_entry(c) if key == c["carriers"]["dark"] and not c["enabled"]["daylight"] else None
     extra = [] if dark is None else [dark]
     return build_supplemental(c, "tonight", twilights, "night", c["carriers"]["evening"] == key, light, extra)
@@ -763,3 +767,39 @@ def lunar_eclipse_text(eclipse: dict, place: Place) -> tuple[str, str] | None:
     return texts["eclipse_titles"][kind], "\n".join(lines) + "\n\n" + S["headers"]["about"] + "\n" + texts[
         "eclipse_about"
     ][kind]
+
+
+def compass_point(azimuth: float) -> str:
+    """The nearest of the 16 compass points to an azimuth in degrees from north: 239° is WSW."""
+    points = S["photo"]["compass"]
+    return points[round_int(azimuth / 22.5) % len(points)]
+
+
+def photo_text(group: str, kind: str, start: int | None, end: int | None, ev: dict, place: Place) -> tuple[str, str]:
+    """A golden or blue hour's event: what the light does, the sun's path through it, where the sun rises or
+    sets, the moon, and what the light is good for. start and end are None where solar midnight bounds it."""
+    texts = S["photo"]
+    key = f"{group}_{kind}"
+    whole_day = start is None and end is None
+    lines = [S["light"]["all_day"] if whole_day else S["light"][f"{kind}_note"]]
+    if start is not None and end is not None:
+        lines.append(texts["path"][key])
+    # Where to look: the light comes from the sunrise or sunset point
+    instant = {"morning": "sunrise", "evening": "sunset"}.get(group)
+    if instant is not None and ev[instant] is not None:
+        _, azimuth, _ = sun_position(ev[instant], place)
+        crossing = (S["labels"]["sunrise"] if instant == "sunrise" else S["labels"]["sunset"]).format(
+            format_local(ev[instant])
+        )
+        lines.append(texts["bearing"].format(crossing, round_int(azimuth) % 360, compass_point(azimuth)))
+    if not whole_day:
+        noon = ev["solar_noon"]
+        a = start if start is not None else noon - 43200
+        b = end if end is not None else noon + 43200
+        moon = moon_rise_set(a, b, place)
+        if not moon["events"]:
+            up = texts["moon_up"].format(round_int(moon_illumination(a))) if moon["up_at_start"] else None
+            lines.append(up or texts["moon_down"])
+        for event, at in moon["events"]:
+            lines.append((S["moon"]["rise"] if event == "rise" else S["moon"]["set"]).format(format_local(at)))
+    return texts["titles"][key], "\n".join(lines) + "\n\n" + S["headers"]["about"] + "\n" + texts["about"][kind]

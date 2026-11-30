@@ -170,8 +170,9 @@ function validateForm() {
     const astro = document.getElementById('astro').checked;
     const daynight = document.getElementById('daynight').checked;
     const moon = document.getElementById('moon').checked;
+    const photo = document.getElementById('photo').checked;
 
-    if (!civil && !nautical && !astro && !daynight && !moon) {
+    if (!civil && !nautical && !astro && !daynight && !moon && !photo) {
         alert(STRINGS.select_type);
         return false;
     }
