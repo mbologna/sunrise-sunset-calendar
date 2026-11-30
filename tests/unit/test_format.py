@@ -12,6 +12,7 @@ from sunrise_sunset_calendar.helpers import (
     format_percent,
     format_range_bar,
     format_signed_duration,
+    moonless_line,
     moonless_windows,
 )
 
@@ -182,3 +183,15 @@ def test_sanitize_text_truncates_long_text() -> None:
     long_text = b"a" * 600
     sanitized = app.sanitize_text(long_text, 500)
     assert len(sanitized.encode("utf-8")) == 500
+
+
+def test_moonless_lines_name_the_moonset_or_moonrise_that_bounds_them() -> None:
+    with clock.use_zone("UTC"):
+        dusk, set_, rise, dawn = (
+            clock.utc_timestamp(2026, 1, 1, h, m) for h, m in ((18, 25), (21, 44), (4, 10), (5, 55))
+        )
+        assert moonless_line([dusk, dawn], False, False) == "Moonless from 18:25 to 05:55"
+        assert moonless_line([dusk, rise], False, True) == "Moonless from 18:25 to moonrise 04:10"
+        assert moonless_line([set_, dawn], True, False) == "Moonless from moonset 21:44 to 05:55"
+        both = moonless_line([set_, rise], True, True)
+        assert both == "Moonless from set 21:44 to rise 04:10", "The long form would not fit a popup line"
