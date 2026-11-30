@@ -44,7 +44,7 @@ Each section has an emoji that means the same thing in every event:
 Daylight and Night run in that order. A twilight opens with how it changes the sky ("Horizon appears as stars fade"), then its schedule, the sun, and the hours and numbers of the period it carries, if any. When other twilights of the same half-day are events of their own, which its schedule can't list, a second line gives its place among them: `Astro → [Nautical] → Civil → Sunrise`.
 
 **The numbers** open with the change since yesterday (`vs yesterday: −1m 50s (−0.3%)`), then:
-- a `Year:` bar between the year's shortest and longest, linear, both ends labelled, filled in the period's colour (`9h 08m 🟨⬜⬜⬜⬜⬜⬜⬜ 15h 14m`);
+- a `Year:` line with today as a marker on a track from the year's shortest to its longest, linear, both ends labelled (`9h 08m ─●──────── 15h 14m`); a marker, not a fill, reads the same in light and dark mode;
 - the comparison with each extreme (`Shortest Dec 21 · +29m (+5.2%)`);
 - the rank among the year's days (`Longer than 58 of 365 days (16%)`).
 
