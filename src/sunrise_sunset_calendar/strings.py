@@ -139,6 +139,7 @@ class WebStrings(TypedDict):
     elevation: str
     elevation_help: str
     timezone: str
+    zone_check: str
     event_types: str
     event_types_help: str
     types: dict[str, str]
@@ -746,6 +747,7 @@ STRINGS: Strings = {
         "Leave 0 on flat land, however high: a plain at 500 m sees a level horizon. Higher up, "
         "the sun rises earlier and sets later.",
         "timezone": "Time zone",
+        "zone_check": "⚠️ This country has more than one time zone: pick the one this place uses.",
         "event_types": "Event types",
         "event_types_help": "💡 Each twilight adds a morning and an evening event. The times of types you "
         "leave out are still listed in the notes of the others.",
