@@ -17,7 +17,7 @@ from .formatting import format_hours_block, format_local, format_time
 from .periods import day_timeline, solar_spans
 from .place import Place
 from .strings import STRINGS
-from .timezones import zone_locations
+from .timezones import single_clock_countries
 
 DEFAULT_LAT = 41.9028
 DEFAULT_LON = 12.4964
@@ -109,8 +109,6 @@ def render_page(
         types=types,
         footer=footer,
         strings_json=json_for_html(_W["js"]),
-        # For the script to pick the zone of a place: its country's zone named after the nearest place
-        zones_json=json_for_html(
-            [[name, country, round(lat, 2), round(lon, 2)] for name, country, lat, lon in zone_locations()]
-        ),
+        # For the script to pick the zone of a place from its country, where that is enough
+        zones_json=json_for_html(single_clock_countries(LocalDate.today(zone(DEFAULT_TIMEZONE), now).year)),
     )

@@ -200,6 +200,11 @@ a.subscribe:hover {
     margin-top: 5px;
 }
 
+/* A place whose country has several zones: the user picks */
+.help-text.zone-check {
+    color: #856404;
+}
+
 hr {
     border: none;
     border-top: 1px solid #eee;
