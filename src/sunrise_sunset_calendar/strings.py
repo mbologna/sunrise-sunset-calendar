@@ -180,6 +180,7 @@ class Strings(TypedDict):
     no_crossing: dict[str, str]
     supplemental: dict[str, str]
     schedule_names: dict[str, str]
+    own_entry: dict[str, str]
     week: dict[str, str]
     # Northern-hemisphere emoji, southern-hemisphere emoji, name
     moon_phases: dict[str, tuple[str, str, str]]
@@ -501,6 +502,22 @@ STRINGS: Strings = {
         "evening_nautical": "⚓ Nautical",
         "evening_astronomical": "🌌 Astronomical",
         "dark": "✨ Dark sky",  # astronomical night: the sun more than 18° below the horizon
+        # The moment a twilight schedule leads to or starts from; not 🌅 or 🌇, which mark civil twilight
+        "sunrise": "☀️ Sunrise",
+        "sunset": "☀️ Sunset",
+    },
+    # A twilight in its own event's schedule: where its light is, then what ends it. The event's first
+    # line already says how it changes the sky, and its About what it is
+    "own_entry": {
+        "light_morning": "Light grows in the {} ({:d}°)",  # compass point, azimuth of today's sunrise
+        "light_evening": "Light lingers in the {} ({:d}°)",  # of today's sunset
+        "morning_astronomical": "Ends as the horizon starts to show",
+        # Not "first light": the military uses it for nautical twilight's start, weather apps for civil's
+        "morning_nautical": "Ends as colours return",
+        "morning_civil": "Ends as the sun's edge appears",
+        "evening_civil": "Ends as the brightest stars appear",
+        "evening_nautical": "Ends when only a faint glow remains",
+        "evening_astronomical": "Ends at full night",
     },
     # The weekly summary, Sunday to Saturday
     "week": {

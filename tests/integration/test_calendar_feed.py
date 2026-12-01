@@ -260,8 +260,43 @@ def test_supplemental_schedule_lists_only_disabled_types() -> None:
     )
     assert re.search(r"^\d\d:\d\d–\d\d:\d\d ⚓ Nautical\n\u00a0\u00a0Horizon appears as stars fade$", dawn, re.M)
     assert re.search(r"\n\n🔆 Day length\n\d+m \d\ds shorter than yesterday \(−0\.\d%\)\nYear: ", dawn)
-    assert not re.search(r"^\S+ 🌅 Civil$", dawn, re.M), "The event itself is not in its schedule"
+    # The event itself, with where its light is and what ends it, then the sunrise it leads to
+    assert re.search(
+        r"^(\d\d:\d\d)–(\d\d:\d\d) 🌅 Civil\n\u00a0\u00a0Light grows in the [NESW]+ \(\d+°\)\n"
+        r"\u00a0\u00a0Ends as the sun's edge appears\n(?:.+\n)*\2 ☀️ Sunrise$",
+        dawn,
+        re.M,
+    )
     assert events_of_type(ics, "daylight") == []
+
+
+def test_a_twilight_schedule_lists_the_event_itself_and_the_sun_crossing() -> None:
+    astro_only = {"civil": False, "nautical": False, "astro": True, "daylight": False}
+    ics = feed(today="2026-12-01", window_days=0, enabled=astro_only)
+    dawn = text(events_of_type(ics, "morning-astronomical-twilight")[0])
+    dusk = text(events_of_type(ics, "evening-astronomical-twilight")[0])
+    assert re.search(
+        r"🕒 This morning\n\d\d:\d\d–\d\d:\d\d 🌌 Astronomical\n\u00a0\u00a0Light grows in the ESE \(\d+°\)\n"
+        r"\u00a0\u00a0Ends as the horizon starts to show\n(?:.+\n)+\d\d:\d\d ☀️ Sunrise\n",
+        dawn,
+    ), "Its own entry opens the morning, the sunrise follows the morning's light"
+    assert re.search(
+        r"🕒 This evening\n(?:.+\n)*\d\d:\d\d ☀️ Sunset\n(?:.+\n)+\d\d:\d\d–\d\d:\d\d 🌌 Astronomical\n"
+        r"\u00a0\u00a0Light lingers in the WSW \(\d+°\)\n\u00a0\u00a0Ends at full night\n",
+        dusk,
+    )
+
+
+def test_own_entry_notes_need_a_sun_crossing_and_an_end() -> None:
+    tromso = {"lat": 69.65, "lon": 18.96, "timezone": "Europe/Oslo", "window_days": 0}
+    civil_only = {"civil": True, "nautical": False, "astro": False, "daylight": False}
+    # Polar night: no sunrise to look towards or to end at
+    dawn = text(events_of_type(feed(today="2026-12-15", enabled=civil_only, **tromso), "morning-civil-twilight")[0])
+    assert re.search(r"^\d\d:\d\d–11:39 🌅 Civil\n\d\d:\d\d–", dawn, re.M)
+    assert "☀️ Sunrise" not in dawn
+    # A white night: the sun sets, but solar midnight comes before last light
+    dusk = text(events_of_type(feed(today="2026-05-05", enabled=civil_only, **tromso), "evening-civil-twilight")[0])
+    assert "22:28 ☀️ Sunset\n22:28–00:40 🌇 Civil\n\u00a0\u00a0Light lingers in the NNW (329°)\n\n" in dusk
 
 
 def test_daylight_only_calendar_still_lists_every_twilight() -> None:
@@ -627,7 +662,13 @@ def test_twilight_data_comes_before_the_explanation() -> None:
     assert dawn.find("🕒 This morning") < dawn.find("ℹ️ About")
     # With every twilight an event, the sequence says where this one sits among them
     nautical = text(events_of_type(feed(window_days=0), "morning-nautical-twilight")[0])
-    assert nautical.startswith("Horizon appears as stars fade\nAstro → [Nautical] → Civil → Sunrise\n\nℹ️ About\n")
+    # and its schedule holds only itself and the sunrise
+    assert re.match(
+        r"Horizon appears as stars fade\nAstro → \[Nautical\] → Civil → Sunrise\n\n🕒 This morning\n"
+        r"\d\d:\d\d–\d\d:\d\d ⚓ Nautical\n\u00a0\u00a0Light grows in the \w+ \(\d+°\)\n"
+        r"\u00a0\u00a0Ends as colours return\n\d\d:\d\d ☀️ Sunrise\n\nℹ️ About\n",
+        nautical,
+    )
     # With civil and astronomical as events, nautical's schedule can't show them: the sequence stays
     both = {"civil": True, "nautical": False, "astro": True, "daylight": False}
     civil = text(events_of_type(feed(window_days=0, enabled=both), "morning-civil-twilight")[0])
@@ -690,17 +731,19 @@ def test_blue_and_golden_hour_come_with_the_daylight_block_without_a_daylight_ev
 
     # Morning light ends the morning schedule, each with its note; then the sun, then the daylight
     assert re.search(
-        r"⚓ Nautical\n.+\n\d\d:\d\d–(\d\d:\d\d) 📷 Blue hour\n\u00a0\u00a0Deep, even blue sky\n"
-        r"\1–\d\d:\d\d 📷 Golden hour\n\u00a0\u00a0Warm, low light, long shadows\n\n"
+        r"⚓ Nautical\n.+\n\S+ 🌅 Civil\n(?:\u00a0\u00a0.+\n)+\d\d:\d\d–(\d\d:\d\d) 📷 Blue hour\n\u00a0\u00a0Deep, even blue sky\n"
+        r"\1–\d\d:\d\d 📷 Golden hour\n\u00a0\u00a0Warm, low light, long shadows\n\d\d:\d\d ☀️ Sunrise\n\n"
         r"☀️ Sun\nSunrise \d\d:\d\d, .+\nNoon .+\n\n📊 24 hours\n(?:.+\n)+\n🔆 Day length\n",
         dawn,
     )
     assert "📷 Golden hour" not in dawn[dawn.find("🔆 Day length") :], "Only the morning"
 
-    # Evening light opens the evening schedule, before nautical twilight; the sunset follows it
+    # Evening light opens the evening schedule, the sunset and the event itself inside it, before
+    # nautical twilight; the sun follows it
     assert re.search(
-        r"^No lamps needed until last light\n\n🕒 This evening\n\d\d:\d\d–(\d\d:\d\d) 📷 Golden hour\n.+\n\1–(\d\d:\d\d) 📷 Blue hour\n.+\n"
-        r"\2–\d\d:\d\d ⚓ Nautical\n",
+        r"^No lamps needed until last light\n\n🕒 This evening\n\d\d:\d\d–(\d\d:\d\d) 📷 Golden hour\n.+\n"
+        r"(\d\d:\d\d) ☀️ Sunset\n\2–\d\d:\d\d 🌇 Civil\n(?:\u00a0\u00a0.+\n)+\1–(\d\d:\d\d) 📷 Blue hour\n.+\n"
+        r"\3–\d\d:\d\d ⚓ Nautical\n",
         dusk,
     )
     assert re.search(r"\n\n☀️ Sun\nSunset \d\d:\d\d, .+\n\n📊 24 hours\n(?:.+\n)+\n🌙 Night length\n", dusk)
@@ -710,7 +753,7 @@ def test_blue_and_golden_hour_come_with_the_daylight_block_without_a_daylight_ev
     nautical = {"civil": False, "nautical": True, "astro": False, "daylight": False}
     nautical_ics = feed(today="2026-11-15", window_days=0, enabled=nautical)
     nautical_dawn = text(events_of_type(nautical_ics, "morning-nautical-twilight")[0])
-    assert re.search(r"📷 Golden hour\n.+\n\S+ 📷 Golden hour\n.+\n\S+ 📷 Blue hour\n", nautical_dawn)
+    assert re.search(r"📷 Golden hour\n.+\n\S+ ☀️ Sunrise\n\S+ 📷 Golden hour\n.+\n\S+ 📷 Blue hour\n", nautical_dawn)
     assert "☀️ Sun\nSunrise " in nautical_dawn
     assert "☀️ Sun\nSunset " in text(events_of_type(nautical_ics, "evening-nautical-twilight")[0])
 

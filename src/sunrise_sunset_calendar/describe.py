@@ -599,7 +599,7 @@ def build_dawn_supplemental(c: DayContext, key: str) -> tuple[str, str]:
     if carrier and not c["enabled"]["daylight"] and not c["enabled"].get("photo"):
         evening_civil = c["enabled"]["civil"] and c["spans"]["evening_civil"] is not None
         light = ["morning", "midday"] if evening_civil else ["morning", "midday", "evening"]
-    return build_supplemental(c, "today", twilights, "daylight", carrier, light)
+    return build_supplemental(c, "today", twilights, "daylight", carrier, light, own=key)
 
 
 def build_dusk_supplemental(c: DayContext, key: str) -> tuple[str, str]:
@@ -610,7 +610,7 @@ def build_dusk_supplemental(c: DayContext, key: str) -> tuple[str, str]:
     light = ["evening"] if key == "evening_civil" and photo_light else []
     dark = dark_entry(c) if key == c["carriers"]["dark"] and not c["enabled"]["daylight"] else None
     extra = [] if dark is None else [dark]
-    return build_supplemental(c, "tonight", twilights, "night", c["carriers"]["evening"] == key, light, extra)
+    return build_supplemental(c, "tonight", twilights, "night", c["carriers"]["evening"] == key, light, extra, own=key)
 
 
 def dark_entry(c: DayContext) -> tuple[float, str] | None:
@@ -647,6 +647,33 @@ def build_night_schedule(c: DayContext) -> str:
     return "" if not entries else S["headers"]["night_schedule"] + "\n" + "".join(e[1] for e in entries).rstrip("\n")
 
 
+def own_entries(ev: dict, key: str, span: Span | None) -> list[tuple[float, str]]:
+    """A twilight in its own event's schedule, with where its light is and what ends it, and the sunrise
+    it leads to or the sunset it starts from (sort key, text).
+
+    The light sits over today's sunrise or sunset point, so without one there is no direction, and a
+    twilight that solar noon or midnight bounds doesn't reach the moment that would end it. The sunset
+    comes first: it shares its time with evening civil twilight, and the schedule's sort keeps the order.
+    """
+    morning = TWILIGHT_BANDS[key]["morning"]
+    instant = "sunrise" if morning else "sunset"
+    texts = S["own_entry"]
+    entries: list[tuple[float, str]] = []
+    notes = []
+    if ev[instant] is not None:
+        line = S["schedule"]["entry"].format(format_local(ev[instant]), S["schedule_names"][instant])
+        entries.append((ev[instant], line + "\n"))
+        azimuth = ev[f"{instant}_azimuth"]
+        light = texts["light_morning" if morning else "light_evening"]
+        notes.append(light.format(compass_point(azimuth), round_int(azimuth) % 360))
+    if span is not None:
+        if span[3] not in ("solar_noon", "solar_midnight"):
+            notes.append(texts[key])
+        note = ("\n" + S["schedule"]["indent"]).join(notes) or None
+        entries.append((span[0], schedule_entry(span[0], span[1], S["schedule_names"][key], note)))
+    return entries
+
+
 def build_supplemental(
     c: DayContext,
     header: str,
@@ -655,10 +682,13 @@ def build_supplemental(
     with_period: bool,
     light: list[str] | None = None,
     extra: list[tuple[float, str]] | None = None,
+    own: str | None = None,
 ) -> tuple[str, str]:
     """A schedule of times in order, with any extra entries, and the details of the period it leads to,
-    under a header with the period's times. Each is "" when empty."""
-    entries = light_entries(c["ev"], light or []) + (extra or [])
+    under a header with the period's times. Each is "" when empty. own is the twilight whose event it
+    is, listed with the sunrise it leads to or the sunset it starts from."""
+    entries = own_entries(c["ev"], own, c["spans"][own]) if own is not None else []
+    entries += light_entries(c["ev"], light or []) + (extra or [])
     for key in twilights:
         span = c["spans"][key]
         if not c["enabled"][TWILIGHT_BANDS[key]["flag"]] and span is not None:
