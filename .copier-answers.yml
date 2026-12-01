@@ -17,8 +17,7 @@ forge: github
 image_uid: 1000
 image_user: appuser
 kind: app
-license: other
-license_expression: MIT
+license: MIT
 main_module: true
 notifications: false
 owned_files: []
