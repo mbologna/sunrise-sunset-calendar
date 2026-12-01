@@ -73,11 +73,11 @@ def test_clock_shift() -> None:
 
 
 def test_range_bar_is_linear_between_labelled_ends() -> None:
-    assert format_range_bar(9 * 3600, 9 * 3600, 15 * 3600) == "9h 00m ●───────── 15h 00m"
-    assert format_range_bar(12 * 3600, 9 * 3600, 15 * 3600) == "9h 00m ─────●──── 15h 00m", "4.5 rounds up"
-    assert format_range_bar(15 * 3600, 9 * 3600, 15 * 3600) == "9h 00m ─────────● 15h 00m"
-    assert format_range_bar(16 * 3600, 9 * 3600, 15 * 3600) == "9h 00m ─────────● 15h 00m", "Clamped"
-    assert format_range_bar(0, 0, 0) == "0m ────●───── 0m", "No range: the middle"
+    assert format_range_bar(9 * 3600, 9 * 3600, 15 * 3600) == "9h 00m ●––––––––– 15h 00m"
+    assert format_range_bar(12 * 3600, 9 * 3600, 15 * 3600) == "9h 00m –––––●–––– 15h 00m", "4.5 rounds up"
+    assert format_range_bar(15 * 3600, 9 * 3600, 15 * 3600) == "9h 00m –––––––––● 15h 00m"
+    assert format_range_bar(16 * 3600, 9 * 3600, 15 * 3600) == "9h 00m –––––––––● 15h 00m", "Clamped"
+    assert format_range_bar(0, 0, 0) == "0m ––––●––––– 0m", "No range: the middle"
 
 
 def test_extremes_rank_the_day_and_compare_it_with_both_ends() -> None:
@@ -185,7 +185,7 @@ def test_moonless_lines_name_the_moonset_or_moonrise_that_bounds_them() -> None:
             clock.utc_timestamp(2026, 1, 1, h, m) for h, m in ((18, 25), (21, 44), (4, 10), (5, 55))
         )
         assert moonless_line([dusk, dawn], False, False) == "Moonless from 18:25 to 05:55"
-        assert moonless_line([dusk, rise], False, True) == "Moonless from 18:25 to moonrise 04:10"
-        assert moonless_line([set_, dawn], True, False) == "Moonless from moonset 21:44 to 05:55"
+        assert moonless_line([dusk, rise], False, True) == "Moonless from 18:25 to rise 04:10"
+        assert moonless_line([set_, dawn], True, False) == "Moonless from set 21:44 to 05:55"
         both = moonless_line([set_, rise], True, True)
-        assert both == "Moonless from set 21:44 to rise 04:10", "The long form would not fit a popup line"
+        assert both == "Moonless from set 21:44 to rise 04:10", "Both bounded"

@@ -81,26 +81,26 @@ Each section has an emoji that means the same thing in every event:
 Daylight and Night run in that order. A twilight opens with how it changes the sky ("Horizon appears as stars fade"), then its schedule, the sun, and the hours and numbers of the period it carries, if any. The schedule lists the twilight itself, with where its light is (the compass point and bearing of today's sunrise or sunset, `Light grows in the ESE (121°)`) and what ends it (`Ends as the sun's edge appears`), and the sunrise it leads to or the sunset it starts from (`07:41 ☀️ Sunrise`). When other twilights of the same half-day are events of their own, which its schedule can't list, a second line gives its place among them: `Astro → [Nautical] → Civil → Sunrise`.
 
 **The numbers** open with the change since yesterday (`1m 50s shorter than yesterday (−0.3%)`), then:
-- a `Year:` line with today as a marker on a track from the year's shortest to its longest, linear, both ends labelled (`9h 08m ─●──────── 15h 14m`); a marker, not a fill, reads the same in light and dark mode;
+- a `Year:` line with today as a marker on a track from the year's shortest to its longest, linear, both ends labelled (`9h 08m –●–––––––– 15h 14m`); a marker, not a fill, reads the same in light and dark mode;
 - the comparison with each extreme (`Shortest Dec 21: +29m (+5.2%)`);
 - the rank among the year's days (`Longer than 58 of 365 days (16%)`).
 
 In polar years the extremes last weeks, so the rank and the dated extremes are left out.
 
-**The moon** gives its phase and illumination, a principal phase that falls in the night, and the moonless parts of the dark sky. Each part names the moonset or moonrise that bounds it (`Moonless from 18:25 to moonrise 00:44`), and a rise or set that bounds none gets a line of its own. A last line says how much the moon brightens the sky while up.
+**The moon** gives its phase and illumination, a principal phase that falls in the night, and the moonless parts of the dark sky. Each part names the moonset or moonrise that bounds it (`Moonless from 18:25 to rise 00:44`), and a rise or set that bounds none gets a line of its own. A last line says how much the moon brightens the sky while up.
 
-**Width.** Data lines stay within 38 columns, an emoji counting as two, so they don't wrap in macOS Calendar's popover, on an iPhone or in Google Calendar's popup. Only prose wraps.
+**Width.** Data lines fit macOS Calendar's event popover, the narrowest place the feed is read: 274 points of the system font at 15 pt, where an emoji takes 21 points, nearly three letters, and a digit up to 9.4. So the 📊 bar carries no hour labels, its header says where it runs, and the `Year:` track is drawn with en dashes. Only prose wraps.
 
 ## The 24 hours (📊)
 
 ```
-📊 24 hours
-00 🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦 24
+📊 24 hours, midnight to midnight
+🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦
 🟨 Daylight: 8h 59m (37%)
 🟦 Night: 15h 01m (63%)
 ```
 
-- Two colours on purpose: light (🟨, the sun above the horizon) and dark (🟦, the sun below it). Blue rather than black: a black square all but disappears on a dark-mode background, and yellow and blue stay apart for most colour-blind readers. Twilight counts as dark: the twilights have events of their own, and the night's schedule lists them.
+- Two colours on purpose: light (🟨, the sun above the horizon) and dark (🟦, the sun below it). Blue rather than black: a black square all but disappears on a dark-mode background, and yellow and blue stay apart for most colour-blind readers. Yellow is faint on a white background (about 1.6:1 contrast, as Apple draws it); every yellow emoji is (1.4 to 2.5:1), so it stays: against the blue beside it it keeps about 3.4:1, and the lines below name both colours. Twilight counts as dark: the twilights have events of their own, and the night's schedule lists them.
 - The bar is the date from midnight to midnight in two-hour cells. A cell shows the light that fills most of it, the brighter on a tie, so an hour of polar daylight gets no cell; the line below still gives its length and share.
 - Shares are of the date, which has 23 or 25 hours across a DST change (the header says so). They always add up to 100%: each rounds down, then the largest remainders round up, so a share can sit a point under its exact value (9h 01m, 37.6% of the day, reads 37%).
 - The Daylight and Night titles show the block's shares. A title's length is its event's own: the night runs into the next morning, and near the poles a daylight can cross midnight, so on those days the title's length and the block's can differ while the share is the block's.

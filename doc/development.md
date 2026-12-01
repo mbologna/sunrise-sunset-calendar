@@ -49,7 +49,7 @@ uv run pre-commit run --all-files  # ruff, mypy, bandit, hadolint, workflow and 
 
 `test_golden.py` replays every request and compares the bytes, apart from `DTSTAMP`, the moment a feed is generated. When the output changes on purpose, `uv run python -m tests.golden.make_corpus` records the corpus again; review the changed lines before committing.
 
-`test_width.py` holds every data line of every recorded description to 38 columns, an emoji counting as two. Prose (a sentence ending in a full stop, or a line over 60 columns) may wrap.
+`test_width.py` measures every data line of every recorded description as macOS Calendar draws it, from the character widths in `widths.py` (every digit at the widest), and holds it to the 274.4 points that fitted the event popover. When a description gains a character the table lacks, `uv run python -m tests.golden.measure_widths` measures them all again; it needs macOS, as it asks CoreText. Prose (a sentence ending in a full stop, or a line over 60 characters) may wrap.
 
 ## Performance
 

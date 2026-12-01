@@ -373,7 +373,7 @@ def test_daylight_shows_change_and_place_in_the_year() -> None:
 
     # The date's hours, then what the sun does, then what changed since yesterday and where the day
     # sits in the year
-    assert description.startswith("📊 24 hours\n")
+    assert description.startswith("📊 24 hours, midnight to midnight\n")
     assert (
         "\n\n☀️ Sun\n"
         "Sunrise 06:59, 1m 13s later\n"
@@ -381,7 +381,7 @@ def test_daylight_shows_change_and_place_in_the_year() -> None:
         "Sunset 16:49, 53s earlier\n\n"
         "🔆 Day length\n"
         "2m 07s shorter than yesterday (−0.4%)\n"
-        "Year: 9h 08m ─●──────── 15h 14m\n"
+        "Year: 9h 08m –●–––––––– 15h 14m\n"
         "Shortest Dec 21: +42m (+7.7%)\n"
         "Longest Jun 21: −5h 24m (−35%)\n"
         "Longer than 72 of 365 days (20%)\n\n"
@@ -681,10 +681,10 @@ def test_night_gives_the_moonless_window() -> None:
 
     # The moon sets at 21:44:50 (USNO rounds it to 21:45) and the dark sky ends at astronomical dawn:
     # the moonless line names the moonset, which gets no line of its own
-    assert re.search(r"lit\\nMoonless from moonset 21:44 to 05:2\d\\n", night("2026-11-15"))
+    assert re.search(r"lit\\nMoonless from set 21:44 to 05:2\d\\n", night("2026-11-15"))
     assert "Moonset 21:44" not in night("2026-11-15")
     # A moonrise in the dark sky ends the moonless part
-    assert re.search(r"Moonless from 18:\d\d to moonrise \d\d:\d\d\\n", night("2026-11-29"))
+    assert re.search(r"Moonless from 18:\d\d to rise \d\d:\d\d\\n", night("2026-11-29"))
     # The Dec 24 full moon at 02:28 falls in the night of Dec 23: a line of its own, after the phase
     assert re.search(r"Moon\\n\w+ \w+\\, \d+% lit\\nFull Moon at 02:28\\n", night("2026-12-23"))
     assert "Next:" not in night("2026-11-15")
@@ -733,7 +733,7 @@ def test_blue_and_golden_hour_come_with_the_daylight_block_without_a_daylight_ev
     assert re.search(
         r"⚓ Nautical\n.+\n\S+ 🌅 Civil\n(?:\u00a0\u00a0.+\n)+\d\d:\d\d–(\d\d:\d\d) 📷 Blue hour\n\u00a0\u00a0Deep, even blue sky\n"
         r"\1–\d\d:\d\d 📷 Golden hour\n\u00a0\u00a0Warm, low light, long shadows\n\d\d:\d\d ☀️ Sunrise\n\n"
-        r"☀️ Sun\nSunrise \d\d:\d\d, .+\nNoon .+\n\n📊 24 hours\n(?:.+\n)+\n🔆 Day length\n",
+        r"☀️ Sun\nSunrise \d\d:\d\d, .+\nNoon .+\n\n📊 24 hours, midnight to midnight\n(?:.+\n)+\n🔆 Day length\n",
         dawn,
     )
     assert "📷 Golden hour" not in dawn[dawn.find("🔆 Day length") :], "Only the morning"
@@ -746,7 +746,9 @@ def test_blue_and_golden_hour_come_with_the_daylight_block_without_a_daylight_ev
         r"\3–\d\d:\d\d ⚓ Nautical\n",
         dusk,
     )
-    assert re.search(r"\n\n☀️ Sun\nSunset \d\d:\d\d, .+\n\n📊 24 hours\n(?:.+\n)+\n🌙 Night length\n", dusk)
+    assert re.search(
+        r"\n\n☀️ Sun\nSunset \d\d:\d\d, .+\n\n📊 24 hours, midnight to midnight\n(?:.+\n)+\n🌙 Night length\n", dusk
+    )
 
     # Without evening civil twilight, the evening light stays in the morning schedule, and the
     # nautical twilights say how sunrise and sunset moved
