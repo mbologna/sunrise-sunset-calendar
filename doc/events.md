@@ -108,13 +108,14 @@ In polar years the extremes last weeks, so the rank and the dated extremes are l
 
 ## Which event carries what
 
-Any selection of event types still carries every time. A period without its own event goes into the description of the subscribed event that contains it or comes just before it; one with its own event isn't listed again, so with `photo=1` Daylight drops its `📷 Blue and golden hour` block and the twilight schedules their blue and golden hour entries.
+Any selection of event types still carries every time. A period without its own event goes into the description of the subscribed event that contains it or comes just before it; one with its own event isn't listed again, so with `photo=1` Daylight drops its `📷 Blue and golden hour` block and the twilight schedules their blue and golden hour notes.
 
 - **Daylight-and-night calendar.** Night lists what it holds under `🕒 Tonight`: this evening's twilights, the dark sky (`✨ Dark sky`, the sun more than 18° down) and tomorrow morning's twilights. With twilight events subscribed too, Night lists only the dark sky.
 - **Twilight-only calendar.**
   - Daylight rides on the last morning twilight, and night on the first evening one, where it begins; the dark sky closes the schedule of the last evening twilight, which it follows.
   - The twilight nearest sunrise says how sunrise moved and where the sun peaks, the one nearest sunset how sunset moved.
-  - The schedules (`🕒 This morning`, `🕒 This evening`) include the twilights you didn't subscribe to, and blue and golden hour; evening civil twilight gives the evening's. Each also lists its own twilight and the sunrise or sunset.
+  - The schedules (`🕒 This morning`, `🕒 This evening`) list every twilight of their half of the day and the sunrise or sunset, the event's own twilight marked 👉.
+  - Blue and golden hour aren't twilights, so they come as notes rather than entries, on the twilight nearest sunrise for the morning's and nearest sunset for the evening's: blue hour under civil twilight, which holds it (`📷 Blue hour 06:46–06:58`), golden hour under the sunrise or sunset it spans, or under civil twilight on a day without one. That event's About says what they are.
 
 ## Polar day, polar night, white nights
 

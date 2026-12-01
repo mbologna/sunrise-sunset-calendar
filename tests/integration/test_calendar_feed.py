@@ -296,16 +296,20 @@ def test_a_twilight_schedule_lists_the_event_itself_and_the_sun_crossing() -> No
 def test_own_entry_points_to_the_light_only_with_a_sun_crossing() -> None:
     tromso = {"lat": 69.65, "lon": 18.96, "timezone": "Europe/Oslo", "window_days": 0}
     civil_only = {"civil": True, "nautical": False, "astro": False, "daylight": False}
-    # Polar night: no sunrise to look towards or to end at
+    # Polar night: no sunrise to look towards or to end at, so golden hour goes with civil twilight too
     dawn = text(events_of_type(feed(today="2026-12-15", enabled=civil_only, **tromso), "morning-civil-twilight")[0])
     assert re.search(
-        r"^👉 \d\d:\d\d–11:39 🌅 Civil\n\u00a0\u00a0No lamps needed from first light\n\d\d:\d\d–", dawn, re.M
+        r"^👉 \d\d:\d\d–11:39 🌅 Civil\n\u00a0\u00a0No lamps needed from first light\n"
+        r"\u00a0\u00a0📷 Blue hour \d\d:\d\d–(\d\d:\d\d)\n\u00a0\u00a0📷 Golden hour \1–\d\d:\d\d\n\n",
+        dawn,
+        re.M,
     )
     assert "☀️ Sunrise" not in dawn
     # A white night: the sun sets, but solar midnight comes before last light
     dusk = text(events_of_type(feed(today="2026-05-05", enabled=civil_only, **tromso), "evening-civil-twilight")[0])
     assert (
-        "22:28 ☀️ Sunset\n👉 22:28–00:40 🌇 Civil\n\u00a0\u00a0Enough light without lamps\n"
+        # Golden hour lasts through solar midnight: the sun never gets 4° down
+        "22:28 ☀️ Sunset\n\u00a0\u00a0📷 Golden hour from 20:35\n👉 22:28–00:40 🌇 Civil\n\u00a0\u00a0Enough light without lamps\n"
         "\u00a0\u00a0Light lingers in the NNW (329°)\n\n"
     ) in dusk
 
@@ -767,41 +771,61 @@ def test_blue_and_golden_hour_appear_only_on_daylight() -> None:
     assert "photographers' rules of thumb" in daylight
 
 
-def test_blue_and_golden_hour_come_with_the_daylight_block_without_a_daylight_event() -> None:
+def test_blue_and_golden_hour_are_schedule_notes_without_a_daylight_event() -> None:
     civil_only = {"civil": True, "nautical": False, "astro": False, "daylight": False}
     ics = feed(today="2026-11-15", window_days=0, enabled=civil_only)
     dawn = text(events_of_type(ics, "morning-civil-twilight")[0])
     dusk = text(events_of_type(ics, "evening-civil-twilight")[0])
 
-    # Morning light ends the morning schedule, each with its note; then the sun, then the daylight
+    # Morning blue hour under civil twilight, which holds it; golden hour under the sunrise it spans;
+    # then the sun and the daylight, and About says what they are
     assert re.search(
-        r"⚓ Nautical\n.+\n👉 \S+ 🌅 Civil\n(?:\u00a0\u00a0.+\n)+\d\d:\d\d–(\d\d:\d\d) 📷 Blue hour\n\u00a0\u00a0Deep, even blue sky\n"
-        r"\1–\d\d:\d\d 📷 Golden hour\n\u00a0\u00a0Warm, low light, long shadows\n\d\d:\d\d ☀️ Sunrise\n\n"
+        r"👉 \S+ 🌅 Civil\n(?:\u00a0\u00a0[^📷\n]+\n)+\u00a0\u00a0📷 Blue hour \d\d:\d\d–(\d\d:\d\d)\n"
+        r"\d\d:\d\d ☀️ Sunrise\n\u00a0\u00a0📷 Golden hour \1–\d\d:\d\d\n\n"
         r"☀️ Sun\nSunrise \d\d:\d\d, .+\nNoon .+\n\n📊 24 hours, midnight to midnight\n(?:.+\n)+\n🔆 Daylight .+\n",
         dawn,
     )
-    assert "📷 Golden hour" not in dawn[dawn.find("🔆 Daylight") :], "Only the morning"
+    assert dawn.count("📷") == 2, "Only the morning's"
+    assert "photographers' rules of thumb" in dawn.split("ℹ️ About")[1]
 
-    # Evening light opens the evening schedule, the sunset and the event itself inside it, before
-    # nautical twilight; the sun follows it
+    # Evening golden hour under the sunset, blue hour under civil twilight; the sun follows
     assert re.search(
-        r"^🕒 This evening\n\d\d:\d\d–(\d\d:\d\d) 📷 Golden hour\n.+\n"
-        r"(\d\d:\d\d) ☀️ Sunset\n👉 \2–\d\d:\d\d 🌇 Civil\n(?:\u00a0\u00a0.+\n)+\1–(\d\d:\d\d) 📷 Blue hour\n.+\n"
-        r"\3–\d\d:\d\d ⚓ Nautical\n",
+        r"^🕒 This evening\n(\d\d:\d\d) ☀️ Sunset\n\u00a0\u00a0📷 Golden hour \d\d:\d\d–(\d\d:\d\d)\n"
+        r"👉 \1–\d\d:\d\d 🌇 Civil\n(?:\u00a0\u00a0[^📷\n]+\n)+\u00a0\u00a0📷 Blue hour \2–\d\d:\d\d\n"
+        r"\d\d:\d\d–\d\d:\d\d ⚓ Nautical\n",
         dusk,
     )
     assert re.search(
         r"\n\n☀️ Sun\nSunset \d\d:\d\d, .+\n\n📊 24 hours, midnight to midnight\n(?:.+\n)+\n🌙 Night .+\n", dusk
     )
 
-    # Without evening civil twilight, the evening light stays in the morning schedule, and the
-    # nautical twilights say how sunrise and sunset moved
+    # Without civil twilight as an event, the notes go under the listed civil twilight and the sun, the
+    # morning's on dawn and the evening's on dusk; the nautical twilights say how sunrise and sunset moved
     nautical = {"civil": False, "nautical": True, "astro": False, "daylight": False}
     nautical_ics = feed(today="2026-11-15", window_days=0, enabled=nautical)
     nautical_dawn = text(events_of_type(nautical_ics, "morning-nautical-twilight")[0])
-    assert re.search(r"📷 Golden hour\n.+\n\S+ ☀️ Sunrise\n\S+ 📷 Golden hour\n.+\n\S+ 📷 Blue hour\n", nautical_dawn)
+    nautical_dusk = text(events_of_type(nautical_ics, "evening-nautical-twilight")[0])
+    assert re.search(
+        r"\n\S+ 🌅 Civil\n\u00a0\u00a0No lamps needed from first light\n\u00a0\u00a0📷 Blue hour \S+\n"
+        r"\S+ ☀️ Sunrise\n\u00a0\u00a0📷 Golden hour \S+\n\n",
+        nautical_dawn,
+    )
+    assert re.search(
+        r"\S+ ☀️ Sunset\n\u00a0\u00a0📷 Golden hour \S+\n\S+ 🌇 Civil\n\u00a0\u00a0No lamps needed until last light\n"
+        r"\u00a0\u00a0📷 Blue hour \S+\n👉 ",
+        nautical_dusk,
+    )
     assert "☀️ Sun\nSunrise " in nautical_dawn
-    assert "☀️ Sun\nSunset " in text(events_of_type(nautical_ics, "evening-nautical-twilight")[0])
+    assert "☀️ Sun\nSunset " in nautical_dusk
+
+    # Only the twilights nearest sunrise and sunset carry them, and never as entries of their own
+    twilights = {"civil": True, "nautical": True, "astro": True, "daylight": False}
+    every = feed(today="2026-11-15", window_days=0, enabled=twilights)
+    for kind in ["nautical", "astronomical"]:
+        for half in ["morning", "evening"]:
+            assert "📷" not in text(events_of_type(every, f"{half}-{kind}-twilight")[0]), (half, kind)
+    for ics_ in (ics, nautical_ics, every):
+        assert not re.search(r"^\S+ 📷", "\n".join(text(e) for e in events(ics_)), re.M)
 
 
 def test_schedules_are_in_time_order_without_nested_sections() -> None:
