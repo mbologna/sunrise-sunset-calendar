@@ -42,8 +42,8 @@ While up, it washes out the faintest stars.
 Sunset to sunrise, while the sun is below the horizon. …
 ```
 
-- **Daylight and night**: sunrise to sunset and sunset to sunrise, titled with their length and share of the day, with the 24-hour bar, the change since yesterday and the year's extremes. Daylight adds what the sun does and blue and golden hour; night adds the moon and what happens in it.
-- **Twilights**: morning and evening civil, nautical and astronomical twilight, each as its own event.
+- **Daylight and night**: sunrise to sunset and sunset to sunrise, titled with their length and share of the day, with the 24-hour bar, when they run, the change since yesterday and the year's extremes. Daylight adds what the sun does and blue and golden hour; night adds the moon and what happens in it.
+- **Twilights**: morning and evening civil, nautical and astronomical twilight, each as its own event, with the dawn or dusk around it in time order: where its light is, what ends it, and the sunrise or sunset.
 - **Golden and blue hour**, if you ask for them: morning and evening, each with the sun's path, the compass point it rises or sets at, and the moon.
 - **Weekly summaries**, Sunday to Saturday, with daylight and night.
 - **The moon**, if you ask for it: each principal phase with the date's moonrise and moonset, supermoons, micromoons and blue moons, and the lunar eclipses the place can see.

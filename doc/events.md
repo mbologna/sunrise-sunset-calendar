@@ -75,7 +75,7 @@ Each section has an emoji that means the same thing in every event:
 | 🔆 / 🌙 | The period's numbers, headed by when it runs: `🔆 Daylight 07:41–16:39` |
 | 📷 | Blue and golden hour |
 | 🌔 | The moon (the emoji is tonight's phase) |
-| 🕒 | A schedule of times, in time order, each twilight with a short note |
+| 🕒 | A schedule of times, in time order, each twilight with a short note; on a twilight event, the twilight itself and the sunrise or sunset |
 | ℹ️ | A closing explanation in a sentence or two |
 
 Daylight and Night run in that order. A twilight opens with how it changes the sky ("Horizon appears as stars fade"), then its schedule, the sun, and the hours and numbers of the period it carries, if any. The schedule lists the twilight itself, with where its light is (the compass point and bearing of today's sunrise or sunset, `Light grows in the ESE (121°)`) and what ends it (`Ends as the sun's edge appears`), and the sunrise it leads to or the sunset it starts from (`07:41 ☀️ Sunrise`). When other twilights of the same half-day are events of their own, which its schedule can't list, a second line gives its place among them: `Astro → [Nautical] → Civil → Sunrise`.
