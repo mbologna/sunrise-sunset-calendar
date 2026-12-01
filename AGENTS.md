@@ -1,4 +1,4 @@
-# AGENTS.md — sunrise-sunset-calendar
+# AGENTS.md: sunrise-sunset-calendar
 
 iCalendar feed of sunrise, sunset, twilight and moon phases for any location, computed from the JPL DE442 ephemeris with skyfield. User-facing docs: `README.md`; the events in detail: `doc/events.md`; working on the code: `doc/development.md`.
 
@@ -29,31 +29,41 @@ iCalendar feed of sunrise, sunset, twilight and moon phases for any location, co
   `sha-<commit>` and deploys it, by digest, to the Cloud Run service. Images
   carry no version.
 - Coverage may not drop below `fail_under` in `pyproject.toml`; raise it
-  when tests are added.
+  when tests are added, through the template answer so the two stay equal:
+  `uvx copier update --defaults --vcs-ref=:current: -d coverage_fail_under=N`.
 - Dependencies: `uv add <pkg>`; uv.lock is committed and the image installs
   it with `--locked`. `exclude-newer` keeps releases younger than 7 days out.
-- The image: non-root (uid 1000, `appuser`), no pip, and the app writes
-  nothing to disk.
+- The pre-commit hooks run ruff, mypy and bandit in the project's
+  environment (`uv run`): type stubs (`types-requests` and the like) go in
+  the `dev` group, `uv add --dev <stubs>`.
+- The image: non-root (uid 1000, `appuser`), no pip, nothing written outside
+  `/tmp` or a mounted volume; the app itself writes nothing to disk.
+- One program in the image is its `ENTRYPOINT`, and flags go in the
+  container's arguments. With several programs the image has a default
+  `CMD`, or none, and a deployment's command picks one.
+
+## Releases
+
+- auto-release tags every Monday at 06:00 UTC, and cuts a maintenance
+  release when only dependency updates landed. A push to main that fixes a
+  CVE (a `fix(security)` commit, or a Dockerfile base image update that
+  drops fixable HIGH or CRITICAL findings) is tagged at once.
+- A tag deploys nothing: `main` is what runs on Cloud Run.
+- The "Release preview" job summary on each pull request and push to main
+  shows the version and notes the next Monday run would tag.
 
 ## Versioning
 
-SemVer with changelog-only releases: `vX.Y.Z` tags, each with a GitHub
-Release of the commit subjects, per the
-[versioning standard](https://github.com/mbologna/.github/blob/main/VERSIONING.md).
+Plain SemVer, per the
+[versioning standard](https://github.com/mbologna/.github/blob/main/VERSIONING.md):
+`vX.Y.Z` tags with a GitHub Release each, a changelog of what main already
+deployed. A tag builds no image.
 
-- A tag builds no image and deploys nothing: `main` is what runs on Cloud
-  Run.
-- Never create, move or delete tags, and never edit a version number to
-  cut a release: auto-release tags from the commit types (`feat` minor;
-  `fix`, `perf`, `revert` patch; `!` or a `BREAKING CHANGE:` footer major)
-  every Monday at 06:00 UTC, and cuts a maintenance release when only
-  dependency updates landed. A push to main that fixes a CVE (a
-  `fix(security)` commit, or a Dockerfile base image update that drops
-  fixable HIGH or CRITICAL findings) is tagged at once.
-- Write Conventional Commit subjects; they decide the next version. The
-  "Release preview" job summary on each pull request and push to main shows
-  the version and notes the next Monday run would tag.
-- `version` in `pyproject.toml` is a placeholder that stays `0.0.0`.
+- Never create, move or delete tags, and never edit a version number to cut
+  a release: auto-release tags from the commit types (`feat` minor; `fix`,
+  `perf`, `revert` patch; `!` or a `BREAKING CHANGE:` footer major).
+- Write Conventional Commit subjects; they decide the next version.
+- `version` in `pyproject.toml` is a placeholder and stays `0.0.0`.
 
 ## Template
 
@@ -61,3 +71,11 @@ The skeleton comes from https://github.com/mbologna/python-app-template
 (`.copier-answers.yml`). Renovate's copier manager opens a pull request
 for each template release; resolve conflicts in favour of this project's
 code. By hand: `uvx copier update`, then `uv lock` if dependencies changed.
+To change an answer: `uvx copier update -d <question>=<value>`.
+
+`README.md` and this file are the project's after the first copy, but keep
+the template's skeleton: README's badges, then Development, Why not an
+existing tool, Versioning and Licence; here Layout, Conventions, then the
+project's own sections, Versioning and Template. The Versioning, Licence
+and Template text matches what the template renders for these answers.
+The template's `scripts/check-project-docs.py` compares them.

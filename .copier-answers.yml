@@ -9,7 +9,7 @@ build_packages: ''
 changelog_releases: true
 cloud_run: service
 codecov: false
-coverage_fail_under: 80
+coverage_fail_under: 98
 description: iCalendar feed of sunrise, sunset, twilight and moon phases for any location,
     computed from the JPL DE442 ephemeris
 entrypoint: entrypoint
@@ -17,8 +17,7 @@ forge: github
 image_uid: 1000
 image_user: appuser
 kind: app
-license: other
-license_expression: MIT
+license: MIT
 main_module: true
 notifications: false
 owned_files: []

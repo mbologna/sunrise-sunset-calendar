@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import math
 import threading
-from collections.abc import Callable, Hashable
+from collections.abc import Callable, Hashable, Sequence
 from datetime import UTC, datetime
 from functools import lru_cache, wraps
 from importlib import resources
@@ -100,7 +100,7 @@ def _searched[F: Callable[..., Any]](maxsize: int) -> Callable[[F], F]:
 # ============================================================================
 
 
-def _times(unix: float | list[float] | np.ndarray):
+def _times(unix: float | Sequence[float] | np.ndarray):
     """Unix timestamps as a skyfield Time (whole days and seconds, so leap seconds land right)."""
     days, seconds = np.divmod(np.asarray(unix, dtype=float), DAY)
     return _TS.utc(1970, 1, 1 + days, 0, 0, seconds)
