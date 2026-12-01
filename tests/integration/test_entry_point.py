@@ -66,7 +66,7 @@ def test_feed_returns_calendar() -> None:
 
     assert body.startswith("BEGIN:VCALENDAR\r\n")
     assert "X-WR-TIMEZONE:America/New_York\r\n" in body
-    assert len(re.findall(r"SUMMARY:🔆 \d+h \d\dm daylight · \d+%", body)) == 8
+    assert len(re.findall(r"SUMMARY:🔆 \d+h \d\dm daylight \(\d+%\)", body)) == 8
     assert body.endswith("END:VCALENDAR\r\n")
 
 

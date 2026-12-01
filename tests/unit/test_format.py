@@ -87,18 +87,18 @@ def test_extremes_rank_the_day_and_compare_it_with_both_ends() -> None:
     lengths = [9 * 3600] * 50 + [9 * 3600 + 1800] * 41 + [10 * 3600] * 10 + [12 * 3600] * 264
 
     assert format_extremes("daylight", 10 * 3600, shortest, longest, lengths) == [
-        "Shortest Dec 21 · +1h 00m (+11%)",
-        "Longest Jun 21 · −5h 00m (−33%)",
+        "Shortest Dec 21: +1h 00m (+11%)",
+        "Longest Jun 21: −5h 00m (−33%)",
         "Longer than 91 of 365 days (25%)",
     ]
     # The extreme day itself: no rank, and the other end
     assert format_extremes("daylight", 9 * 3600 + 1, shortest, longest, lengths) == [
         "The shortest day of the year",
-        "Longest Jun 21 · −6h 00m (−40%)",
+        "Longest Jun 21: −6h 00m (−40%)",
     ]
     # A day seconds from the shortest is not the shortest, and says by how much
     assert format_extremes("daylight", 9 * 3600 + 30, shortest, longest, lengths)[0] == (
-        "Shortest Dec 21 · +30s (+0.1%)"
+        "Shortest Dec 21: +30s (+0.1%)"
     )
 
 

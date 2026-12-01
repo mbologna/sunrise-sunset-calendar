@@ -65,32 +65,21 @@ def format_range_bar(seconds: int, shortest: int, longest: int, width: int = 10)
 
 def format_hours_block(timeline: dict, day: LocalDate) -> str:
     """The date's hours as a bar of two-hour cells from midnight to midnight, then each kind of light
-    with its length and share: "00 🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦 24", "🟨 Daylight · 8h 59m · 37%".
+    with its length and share: "00 🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦 24", "🟨 Daylight: 8h 59m (37%)".
 
-    A cell shows the light that fills most of it, the brighter on a tie. A light the date has always
-    gets a cell, the one it fills most, so an hour of polar daylight still shows. Kinds the date lacks
-    are left out of the list: under the midnight sun it is daylight alone.
+    A cell shows the light that fills most of it, the brighter on a tie, so an hour of polar daylight
+    gets no cell and shows only in the list. Kinds the date lacks are left out of the list: under the
+    midnight sun it is daylight alone.
     """
     texts = S["hours"]
     midnights = (day.set_time(0, 0).ts, day.add_days(1).set_time(0, 0).ts)
     bounds = [day.set_time(hour, 0).ts for hour in range(0, 24, 2)] + [midnights[1]]
-    overlaps = []
+    cells = []
     for cell_start, cell_end in pairwise(bounds):
         overlap = dict.fromkeys(LIGHTS, 0)
         for start, end, kind in timeline["segments"]:
             overlap[light_of(kind)] += max(0, min(end, cell_end) - max(start, cell_start))
-        overlaps.append(overlap)
-    cells = [max(LIGHTS, key=overlap.__getitem__) for overlap in overlaps]
-    for light in LIGHTS:
-        if light not in cells:
-            # The cell it fills most, among those it is in whose light keeps another cell
-            spare = [
-                (overlaps[i][light], i)
-                for i, cell in enumerate(cells)
-                if overlaps[i][light] > 0 and cells.count(cell) > 1
-            ]
-            if spare:
-                cells[max(spare)[1]] = light
+        cells.append(max(LIGHTS, key=overlap.__getitem__))
 
     lines = [
         S["headers"]["hours"].format(round_int((midnights[1] - midnights[0]) / 3600)),
@@ -111,7 +100,7 @@ def format_extremes(
 ) -> list[str]:
     """Today among the year's days (or nights): the shortest and the longest, then its rank.
 
-    "Shortest Dec 21 · +29m (+5.2%)", "Longer than 58 of 365 days (16%)". On the extreme day itself, a
+    "Shortest Dec 21: +29m (+5.2%)", "Longer than 58 of 365 days (16%)". On the extreme day itself, a
     line naming it stands in for the rank and for that extreme.
     """
     texts = S["year"][kind]

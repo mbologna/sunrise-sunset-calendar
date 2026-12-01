@@ -117,7 +117,7 @@ def test_the_dates_hours_tile_it_and_match_the_feed() -> None:
     enabled = {"civil": False, "nautical": False, "astro": False, "daylight": True}
     ics = generate_calendar(Options(*ROME, enabled=enabled, past_days=0, window_days=0, today="2026-11-22"))
     assert (
-        f"🟨 Daylight · {format_duration(hours['daylight']['seconds'])} · {round(hours['daylight']['percent'])}%" in ics
+        f"🟨 Daylight: {format_duration(hours['daylight']['seconds'])} ({round(hours['daylight']['percent'])}%)" in ics
     )
 
 
