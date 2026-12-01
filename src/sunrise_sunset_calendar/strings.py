@@ -293,7 +293,8 @@ STRINGS: Strings = {
         "bar": "{}",  # the cells; the header says where they run, as hour labels would not fit
         "line": "{} {}: {} ({})",  # cell, name, length, share: "🟨 Daylight: 8h 59m (37%)"
         # Blue, not black, for the night: black vanishes on a dark-mode background, and yellow and blue
-        # stay apart for most colour-blind readers
+        # stay apart for most colour-blind readers. Yellow is faint on white (about 1.6:1), as every
+        # yellow emoji is, but keeps about 3.4:1 against the blue beside it
         "cells": {"daylight": "🟨", "night": "🟦"},
         "names": {"daylight": "Daylight", "night": "Night"},
     },
