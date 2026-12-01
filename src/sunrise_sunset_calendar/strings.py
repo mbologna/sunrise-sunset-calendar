@@ -165,7 +165,6 @@ class Strings(TypedDict):
     week_titles: dict[str, str]
     names: dict[str, str]
     instants: dict[str, str]
-    sequence: dict[str, str]
     headers: dict[str, str]
     hours: HoursStrings
     schedule: dict[str, str]
@@ -257,18 +256,6 @@ STRINGS: Strings = {
         "sunrise": "sunrise",
         "sunset": "sunset",
     },
-    # Today's sequence of twilights from the night side to the sun; the current one is bracketed
-    "sequence": {
-        "sunrise": "Sunrise",
-        "sunset": "Sunset",
-        "solar_noon": "Noon",  # a day the sun stays below the horizon
-        "morning_astronomical": "Astro",
-        "morning_nautical": "Nautical",
-        "morning_civil": "Civil",
-        "evening_civil": "Civil",
-        "evening_nautical": "Nautical",
-        "evening_astronomical": "Astro",
-    },
     # Section headers. Each emoji means one thing in every event: 📊 the date's hours, ☀️ the sun,
     # 🔆 daylight, 🌙 night, the phase emoji the moon, 🕒 a schedule, 📷 photo light
     "headers": {
@@ -305,6 +292,7 @@ STRINGS: Strings = {
     # Schedule entries: "06:37–06:49 📷 Blue hour", then an optional indented note
     "schedule": {
         "entry": "{} {}",  # time range, label
+        "own": "👉 ",  # before the entry of the twilight whose event it is
         # Two no-break spaces: Google Calendar's web view collapses ordinary ones
         "indent": "\u00a0\u00a0",
         "until": "until {}",
@@ -408,8 +396,8 @@ STRINGS: Strings = {
     },
     # What each period is, in plain language, in a sentence or two: the About section closes every
     # event, every day, so it stays short. 'angles' describes the sun's path on a normal day; when
-    # solar noon or midnight stands in for a boundary, the about_dynamic 'path_*' sentence, among the
-    # data lines, describes that day's path instead.
+    # solar noon or midnight stands in for a boundary, the about_dynamic 'path_*' sentence describes
+    # that day's path instead.
     "about": {
         "morning_astronomical": {
             "angles": "The sun climbs from 18° to 12° below the horizon.",
@@ -483,10 +471,10 @@ STRINGS: Strings = {
         "night_from_noon": "The sun stays below the horizon all day today, so this night starts at solar noon.",
         "night_to_noon": "The sun stays below the horizon all day tomorrow, so this night lasts until solar noon.",
     },
-    # How each twilight changes the sky between its start and its end: the first line of a twilight
-    # event and its note in a schedule. Civil twilight runs from first light to sunrise and from sunset
-    # to last light (sun 6° below), as weather apps use the terms; "_unbounded" is a civil twilight that
-    # never gets 6° down (solar midnight bounds it), so it has no first or last light.
+    # How each twilight changes the sky between its start and its end: its note in a schedule. Civil
+    # twilight runs from first light to sunrise and from sunset to last light (sun 6° below), as weather
+    # apps use the terms; "_unbounded" is a civil twilight that never gets 6° down (solar midnight bounds
+    # it), so it has no first or last light.
     "supplemental": {
         "morning_astronomical": "Full dark gives way to a faint glow",
         "morning_nautical": "Horizon appears as stars fade",
@@ -511,18 +499,11 @@ STRINGS: Strings = {
         "sunrise": "☀️ Sunrise",
         "sunset": "☀️ Sunset",
     },
-    # A twilight in its own event's schedule: where its light is, then what ends it. The event's first
-    # line already says how it changes the sky, and its About what it is
+    # A twilight in its own event's schedule: after how it changes the sky, where its light is. The
+    # next entry says what ends it, and its About what it is
     "own_entry": {
         "light_morning": "Light grows in the {} ({:d}°)",  # compass point, azimuth of today's sunrise
         "light_evening": "Light lingers in the {} ({:d}°)",  # of today's sunset
-        "morning_astronomical": "Ends as the horizon starts to show",
-        # Not "first light": the military uses it for nautical twilight's start, weather apps for civil's
-        "morning_nautical": "Ends as colours return",
-        "morning_civil": "Ends as the sun's edge appears",
-        "evening_civil": "Ends as the brightest stars appear",
-        "evening_nautical": "Ends when only a faint glow remains",
-        "evening_astronomical": "Ends at full night",
     },
     # The weekly summary, Sunday to Saturday
     "week": {

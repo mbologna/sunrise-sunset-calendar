@@ -31,7 +31,6 @@ from .describe import (
     season_description,
     sun_section,
     twilight_about,
-    twilight_details,
     week_description,
 )
 from .formatting import format_comparison, format_duration, format_hours_block, moon_phase_emoji
@@ -304,8 +303,8 @@ def moon_events(f: _Feed, day: LocalDate) -> list[str]:
 
 
 def twilight_events(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
-    """The subscribed twilights. Data first (with the sequence), then the schedule, the sun, the period it
-    leads to, and the explanation. Without a Daylight event, the twilight nearest sunrise or sunset says how
+    """The subscribed twilights. The schedule first, then the sun, the period it leads to, and the
+    explanation. Without a Daylight event, the twilight nearest sunrise or sunset says how
     that moved."""
     events = []
     enabled = f.o.enabled
@@ -320,8 +319,7 @@ def twilight_events(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
                 sun = sun_section(c, "morning")
             elif key == c["carriers"]["evening"]:
                 sun = sun_section(c, "evening")
-        parts = [twilight_details(key, span, c["ev"], c["spans"], enabled), schedule, sun, period]
-        desc = "\n\n".join(part for part in [*parts, twilight_about(key, span)] if part)
+        desc = "\n\n".join(part for part in [schedule, sun, period, twilight_about(key, span, c["ev"])] if part)
         events.append(f.event(band["uid"], day, timed(span[0], span[1]), S["summaries"][key], desc))
     return events
 
