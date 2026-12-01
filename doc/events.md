@@ -9,11 +9,11 @@ How the feed's events are built: what each one spans, what its description says 
 | Morning astronomical twilight | 🌌 Astronomical dawn | astronomical dawn (sun 18° below) | nautical dawn (12° below) |
 | Morning nautical twilight | ⚓ Nautical dawn | nautical dawn | civil dawn (6° below) |
 | Morning civil twilight | 🌅 Civil dawn | civil dawn | sunrise |
-| Daylight | 🔆 *length* daylight · *share* | sunrise | sunset |
+| Daylight | 🔆 *length* daylight (*share*) | sunrise | sunset |
 | Evening civil twilight | 🌇 Civil dusk | sunset | civil dusk (6° below) |
 | Evening nautical twilight | ⚓ Nautical dusk | civil dusk | nautical dusk (12° below) |
 | Evening astronomical twilight | 🌌 Astronomical dusk | nautical dusk | astronomical dusk (18° below) |
-| Night | *moon phase* *length* night · *share* | sunset | the next sunrise |
+| Night | *moon phase* *length* night (*share*) | sunset | the next sunrise |
 | Moon phase (`moon=1`) | 🌕 Full Moon, 🌗 Last Quarter, … | all day | |
 | Lunar eclipse (`moon=1`) | 🌘 Partial lunar eclipse, 🔴 Total lunar eclipse | all day | |
 | Blue hour (`photo=1`) | 🔵 Morning blue hour, 🔵 Evening blue hour | sun 6° below | 4° below |
@@ -37,10 +37,10 @@ With `moon=1`, each principal phase gets an all-day event on its local date, its
 
 ```
 🌕 Full Moon
-Full Moon at 02:28 · 100% lit
+Full Moon at 02:28, 100% lit
 Moonset 08:42
 Moonrise 17:00
-Supermoon · 356,700 km away
+Supermoon, 356,700 km away
 It looks 8% larger than an average full moon.
 ```
 
@@ -57,7 +57,7 @@ With `photo=1`, golden and blue hour are events of their own, named for their ha
 🟠 Evening golden hour
 Warm, low light, long shadows
 Sun from 6° up to 4° below
-Sunset 16:39 · 239° WSW
+Sunset 16:39, 239° WSW
 Moon down
 ```
 
@@ -71,7 +71,7 @@ Each section has an emoji that means the same thing in every event:
 | Emoji | Section |
 |-------|---------|
 | 📊 | The date's 24 hours |
-| ☀️ | What the sun does: sunrise and sunset with how far each moved on the clock (`Sunrise 07:40 · 1m 13s later`; on the day the clocks change, the hour shows), and solar noon with the sun's height |
+| ☀️ | What the sun does: sunrise and sunset with how far each moved on the clock (`Sunrise 07:40, 1m 13s later`; on the day the clocks change, the hour shows), and solar noon with the sun's height |
 | 🔆 / 🌙 | The period's numbers: `Day length` or `Night length` |
 | 📷 | Blue and golden hour |
 | 🌔 | The moon (the emoji is tonight's phase) |
@@ -82,7 +82,7 @@ Daylight and Night run in that order. A twilight opens with how it changes the s
 
 **The numbers** open with the change since yesterday (`1m 50s shorter than yesterday (−0.3%)`), then:
 - a `Year:` line with today as a marker on a track from the year's shortest to its longest, linear, both ends labelled (`9h 08m ─●──────── 15h 14m`); a marker, not a fill, reads the same in light and dark mode;
-- the comparison with each extreme (`Shortest Dec 21 · +29m (+5.2%)`);
+- the comparison with each extreme (`Shortest Dec 21: +29m (+5.2%)`);
 - the rank among the year's days (`Longer than 58 of 365 days (16%)`).
 
 In polar years the extremes last weeks, so the rank and the dated extremes are left out.
@@ -96,8 +96,8 @@ In polar years the extremes last weeks, so the rank and the dated extremes are l
 ```
 📊 24 hours
 00 🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦 24
-🟨 Daylight · 8h 59m · 37%
-🟦 Night · 15h 01m · 63%
+🟨 Daylight: 8h 59m (37%)
+🟦 Night: 15h 01m (63%)
 ```
 
 - Two colours on purpose: light (🟨, the sun above the horizon) and dark (🟦, the sun below it). Blue rather than black: a black square all but disappears on a dark-mode background, and yellow and blue stay apart for most colour-blind readers. Twilight counts as dark: the twilights have events of their own, and the night's schedule lists them.

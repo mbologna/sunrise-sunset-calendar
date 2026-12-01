@@ -103,7 +103,7 @@ def test_feed_is_well_formed() -> None:
 def test_calendar_name_is_escaped() -> None:
     ics = feed(location="Foo, Bar; Baz").replace("\r\n ", "")
 
-    assert r"X-WR-CALNAME:🌅 Foo\, Bar\; Baz · Sun & Twilight" in ics
+    assert r"X-WR-CALNAME:🌅 Foo\, Bar\; Baz – Sun & Twilight" in ics
 
 
 def test_every_event_ends_after_it_starts() -> None:
@@ -240,14 +240,14 @@ def test_southern_hemisphere_shortest_day_is_in_june() -> None:
     ics = feed(lat=-33.8688, lon=151.2093, timezone="Australia/Sydney", window_days=0)
 
     daylight = text(events_of_type(ics, "daylight")[0])
-    assert re.search(r"^Shortest Jun 2\d · \+.+\nLongest Dec 2\d · −", daylight, re.M)
+    assert re.search(r"^Shortest Jun 2\d: \+.+\nLongest Dec 2\d: −", daylight, re.M)
 
 
 def test_night_duration_matches_event_span() -> None:
     night = events_of_type(feed(window_days=0), "night")[0]
     minutes = round_int((ical_timestamp(night["DTEND"]) - ical_timestamp(night["DTSTART"])) / 60)
 
-    assert f" {format_duration(minutes * 60)} night · " in night["SUMMARY"]
+    assert f" {format_duration(minutes * 60)} night (" in night["SUMMARY"]
 
 
 def test_supplemental_schedule_lists_only_disabled_types() -> None:
@@ -341,14 +341,14 @@ def test_daylight_shows_change_and_place_in_the_year() -> None:
     assert description.startswith("📊 24 hours\n")
     assert (
         "\n\n☀️ Sun\n"
-        "Sunrise 06:59 · 1m 13s later\n"
-        "Noon 11:54 · 30° high\n"
-        "Sunset 16:49 · 53s earlier\n\n"
+        "Sunrise 06:59, 1m 13s later\n"
+        "Noon 11:54, 30° high\n"
+        "Sunset 16:49, 53s earlier\n\n"
         "🔆 Day length\n"
         "2m 07s shorter than yesterday (−0.4%)\n"
         "Year: 9h 08m ─●──────── 15h 14m\n"
-        "Shortest Dec 21 · +42m (+7.7%)\n"
-        "Longest Jun 21 · −5h 24m (−35%)\n"
+        "Shortest Dec 21: +42m (+7.7%)\n"
+        "Longest Jun 21: −5h 24m (−35%)\n"
         "Longer than 72 of 365 days (20%)\n\n"
     ) in description
     assert "📅" not in description
@@ -470,8 +470,8 @@ def test_tropics_skip_solstice_claims_that_do_not_hold() -> None:
 def test_mid_latitude_solstice_claims() -> None:
     solstice = text(events_of_type(feed(today="2026-12-21", window_days=0), "winter-solstice")[0])
 
-    assert re.search(r"☀️ Sun\nNoon 1\d:\d\d · 25° high\nThe lowest noon sun of the year\n\n", solstice)
-    assert solstice.endswith("🔆 Day length\nThe shortest day: 9h 08m\nLongest Jun 21 · −6h 06m (−40%)")
+    assert re.search(r"☀️ Sun\nNoon 1\d:\d\d, 25° high\nThe lowest noon sun of the year\n\n", solstice)
+    assert solstice.endswith("🔆 Day length\nThe shortest day: 9h 08m\nLongest Jun 21: −6h 06m (−40%)")
     # Facts about other days go on those days; the one other date is the extreme it's compared with
     assert re.findall(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d+", solstice) == ["Jun 21"]
 
@@ -548,15 +548,15 @@ def test_a_sunset_that_crosses_midnight_moves_the_short_way() -> None:
     daylight = text(events_of_type(ics, "daylight")[0])
     assert "🔆 Day length\n48m longer than yesterday (+3.8%)\n" in daylight
     # From ten minutes, to the minute
-    assert "Sunrise 02:07 · 20m earlier\n" in daylight
-    assert "Sunset 00:12 · 28m later\n" in daylight
+    assert "Sunrise 02:07, 20m earlier\n" in daylight
+    assert "Sunset 00:12, 28m later\n" in daylight
 
 
 def test_a_sun_that_only_skims_the_horizon_says_so() -> None:
     """Refraction keeps the sun in view with its centre a little below the horizon: no "-1° up"."""
     ics = feed(lat=78.2232, lon=15.6267, timezone="Arctic/Longyearbyen", today="2026-04-19", window_days=0)
     assert re.search(
-        r"☀️ Sun\n(.+\n)?Noon \d\d:\d\d · \d+° high\nLowest 00:56 · skimming the horizon\n",
+        r"☀️ Sun\n(.+\n)?Noon \d\d:\d\d, \d+° high\nLowest 00:56, skimming the horizon\n",
         text(events_of_type(ics, "daylight")[0]),
     )
 
@@ -573,9 +573,9 @@ def test_a_day_with_one_sunrise_or_sunset_keeps_it() -> None:
     assert last_sunrise["DTEND"] == "20260418T225649Z", "Up until solar midnight"
     # The share is the date's, as the 📊 block gives it: Apr 18 has 22h 21m of daylight, since the
     # event runs into Apr 19
-    assert last_sunrise["SUMMARY"] == "🔆 23h 17m daylight · 94%"
+    assert last_sunrise["SUMMARY"] == "🔆 23h 17m daylight (94%)"
     first_sunset = next(e for e in daylight.values() if e["DTEND"] == "20260824T222904Z")
-    assert first_sunset["SUMMARY"] == "🔆 23h 29m daylight · 100%", "Up since solar midnight, all of Aug 24"
+    assert first_sunset["SUMMARY"] == "🔆 23h 29m daylight (100%)", "Up since solar midnight, all of Aug 24"
     assert [e["DTSTART"] for e in events_of_type(ics, "evening-civil-twilight") if e["DTSTART"].startswith("20260824")]
 
 
@@ -645,7 +645,7 @@ def test_night_gives_the_moonless_window() -> None:
     # A moonrise in the dark sky ends the moonless part
     assert re.search(r"Moonless from 18:\d\d to moonrise \d\d:\d\d\\n", night("2026-11-29"))
     # The Dec 24 full moon at 02:28 falls in the night of Dec 23: a line of its own, after the phase
-    assert re.search(r"Moon\\n\w+ \w+ · \d+% lit\\nFull Moon at 02:28\\n", night("2026-12-23"))
+    assert re.search(r"Moon\\n\w+ \w+\\, \d+% lit\\nFull Moon at 02:28\\n", night("2026-12-23"))
     assert "Next:" not in night("2026-11-15")
     assert r"Moonless sky: none\, moon up" in night("2026-11-24")
     assert "Moonless sky: all the dark hours" in night("2026-11-10")
@@ -659,8 +659,8 @@ def test_moon_emoji_is_mirrored_south_of_the_equator() -> None:
 
     rome = night()
     sydney = night(lat=-33.8688, lon=151.2093, timezone="Australia/Sydney")
-    assert rome["SUMMARY"].startswith("🌒 ") and " night · " in rome["SUMMARY"]
-    assert sydney["SUMMARY"].startswith("🌘 ") and " night · " in sydney["SUMMARY"]
+    assert rome["SUMMARY"].startswith("🌒 ") and " night (" in rome["SUMMARY"]
+    assert sydney["SUMMARY"].startswith("🌘 ") and " night (" in sydney["SUMMARY"]
     assert r"🌘 Moon\nWaxing Crescent" in sydney["DESCRIPTION"]
 
 
@@ -692,7 +692,7 @@ def test_blue_and_golden_hour_come_with_the_daylight_block_without_a_daylight_ev
     assert re.search(
         r"⚓ Nautical\n.+\n\d\d:\d\d–(\d\d:\d\d) 📷 Blue hour\n\u00a0\u00a0Deep, even blue sky\n"
         r"\1–\d\d:\d\d 📷 Golden hour\n\u00a0\u00a0Warm, low light, long shadows\n\n"
-        r"☀️ Sun\nSunrise \d\d:\d\d · .+\nNoon .+\n\n📊 24 hours\n(?:.+\n)+\n🔆 Day length\n",
+        r"☀️ Sun\nSunrise \d\d:\d\d, .+\nNoon .+\n\n📊 24 hours\n(?:.+\n)+\n🔆 Day length\n",
         dawn,
     )
     assert "📷 Golden hour" not in dawn[dawn.find("🔆 Day length") :], "Only the morning"
@@ -703,7 +703,7 @@ def test_blue_and_golden_hour_come_with_the_daylight_block_without_a_daylight_ev
         r"\2–\d\d:\d\d ⚓ Nautical\n",
         dusk,
     )
-    assert re.search(r"\n\n☀️ Sun\nSunset \d\d:\d\d · .+\n\n📊 24 hours\n(?:.+\n)+\n🌙 Night length\n", dusk)
+    assert re.search(r"\n\n☀️ Sun\nSunset \d\d:\d\d, .+\n\n📊 24 hours\n(?:.+\n)+\n🌙 Night length\n", dusk)
 
     # Without evening civil twilight, the evening light stays in the morning schedule, and the
     # nautical twilights say how sunrise and sunset moved
@@ -760,7 +760,7 @@ def test_deep_polar_night_lasts_around_the_clock() -> None:
     assert len(nights) == 5
     for i in range(1, len(nights)):
         assert nights[i - 1]["DTEND"] == nights[i]["DTSTART"], "Nights join up without gaps"
-    assert all(" 24h 00m night · 100%" in n["SUMMARY"] for n in nights)
+    assert all(" 24h 00m night (100%)" in n["SUMMARY"] for n in nights)
     assert r"🌙 Night length\nPolar night: the sun stays below the horizon all day" in nights[3]["DESCRIPTION"]
     assert "this year's nights" not in nights[3]["DESCRIPTION"]
     # The sun climbs past 18° below for 38 minutes, 23:33 to 00:11, then stays under it
@@ -773,9 +773,9 @@ def test_night_length_sits_between_the_years_shortest_and_longest() -> None:
     solstice = text(events_of_type(feed(today="2026-12-21", window_days=0), "night")[0])
     november = text(events_of_type(feed(today="2026-11-15", window_days=0), "night")[0])
 
-    assert re.search(r"^The longest night of the year\nShortest Jun 2\d · \+\d+h \d\dm \(\+\d+%\)$", solstice, re.M)
+    assert re.search(r"^The longest night of the year\nShortest Jun 2\d: \+\d+h \d\dm \(\+\d+%\)$", solstice, re.M)
     assert re.search(
-        r"^Shortest Jun 2\d · \+.+\nLongest Dec 2\d · −\d+m \(−\d\.\d%\)\nLonger than \d+ of 365 nights \(\d+%\)$",
+        r"^Shortest Jun 2\d: \+.+\nLongest Dec 2\d: −\d+m \(−\d\.\d%\)\nLonger than \d+ of 365 nights \(\d+%\)$",
         november,
         re.M,
     )
@@ -821,8 +821,8 @@ def test_moon_events_are_the_principal_phases() -> None:
         ("20261230", "🌗 Last Quarter"),
     ]
     full = text(events_of_type(ics, "full-moon")[0])
-    assert full.startswith("Full Moon at 02:28 · 100% lit\nMoonset ")
-    assert "Supermoon · 356,700 km away\nIt looks 8% larger than an average full moon." in full
+    assert full.startswith("Full Moon at 02:28, 100% lit\nMoonset ")
+    assert "Supermoon, 356,700 km away\nIt looks 8% larger than an average full moon." in full
     # No moon events without moon=1
     assert not events_of_type(feed(today="2026-12-01", window_days=30), "full-moon")
 
@@ -860,7 +860,7 @@ def test_golden_and_blue_hours_are_events_and_leave_the_schedules() -> None:
         "🔵 Evening blue hour",
     ]
     golden = text(events_of_type(photo, "evening-golden-hour")[0])
-    assert "Sun from 6° up to 4° below\nSunset 16:40 · 241° WSW\nMoon down" in golden
+    assert "Sun from 6° up to 4° below\nSunset 16:40, 241° WSW\nMoon down" in golden
 
 
 def test_the_daylight_event_leaves_out_the_hours_with_photo_events() -> None:

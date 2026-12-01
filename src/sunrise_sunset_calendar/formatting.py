@@ -65,7 +65,7 @@ def format_range_bar(seconds: int, shortest: int, longest: int, width: int = 10)
 
 def format_hours_block(timeline: dict, day: LocalDate) -> str:
     """The date's hours as a bar of two-hour cells from midnight to midnight, then each kind of light
-    with its length and share: "00 🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦 24", "🟨 Daylight · 8h 59m · 37%".
+    with its length and share: "00 🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦 24", "🟨 Daylight: 8h 59m (37%)".
 
     A cell shows the light that fills most of it, the brighter on a tie, so an hour of polar daylight
     gets no cell and shows only in the list. Kinds the date lacks are left out of the list: under the
@@ -100,7 +100,7 @@ def format_extremes(
 ) -> list[str]:
     """Today among the year's days (or nights): the shortest and the longest, then its rank.
 
-    "Shortest Dec 21 · +29m (+5.2%)", "Longer than 58 of 365 days (16%)". On the extreme day itself, a
+    "Shortest Dec 21: +29m (+5.2%)", "Longer than 58 of 365 days (16%)". On the extreme day itself, a
     line naming it stands in for the rank and for that extreme.
     """
     texts = S["year"][kind]

@@ -198,7 +198,7 @@ class Strings(TypedDict):
 STRINGS: Strings = {
     # Calendar metadata
     "calendar_prodid": "-//Sun & Twilight Calendar//EN",
-    "calendar_name_format": "🌅 {} · Sun & Twilight",  # {} = location name, or coordinates
+    "calendar_name_format": "🌅 {} – Sun & Twilight",  # {} = location name, or coordinates
     "calendar_description_format": "Daylight, night, twilight and the moon for {0}, times in {1}, computed "
     "from NASA JPL's DE442 ephemeris.",  # {0} = place, {1} = time zone
     "place_named": "{0} ({1}, {2})",  # name, latitude, longitude
@@ -232,8 +232,8 @@ STRINGS: Strings = {
         "evening_nautical": "⚓ Nautical dusk",
         "evening_astronomical": "🌌 Astronomical dusk",
         # The number first, so a cut-off title still shows it; the share is the 📊 block's, of the date
-        "daylight": "🔆 {} daylight · {}",  # {} = length, share
-        "night": "{} {} night · {}",  # {} = moon phase emoji, length, share
+        "daylight": "🔆 {} daylight ({})",  # {} = length, share
+        "night": "{} {} night ({})",  # {} = moon phase emoji, length, share
     },
     # Weekly summary titles, by daylight trend ({} = change over the week)
     "week_titles": {
@@ -291,7 +291,7 @@ STRINGS: Strings = {
     # down (night)
     "hours": {
         "bar": "00 {} 24",  # the cells
-        "line": "{} {} · {} · {}",  # cell, name, length, share: "🟨 Daylight · 8h 59m · 37%"
+        "line": "{} {}: {} ({})",  # cell, name, length, share: "🟨 Daylight: 8h 59m (37%)"
         # Blue, not black, for the night: black vanishes on a dark-mode background, and yellow and blue
         # stay apart for most colour-blind readers
         "cells": {"daylight": "🟨", "night": "🟦"},
@@ -313,15 +313,15 @@ STRINGS: Strings = {
         "year_track": "─",
         "year_marker": "●",
         # Sunrise on the morning event nearest it, sunset on the evening one, both on the Daylight event:
-        # the time, then how far it moved since yesterday ("Sunrise 07:40 · 1m 13s later")
+        # the time, then how far it moved since yesterday ("Sunrise 07:40, 1m 13s later")
         "sunrise": "Sunrise {}",
         "sunset": "Sunset {}",
-        "shifted": "{} · {}",  # the line, the move
-        "sun_peak": "Noon {} · {:d}° high",
-        "sun_low": "Lowest {} · {}",  # under the midnight sun
+        "shifted": "{}, {}",  # the line, the move
+        "sun_peak": "Noon {}, {:d}° high",
+        "sun_low": "Lowest {}, {}",  # under the midnight sun
         "sun_low_up": "{:d}° high",
         "sun_low_skimming": "skimming the horizon",
-        "sun_peak_skimming": "Noon {} · skimming the horizon",
+        "sun_peak_skimming": "Noon {}, skimming the horizon",
         "sun_skimming_all_day": "The sun circles the sky skimming the horizon all day.",
         "midnight_sun": "Midnight sun: the sun doesn't set today.",
         "night_all_day": "Polar night: the sun stays below the horizon all day, so night lasts around the clock.",
@@ -338,15 +338,15 @@ STRINGS: Strings = {
     "year": {
         "daylight": {
             "rank": "Longer than {} of {} days ({})",
-            "shortest": "Shortest {} · {}",
-            "longest": "Longest {} · {}",
+            "shortest": "Shortest {}: {}",
+            "longest": "Longest {}: {}",
             "is_shortest": "The shortest day of the year",
             "is_longest": "The longest day of the year",
         },
         "night": {
             "rank": "Longer than {} of {} nights ({})",
-            "shortest": "Shortest {} · {}",
-            "longest": "Longest {} · {}",
+            "shortest": "Shortest {}: {}",
+            "longest": "Longest {}: {}",
             "is_shortest": "The shortest night of the year",
             "is_longest": "The longest night of the year",
         },
@@ -380,9 +380,9 @@ STRINGS: Strings = {
             "evening_golden": "Sun from 6° up to 4° below",
             "evening_blue": "Sun from 4° to 6° below",
         },
-        "bearing": "{} · {:d}° {}",  # "Sunrise 07:40", azimuth, compass point
+        "bearing": "{}, {:d}° {}",  # "Sunrise 07:40", azimuth, compass point
         "compass": ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"],
-        "moon_up": "Moon up · {:d}% lit",
+        "moon_up": "Moon up, {:d}% lit",
         "moon_down": "Moon down",
         "about": {
             "blue": "The sun just below the horizon leaves only the sky's own blue light, deep and even, a match "
@@ -525,7 +525,7 @@ STRINGS: Strings = {
     "moon_phase_unknown": ("🌙", "🌙", "Moon"),
     # Moon
     "moon": {
-        "current": "{} · {:d}% lit",  # phase name, illumination
+        "current": "{}, {:d}% lit",  # phase name, illumination
         # The moon rising or setting during the night
         "rise": "Moonrise {}",
         "set": "Moonset {}",
@@ -551,11 +551,11 @@ STRINGS: Strings = {
     # that can be seen from the place
     "moon_events": {
         "title": "{} {}",  # emoji, phase name
-        "moment": "{} at {} · {:d}% lit",  # phase name, time, illumination
+        "moment": "{} at {}, {:d}% lit",  # phase name, time, illumination
         # A full moon nearer than 360,000 km or farther than 405,000 km
-        "supermoon": "Supermoon · {:,} km away",
+        "supermoon": "Supermoon, {:,} km away",
         "supermoon_size": "It looks {:d}% larger than an average full moon.",
-        "micromoon": "Micromoon · {:,} km away",
+        "micromoon": "Micromoon, {:,} km away",
         "micromoon_size": "It looks {:d}% smaller than an average full moon.",
         "blue_moon": "A blue moon: the month's second full moon.",
         "about": {
@@ -568,7 +568,7 @@ STRINGS: Strings = {
             "Last Quarter": "Half lit and shrinking, the moon rises around midnight and stays up through the morning.",
         },
         "eclipse_titles": {"Partial": "🌘 Partial lunar eclipse", "Total": "🔴 Total lunar eclipse"},
-        "eclipse_greatest": "Greatest at {} · moon {:d}° up",  # time, the moon's altitude
+        "eclipse_greatest": "Greatest at {}, moon {:d}° up",  # time, the moon's altitude
         "eclipse_partial": "{:d}% of the moon in Earth's shadow",
         "eclipse_total": "The whole moon in Earth's shadow",
         "eclipse_about": {
@@ -606,7 +606,7 @@ STRINGS: Strings = {
         "sunset count the sun's top edge, and the air bends its light over the horizon.",
         "longest_day": "The longest day: {}",
         "shortest_day": "The shortest day: {}",
-        # After the noon line ("Noon 12:10 · 21° high"), what makes the solstice's noon special
+        # After the noon line ("Noon 12:10, 21° high"), what makes the solstice's noon special
         "noon_highest": "The highest noon sun of the year",
         "noon_lowest": "The lowest noon sun of the year",
         "noon_tropics": "In the tropics the sun is highest on two other days of the year, when it passes "
@@ -714,10 +714,10 @@ STRINGS: Strings = {
         "title": "Sun & Twilight Calendar",
         "heading": "🌅 Sun & Twilight Calendar",
         # A preview of today in Rome, in the feed's own words: its 📊 block, then the sun's times
-        "today_heading": "Today in Rome · {}",  # {} = the date
+        "today_heading": "Today in Rome: {}",  # {} = the date
         "today_date_format": "{weekday}, {month_name} {day}, {year}",
-        "today_sun": "🌅 Sunrise {} · 🌇 Sunset {}",
-        "today_light": "First light {} · Last light {}",
+        "today_sun": "🌅 Sunrise {}, 🌇 Sunset {}",
+        "today_light": "First light {}, last light {}",
         "today_dark": "✨ Dark sky {}–{}",
         "today_no_dark": "✨ No dark sky tonight",
         # The generated calendar: one-tap subscribe links first, the URL to copy for any other app
@@ -737,7 +737,7 @@ STRINGS: Strings = {
         "search_location": "Search",
         "location": "Location name",
         "location_placeholder": "e.g. Rome",
-        "location_help": 'Calendar name: "🌅 Your location · Sun & Twilight"',
+        "location_help": 'Calendar name: "🌅 Your location – Sun & Twilight"',
         "latitude": "Latitude",
         "latitude_help": "Decimal degrees, e.g. 41.9028",
         "longitude": "Longitude",
