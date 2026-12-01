@@ -51,18 +51,29 @@ It looks 8% larger than an average full moon.
 
 ## Golden and blue hour
 
-With `photo=1`, golden and blue hour are events of their own, named for their half of the day like the twilights:
+With `photo=1`, golden and blue hour are events of their own, named for their half of the day and laid out like the twilights:
 
 ```
 🟠 Evening golden hour
-Warm, low light, long shadows
-Sun from 6° up to 4° below
-Sunset 16:39, 239° WSW
-Moon down
+🕒 This evening
+👉 15:56–16:58 🟠 Golden hour
+  Warm, low light, long shadows
+  Light lingers in the WSW (241°)
+16:39 ☀️ Sunset
+16:58–17:10 🔵 Blue hour
+  Deep, even blue sky
+
+🌗 Moon
+Below the horizon
+
+ℹ️ About
+The sun sinks from 6° above the horizon to 4° below. …
 ```
 
-- The sun's path, when it crosses both of the period's angles; the sunrise or sunset it surrounds, with its compass bearing, where the light comes from; and the moon: up (with how much is lit), down, or the moonrise or moonset during it.
-- On a day the sun never climbs past 6° there is one golden hour around noon. Where solar midnight bounds a period, it runs from or to solar midnight, and a day golden from start to finish has an all-day event.
+- The schedule lists the blue and golden hours of the event's half of the day and the sunrise or sunset; 👉 marks the event's own, with where the light comes from (the compass point and bearing of the sunrise or sunset).
+- The moon during it: up (with how much is lit), below the horizon, or its rise or set.
+- About opens with the sun's path, when it crosses both of the period's angles.
+- On a day the sun never climbs past 6° there is one golden hour around noon (`🕒 Today`); the morning and evening schedules list it too. Where solar midnight bounds a period, it runs from or to solar midnight, and a day golden from start to finish has an all-day event.
 
 ## Descriptions
 

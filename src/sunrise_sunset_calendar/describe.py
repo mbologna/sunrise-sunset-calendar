@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from typing import TypedDict
 
@@ -790,31 +791,61 @@ def compass_point(azimuth: float) -> str:
     return points[round_int(azimuth / 22.5) % len(points)]
 
 
-def photo_text(group: str, kind: str, start: int | None, end: int | None, ev: dict, place: Place) -> tuple[str, str]:
-    """A golden or blue hour's event: what the light does, the sun's path through it, where the sun rises or
-    sets, the moon, and what the light is good for. start and end are None where solar midnight bounds it."""
+def photo_text(
+    group: str, kind: str, start: int | None, end: int | None, ev: dict, place: Place, phase: str
+) -> tuple[str, str]:
+    """A golden or blue hour's event, laid out like a twilight's: a schedule of its part of the day's blue and
+    golden hours and the sunrise or sunset, its own entry marked with what the light does and where it comes
+    from; the moon during it (phase is the day's, for the emoji); then the sun's path, what the light is and
+    what it is good for. start and end are None where solar midnight bounds it."""
     texts = S["photo"]
     key = f"{group}_{kind}"
-    whole_day = start is None and end is None
-    lines = [S["light"]["all_day"] if whole_day else S["light"][f"{kind}_note"]]
-    if start is not None and end is not None:
-        lines.append(texts["path"][key])
-    # Where to look: the light comes from the sunrise or sunset point
+    indent = S["schedule"]["indent"]
+    # Where to look: the light comes from the sunrise or sunset point; a midday golden hour spans both
     instant = {"morning": "sunrise", "evening": "sunset"}.get(group)
-    if instant is not None and ev[instant] is not None:
-        azimuth = ev[f"{instant}_azimuth"]
-        crossing = (S["labels"]["sunrise"] if instant == "sunrise" else S["labels"]["sunset"]).format(
-            format_local(ev[instant])
-        )
-        lines.append(texts["bearing"].format(crossing, round_int(azimuth) % 360, compass_point(azimuth)))
+    entries: list[tuple[float, str]] = []
+    for name in [instant] if instant is not None else ["sunrise", "sunset"]:
+        if ev[name] is not None:
+            line = S["schedule"]["entry"].format(format_local(ev[name]), S["schedule_names"][name])
+            entries.append((ev[name], line + "\n"))
+    # A golden hour around noon joins both halves of the day: the morning and evening schedules list it,
+    # and its own lists the whole day
+    groups = {"morning": ("morning", "midday"), "evening": ("midday", "evening")}.get(
+        group, ("morning", "midday", "evening")
+    )
+    for g, k, a, b in grouped_light_periods(ev):
+        if g not in groups:
+            continue
+        own = g == group and k == kind
+        notes = [S["light"][f"{k}_note"]]
+        if own and instant is not None and ev[instant] is not None:
+            azimuth = ev[f"{instant}_azimuth"]
+            light = S["own_entry"]["light_morning" if group == "morning" else "light_evening"]
+            notes.append(light.format(compass_point(azimuth), round_int(azimuth) % 360))
+        entry = schedule_entry(a, b, texts["entries"][k], ("\n" + indent).join(notes))
+        entries.append((a if a is not None else -math.inf, (S["schedule"]["own"] if own else "") + entry))
+    entries.sort(key=lambda e: e[0])
+    header = S["headers"][{"morning": "today", "evening": "tonight"}.get(group, "midday")]
+    parts = [header + "\n" + "".join(e[1] for e in entries).rstrip("\n")]
+
+    whole_day = start is None and end is None
     if not whole_day:
         noon = ev["solar_noon"]
         a = start if start is not None else noon - 43200
         b = end if end is not None else noon + 43200
         moon = moon_rise_set(a, b, place)
+        lines = []
         if not moon["events"]:
             up = texts["moon_up"].format(round_int(moon_illumination(a))) if moon["up_at_start"] else None
             lines.append(up or texts["moon_down"])
         for event, at in moon["events"]:
             lines.append((S["moon"]["rise"] if event == "rise" else S["moon"]["set"]).format(format_local(at)))
-    return texts["titles"][key], "\n".join(lines) + "\n\n" + S["headers"]["about"] + "\n" + texts["about"][kind]
+        parts.append(S["headers"]["moon"].format(moon_phase_emoji(phase, place.lat)) + "\n" + "\n".join(lines))
+
+    # The usual path only on a day the sun crosses both of the period's angles
+    if whole_day:
+        path = S["light"]["all_day"] + " "
+    else:
+        path = texts["path"][key] + " " if start is not None and end is not None else ""
+    parts.append(S["headers"]["about"] + "\n" + path + texts["about"][kind])
+    return texts["titles"][key], "\n\n".join(parts)

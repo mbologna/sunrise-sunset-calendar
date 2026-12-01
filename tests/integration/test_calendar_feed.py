@@ -711,11 +711,12 @@ def test_twilight_events_open_at_their_schedule() -> None:
         ALL_TYPES,
         {"civil": True, "nautical": False, "astro": False, "daylight": False},
         {"civil": False, "nautical": True, "astro": True, "daylight": True},
+        {"civil": True, "nautical": False, "astro": False, "daylight": False, "photo": True},
     ],
 )
-def test_every_twilight_event_points_at_itself_in_its_schedule(enabled: dict[str, bool]) -> None:
+def test_every_twilight_and_photo_event_points_at_itself_in_its_schedule(enabled: dict[str, bool]) -> None:
     ics = feed(today="2026-11-15", window_days=1, enabled=enabled)
-    twilights = [e for e in events(ics) if "-twilight-" in e["UID"]]
+    twilights = [e for e in events(ics) if "-twilight-" in e["UID"] or "-hour-" in e["UID"]]
     assert twilights
     for event in twilights:
         description = text(event)
@@ -972,8 +973,39 @@ def test_golden_and_blue_hours_are_events_and_leave_the_schedules() -> None:
         "🟠 Evening golden hour",
         "🔵 Evening blue hour",
     ]
+    # Laid out like a twilight: the evening's light and the sunset, its own entry marked with where the
+    # light comes from; the moon; the sun's path opening About
     golden = text(events_of_type(photo, "evening-golden-hour")[0])
-    assert "Sun from 6° up to 4° below\nSunset 16:40, 241° WSW\nMoon down" in golden
+    assert re.match(
+        r"🕒 This evening\n👉 \d\d:\d\d–(\d\d:\d\d) 🟠 Golden hour\n\u00a0\u00a0Warm, low light, long shadows\n"
+        r"\u00a0\u00a0Light lingers in the WSW \(241°\)\n16:40 ☀️ Sunset\n\1–\d\d:\d\d 🔵 Blue hour\n"
+        r"\u00a0\u00a0Deep, even blue sky\n\n🌖 Moon\nBelow the horizon\n\n"
+        r"ℹ️ About\nThe sun sinks from 6° above the horizon to 4° below\. ",
+        golden,
+    )
+    blue = text(events_of_type(photo, "morning-blue-hour")[0])
+    assert re.match(r"🕒 This morning\n👉 \S+ 🔵 Blue hour\n.+\n.+\n\S+ 🟠 Golden hour\n.+\n\S+ ☀️ Sunrise\n\n", blue)
+
+
+def test_a_midday_golden_hour_joins_both_halves_of_the_day() -> None:
+    """Tromsø in late November: the sun never climbs past 6°, so one golden hour spans the sunrise and the sunset."""
+    tromso = {"lat": 69.65, "lon": 18.96, "timezone": "Europe/Oslo", "window_days": 0, "today": "2026-11-27"}
+    ics = feed(enabled=CIVIL_PHOTO, **tromso)
+    golden = text(events_of_type(ics, "golden-hour")[0])
+    assert re.match(
+        r"🕒 Today\n\S+ 🔵 Blue hour\n.+\n👉 \S+ 🟠 Golden hour\n\u00a0\u00a0Warm, low light, long shadows\n"
+        r"\S+ ☀️ Sunrise\n\S+ ☀️ Sunset\n\S+ 🔵 Blue hour\n.+\n\n\S+ Moon\n",
+        golden,
+    )
+    assert "ℹ️ About\nThe sun stays under 6° above the horizon all day. " in golden
+    # The morning's schedule runs on through it to the sunrise, the evening's from it
+    assert re.search(
+        r"👉 \S+ 🔵 Blue hour\n.+\n.+\n\S+ 🟠 Golden hour\n.+\n\S+ ☀️ Sunrise\n",
+        text(events_of_type(ics, "morning-blue-hour")[0]),
+    )
+    assert re.match(
+        r"🕒 This evening\n\S+ 🟠 Golden hour\n.+\n\S+ ☀️ Sunset\n👉 ", text(events_of_type(ics, "evening-blue-hour")[0])
+    )
 
 
 def test_the_daylight_event_leaves_out_the_hours_with_photo_events() -> None:

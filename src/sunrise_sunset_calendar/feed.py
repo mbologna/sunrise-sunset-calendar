@@ -336,7 +336,7 @@ def photo_events(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
     events = []
     noon = c["ev"]["solar_noon"]
     for group, kind, start, end in grouped_light_periods(c["ev"]):
-        title, text = photo_text(group, kind, start, end, c["ev"], f.o.place)
+        title, text = photo_text(group, kind, start, end, c["ev"], f.o.place, c["night"]["moon"]["phase_name"])
         if start is None and end is None:
             dates = all_day(day)
         else:

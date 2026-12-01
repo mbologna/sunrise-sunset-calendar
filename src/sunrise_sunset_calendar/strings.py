@@ -273,6 +273,7 @@ STRINGS: Strings = {
         # Schedules (times only, in time order)
         "today": "🕒 This morning",  # on the morning twilight carrying the daylight
         "tonight": "🕒 This evening",  # on the evening twilights
+        "midday": "🕒 Today",  # on a golden hour around noon, the sun never climbing past 6°
         # On the Night event: this evening's twilights (without twilight events), the dark sky, and
         # tomorrow morning's twilights
         "night_schedule": "🕒 Tonight",
@@ -369,18 +370,20 @@ STRINGS: Strings = {
             "evening_golden": "🟠 Evening golden hour",
             "evening_blue": "🔵 Evening blue hour",
         },
-        # The sun's path through the period, when it crosses both of its angles
+        # In their schedules, with the titles' emoji
+        "entries": {"blue": "🔵 Blue hour", "golden": "🟠 Golden hour"},
+        # The sun's path through the period, opening About when it crosses both of its angles
         "path": {
-            "morning_blue": "Sun from 6° to 4° below",
-            "morning_golden": "Sun from 4° below to 6° up",
-            "midday_golden": "Sun stays under 6° up all day",
-            "evening_golden": "Sun from 6° up to 4° below",
-            "evening_blue": "Sun from 4° to 6° below",
+            "morning_blue": "The sun climbs from 6° to 4° below the horizon.",
+            "morning_golden": "The sun climbs from 4° below the horizon to 6° above.",
+            "midday_golden": "The sun stays under 6° above the horizon all day.",
+            "evening_golden": "The sun sinks from 6° above the horizon to 4° below.",
+            "evening_blue": "The sun sinks from 4° to 6° below the horizon.",
         },
-        "bearing": "{}, {:d}° {}",  # "Sunrise 07:40", azimuth, compass point
         "compass": ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"],
-        "moon_up": "Moon up, {:d}% lit",
-        "moon_down": "Moon down",
+        # Under the moon's header: up all through the period, below the horizon, or its rise or set
+        "moon_up": "Up, {:d}% lit",
+        "moon_down": "Below the horizon",
         "about": {
             "blue": "The sun just below the horizon leaves only the sky's own blue light, deep and even, a match "
             "for city lights, if the weather allows. Good for: cityscapes and long exposures.",
