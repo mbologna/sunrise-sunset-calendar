@@ -14,7 +14,6 @@ from .astronomy import (
     moon_position,
     moon_rise_set,
     sun_events,
-    sun_position,
 )
 from .clock import LocalDate
 from .formatting import (
@@ -787,7 +786,7 @@ def photo_text(group: str, kind: str, start: int | None, end: int | None, ev: di
     # Where to look: the light comes from the sunrise or sunset point
     instant = {"morning": "sunrise", "evening": "sunset"}.get(group)
     if instant is not None and ev[instant] is not None:
-        _, azimuth, _ = sun_position(ev[instant], place)
+        azimuth = ev[f"{instant}_azimuth"]
         crossing = (S["labels"]["sunrise"] if instant == "sunrise" else S["labels"]["sunset"]).format(
             format_local(ev[instant])
         )

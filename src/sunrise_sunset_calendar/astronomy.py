@@ -74,8 +74,9 @@ DAY = 86400
 # Unix timestamps of risings and of settings, each sorted
 Crossings = tuple[np.ndarray, np.ndarray]
 
-# One search at a time: they hold the GIL anyway, and each takes tens of megabytes while it runs
-_SEARCH_LOCK = threading.Lock()
+# One search at a time: they hold the GIL anyway, and each takes tens of megabytes while it runs.
+# Reentrant, so a search can build on another cached one.
+_SEARCH_LOCK = threading.RLock()
 
 
 def _searched[F: Callable[..., Any]](maxsize: int) -> Callable[[F], F]:
@@ -134,6 +135,12 @@ def _year_span(year: int, margin: int) -> tuple[int, int]:
 _MOON_SEARCH_LIMIT = 60.0
 _SUN_SEARCH_LIMIT = 85.0
 _SAMPLE = 600
+# A lower horizon moves a moonrise earlier, and a moonset later, by under an hour at the most allowed
+# height (2.8° of dip) up to 55° of latitude; the bracket allows twice that. It is 12 times a sample
+# interval wide, so the refinement takes more steps.
+_DIP_SHIFT = 2 * 3600
+_DIP_MARGIN = 5.0
+_DIP_ITERATIONS = 16
 # Samples per skyfield call. A year's 61,000 at once take over 100 MB, and
 # larger chunks leave more freed memory with the allocator: 256 keeps the
 # peak near 70 MB for a little more time.
@@ -155,11 +162,26 @@ def _sampled_crossings(height: Callable[[np.ndarray], np.ndarray], grid: np.ndar
     a row has its value halved, so the search doesn't stall where the body skims the altitude.
     """
     i = np.nonzero(np.signbit(sampled[:-1]) != np.signbit(sampled[1:]))[0]
-    a, b, fa, fb = grid[i], grid[i + 1], sampled[i], sampled[i + 1]
-    rising = np.signbit(fa)
-    replaced_a = np.zeros(len(i), dtype=bool)
-    replaced_b = np.zeros(len(i), dtype=bool)
-    for _ in range(8):
+    rising = np.signbit(sampled[i])
+    x = _refine(height, grid[i], grid[i + 1], sampled[i], sampled[i + 1])
+    return x[rising], x[~rising]
+
+
+def _refine(
+    height: Callable[[np.ndarray], np.ndarray],
+    a: np.ndarray,
+    b: np.ndarray,
+    fa: np.ndarray,
+    fb: np.ndarray,
+    iterations: int = 8,
+) -> np.ndarray:
+    """Where height crosses zero in each bracket [a, b], fa and fb its values at the ends, of opposite signs.
+
+    The Illinois variant of regula falsi: an endpoint kept twice in a row has its value halved.
+    """
+    replaced_a = np.zeros(len(a), dtype=bool)
+    replaced_b = np.zeros(len(a), dtype=bool)
+    for _ in range(iterations):
         x = a - fa * (b - a) / (fb - fa)
         fx = height(x)
         on_a = np.signbit(fx) == np.signbit(fa)
@@ -168,8 +190,7 @@ def _sampled_crossings(height: Callable[[np.ndarray], np.ndarray], grid: np.ndar
         a, fa = np.where(on_a, x, a), np.where(on_a, fx, fa)
         b, fb = np.where(on_a, b, x), np.where(on_a, fb, fx)
         replaced_a, replaced_b = on_a, ~on_a
-    x = a - fa * (b - a) / (fb - fa)
-    return x[rising], x[~rising]
+    return a - fa * (b - a) / (fb - fa)
 
 
 # Sampling skips what moves a rise or set by far less than a millisecond, as
@@ -271,10 +292,25 @@ def _solar_year(
     return _unix(transits), dec.degrees, crossings
 
 
+@_searched(maxsize=256)
+def _horizon_azimuths(lat: float, lon: float, year: int, horizon: float) -> Crossings:
+    """The sun's azimuth, in degrees from north, at each sunrise and sunset of _solar_year(), in one call."""
+    rises, sets = _solar_year(lat, lon, year, horizon)[2][horizon]
+    observer = _EARTH + wgs84.latlon(lat, lon)
+
+    def azimuths(unix: np.ndarray) -> np.ndarray:
+        if not len(unix):
+            return np.empty(0)
+        return observer.at(_times(unix)).observe(_SUN).apparent().altaz()[1].degrees
+
+    return azimuths(rises), azimuths(sets)
+
+
 def calculate_sun_times(
     y: int, m: int, d: int, lat: float, lon: float, utc_offset: float, horizon: float = SUNRISE_ALTITUDE
 ) -> dict:
-    """Sun times for one date as day fractions in a fixed UTC offset, plus day length and declination.
+    """Sun times for one date as day fractions in a fixed UTC offset, plus day length, declination, and
+    the sun's azimuth at sunrise and sunset.
 
     Sunrise and sunset are the sun's centre at horizon degrees (Place.horizon).
     """
@@ -324,6 +360,9 @@ def calculate_sun_times(
                 rise = float(rises[noon_rise])
             if set_ is None and noon_set > first_set:
                 set_ = float(sets[noon_set - 1])
+            rise_azimuths, set_azimuths = _horizon_azimuths(float(lat), float(lon), _utc_year(target), horizon)
+            result["sunrise_azimuth"] = None if rise is None else float(rise_azimuths[np.searchsorted(rises, rise)])
+            result["sunset_azimuth"] = None if set_ is None else float(set_azimuths[np.searchsorted(sets, set_)])
         result[f"{begin}_frac"] = frac(rise)
         result[f"{end}_frac"] = frac(set_)
 
@@ -368,6 +407,8 @@ def sun_events(day: LocalDate, place: Place) -> dict:
         utc_offset=offset,
         # How far the observer's height lowers the horizon, in degrees
         dip=place.dip,
+        sunrise_azimuth=calc["sunrise_azimuth"],
+        sunset_azimuth=calc["sunset_azimuth"],
     )
     return events
 
@@ -525,20 +566,44 @@ def lunar_eclipses_between(start: int, stop: int) -> list[dict]:
 def _moon_year(lat: float, lon: float, year: int, dip: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
     """Moonrises and moonsets of a UTC year and 31 days either side: their times, in order, and which are rises.
 
-    skyfield's search knows only the moon's own horizon: below a horizon dip degrees lower, the altitude
-    is sampled.
+    skyfield's search knows only the moon's own horizon. Below a horizon dip degrees lower the moon rises
+    earlier and sets later, within _DIP_SHIFT of each crossing it finds, where the altitude is refined.
+    Nearer the latitudes where the moon skims the horizon (a lower horizon can show one that never
+    reaches the usual one), or where a crossing's bracket doesn't hold, the altitude is sampled.
     """
     observer = _EARTH + wgs84.latlon(lat, lon)
     start, stop = _year_span(year, 31 * DAY)
-    if abs(lat) < _MOON_SEARCH_LIMIT and dip == 0:
+    rises = sets = None
+    if abs(lat) < _MOON_SEARCH_LIMIT:
         rises, sets = _hour_angle_crossings(observer, _MOON, start, stop, None)
-    else:
+    if rises is not None and sets is not None and dip > 0:
+        if abs(lat) < _MOON_SEARCH_LIMIT - _DIP_MARGIN:
+            rises, sets = _lowered(_moon_height(observer, dip), rises, sets)
+        else:
+            rises = sets = None
+    if rises is None or sets is None:
         height = _moon_height(observer, dip)
         grid = np.arange(start, stop + _SAMPLE, _SAMPLE, dtype=float)
         rises, sets = _sampled_crossings(height, grid, height(grid))
     times = np.concatenate([rises, sets])
     order = np.argsort(times)
     return times[order], (np.arange(len(times)) < len(rises))[order]
+
+
+def _lowered(
+    height: Callable[[np.ndarray], np.ndarray], rises: np.ndarray, sets: np.ndarray
+) -> Crossings | tuple[None, None]:
+    """Risings and settings through a lower horizon (height), from those through the usual one: each
+    rising refined in the _DIP_SHIFT before it, each setting in the _DIP_SHIFT after. (None, None) when
+    a bracket doesn't hold, the body above the lower horizon at its start or below it at its end."""
+    before, after = rises - _DIP_SHIFT, sets + _DIP_SHIFT
+    at_rises, at_sets, at_before, at_after = (height(t) for t in (rises, sets, before, after))
+    if np.any(at_before >= 0) or np.any(at_rises < 0) or np.any(at_sets < 0) or np.any(at_after >= 0):
+        return None, None
+    return (
+        _refine(height, before, rises, at_before, at_rises, _DIP_ITERATIONS),
+        _refine(height, sets, after, at_sets, at_after, _DIP_ITERATIONS),
+    )
 
 
 def moon_rise_set(start: int, stop: int, place: Place) -> dict:

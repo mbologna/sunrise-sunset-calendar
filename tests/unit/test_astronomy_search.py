@@ -116,3 +116,31 @@ def test_height_brings_sunrise_earlier_and_sunset_later() -> None:
     (_, sea_set), (_, sea_rise) = moon_sea["events"]
     (_, cliff_set), (_, cliff_rise) = moon_cliff["events"]
     assert cliff_set > sea_set and cliff_rise < sea_rise
+
+
+@pytest.mark.parametrize("lat", [41.9, 57.0])
+def test_a_lower_horizons_moonrises_match_sampling(lat: float) -> None:
+    # Up to 55° the fast search's crossings are refined onto the lower horizon; above, it is sampled
+    dip = Place(lat, 12.5, 300).dip
+    times, _ = astronomy._moon_year(lat, 12.5, 2027, dip)
+    observer = astronomy._EARTH + wgs84.latlon(lat, 12.5)
+    start, stop = astronomy._year_span(2027, 31 * astronomy.DAY)
+    height = astronomy._moon_height(observer, dip)
+    grid = np.arange(start, stop + astronomy._SAMPLE, astronomy._SAMPLE, dtype=float)
+    sampled = np.sort(np.concatenate(astronomy._sampled_crossings(height, grid, height(grid))))
+    assert len(times) == len(sampled)
+    assert np.max(np.abs(times - sampled)) < 0.001
+
+
+def test_a_bracket_that_does_not_hold_falls_back() -> None:
+    always_up = lambda unix: np.ones_like(unix)  # noqa: E731
+    assert astronomy._lowered(always_up, np.array([1e9]), np.array([1e9 + 3600])) == (None, None)
+
+
+def test_sunrise_and_sunset_azimuths() -> None:
+    place = Place(41.9028, 12.4964)
+    with clock.use_zone("Europe/Rome"):
+        events = astronomy.sun_events(clock.LocalDate.parse("2026-11-30", clock.zone("Europe/Rome")), place)
+    for instant in ("sunrise", "sunset"):
+        _, azimuth, _ = astronomy.sun_position(events[instant], place)
+        assert events[f"{instant}_azimuth"] == pytest.approx(azimuth, abs=0.01)
