@@ -1,8 +1,18 @@
 # sunrise-sunset-calendar
 
 [![CI](https://github.com/mbologna/sunrise-sunset-calendar/actions/workflows/ci.yml/badge.svg)](https://github.com/mbologna/sunrise-sunset-calendar/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/Python-3.15-blue.svg)](https://www.python.org/)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](#licence)
+[![coverage gate](https://img.shields.io/badge/coverage%20gate-%E2%89%A598%25-brightgreen)](pyproject.toml)
+[![release](https://img.shields.io/github/v/release/mbologna/sunrise-sunset-calendar?sort=semver)](https://github.com/mbologna/sunrise-sunset-calendar/releases)
+[![Python](https://img.shields.io/badge/python-%E2%89%A53.15-blue?logo=python&logoColor=white)](pyproject.toml)
+[![image](https://img.shields.io/badge/image-ghcr.io%2Fmbologna%2Fsunrise--sunset--calendar-blue?logo=docker&logoColor=white)](https://github.com/mbologna/sunrise-sunset-calendar/pkgs/container/sunrise-sunset-calendar)
+[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![Checked with mypy](https://www.mypy-lang.org/static/mypy_badge.svg)](https://mypy-lang.org/)
+[![security: bandit](https://img.shields.io/badge/security-bandit-yellow.svg)](https://github.com/PyCQA/bandit)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)
+[![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovatebot)](https://docs.renovatebot.com/)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-%23FE5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/)
+[![Copier](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/copier-org/copier/master/img/badge/badge-grayscale-inverted-border-orange.json)](https://github.com/mbologna/python-app-template)
 
 An [iCalendar](https://en.wikipedia.org/wiki/ICalendar) feed of daylight, night, twilight, golden and blue hour and the moon for any coordinates, computed from NASA JPL's [DE442 ephemeris](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de442_tech-comments.txt) with [skyfield](https://rhodesmill.org/skyfield/). Google Calendar, Apple Calendar and Outlook subscribe to it; a web page builds the URL. Unlike printable sun tables or city-only apps, it is a feed for any place, polar days and nights included.
 
@@ -195,7 +205,55 @@ Time zones come from the pinned [`tzdata`](https://pypi.org/project/tzdata/) pac
 - [doc/events.md](doc/events.md): the events in detail.
 - [doc/development.md](doc/development.md): working on the code, the golden corpus, CI and releases.
 - `main` is what runs: each push that changes the image deploys it. Releases are a weekly changelog of [GitHub Releases](https://github.com/mbologna/sunrise-sunset-calendar/releases).
+- skyfield is MIT, like the code, and the DE442 ephemeris is a work of NASA JPL.
+
+## Development
+
+```sh
+uv run pytest                     # in parallel (-n auto), with the coverage gate from pyproject.toml
+uv run ruff check . && uv run ruff format --check .
+uv run pre-commit install         # the same checks before each commit
+docker build -t sunrise-sunset-calendar .
+```
+
+`tests/golden/` holds recorded feeds, pages and JSON responses, and the tests
+compare every byte; `uv run python -m tests.golden.make_corpus` records them
+again when the output changes on purpose.
+[doc/development.md](doc/development.md) has the details.
+
+Dependencies resolve only to releases at least 7 days old (`exclude-newer`
+in `pyproject.toml`), and the image installs exactly what `uv.lock` pins.
+To take a CVE fix released less than 7 days ago, add the package to
+`exclude-newer-package` as `<name> = false`, run `uv lock`, and remove the
+entry once the release is a week old.
+
+The skeleton (Dockerfile, CI, lint and test configuration) comes from
+[python-app-template](https://github.com/mbologna/python-app-template);
+Renovate proposes its updates as pull requests.
+
+## Why not an existing tool
+
+Printable sun tables and city-only apps cover part of this. This is a
+calendar feed for any coordinates, polar days and nights included, that
+Google Calendar, Apple Calendar and Outlook subscribe to.
+
+## Versioning
+
+Every push to main that changes the image publishes it as `latest` and
+`sha-<commit>` and deploys it, by digest, to the Cloud Run service.
+The `sha-*` images are the rollback window.
+
+Releases are the git tags `vX.Y.Z` and their GitHub Releases, a changelog
+of what main already deployed. They follow SemVer:
+[auto-release](https://github.com/mbologna/auto-release) tags them from the
+Conventional Commit types (`feat` minor; `fix`, `perf`, `revert` patch; a
+breaking change major). A weekly CI run (Monday 06:00 UTC) tags the next
+version when such a commit landed, or a maintenance patch when dependency
+updates are waiting; a CVE fix releases on the push that brings it. A tag
+builds no image. `version` in `pyproject.toml` is a placeholder and stays
+`0.0.0`. See the
+[versioning standard](https://github.com/mbologna/.github/blob/main/VERSIONING.md).
 
 ## Licence
 
-The code is MIT ([LICENSE](LICENSE)). skyfield is MIT too, and the DE442 ephemeris is a work of NASA JPL.
+MIT: see [LICENSE](LICENSE).
