@@ -25,9 +25,9 @@ How the feed's events are built: what each one spans, what its description says 
 - Sunrise and sunset are when the sun's top edge crosses the horizon, allowing for refraction. From a height (`elev`) the horizon lies lower, so the sun rises earlier and sets later, and the calendar's description and Daylight's About say so; twilight keeps its angles.
 - A date's events belong to the solar day whose transit (solar noon) falls nearest the date's local noon; the day runs from the solar midnight before it to the one after, so each crossing belongs to one day.
 - All-day events, on their local date, whatever event types the feed includes:
-  - weekly summaries from Sunday to Saturday: the drift of sunrise and sunset, the change in daylight, the moon's principal phases;
   - equinoxes and solstices, named by the local season, with the exact moment and facts for the location;
   - days when something changes: sunrises or sunsets turning earlier or later, 12 hours of daylight, the start of each meteorological season (outside the tropics), and the start and end of midnight sun, polar night and fully dark nights.
+- With daylight and night (`daynight=1`), a weekly summary runs all day from Sunday to Saturday: the drift of sunrise and sunset, the change in daylight, the moon's principal phases.
 - An event states facts about its own day only; a fact about another day gets an event on that day.
 - The calendar's description gives the location's daylight range, midnight sun, polar night and white nights.
 
