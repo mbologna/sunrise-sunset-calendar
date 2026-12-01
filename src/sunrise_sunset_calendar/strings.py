@@ -273,12 +273,12 @@ STRINGS: Strings = {
     # 🔆 daylight, 🌙 night, the phase emoji the moon, 🕒 a schedule, 📷 photo light
     "headers": {
         "hours": "📊 {} hours, midnight to midnight",  # {} = the date's hours: 24, or 23 or 25 across a DST change
-        # The numbers on the Daylight and Night events, headed by the period's name, then when it runs and
-        # its length: "🌙 Night 16:39–07:43 (15h 04m)". "Night length" would not fit a popup line
+        # The numbers on the Daylight and Night events, headed by the period's name and when it runs:
+        # "🌙 Night 16:39–07:43". No length: the night's, sunset to sunrise, would sit right under the 📊
+        # block's night in the date, a minute apart
         "day_length": "🔆 Daylight",
         "night_length": "🌙 Night",
-        # The length is the title's; the times show whole minutes, so subtracting them can be a minute off
-        "length_range": "{} {}–{} ({})",  # header, start, end, length
+        "length_range": "{} {}–{}",  # header, start, end
         "about": "ℹ️ About",
         "moon": "{} Moon",  # {} = moon phase emoji
         "sun": "☀️ Sun",

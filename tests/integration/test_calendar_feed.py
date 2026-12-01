@@ -260,7 +260,7 @@ def test_supplemental_schedule_lists_only_disabled_types() -> None:
     )
     assert re.search(r"^\d\d:\d\d–\d\d:\d\d ⚓ Nautical\n\u00a0\u00a0Horizon appears as stars fade$", dawn, re.M)
     assert re.search(
-        r"\n\n🔆 Daylight \d\d:\d\d–\d\d:\d\d \(\d+h \d\dm\)\n\d+m \d\ds shorter than yesterday \(−0\.\d%\)\nYear: ",
+        r"\n\n🔆 Daylight \d\d:\d\d–\d\d:\d\d\n\d+m \d\ds shorter than yesterday \(−0\.\d%\)\nYear: ",
         dawn,
     )
     # The event itself, with where its light is and what ends it, then the sunrise it leads to
@@ -302,18 +302,17 @@ def test_own_entry_notes_need_a_sun_crossing_and_an_end() -> None:
     assert "22:28 ☀️ Sunset\n22:28–00:40 🌇 Civil\n\u00a0\u00a0Light lingers in the NNW (329°)\n\n" in dusk
 
 
-def test_day_and_night_lengths_say_when_they_run() -> None:
+def test_day_and_night_say_when_they_run() -> None:
     civil_only = {"civil": True, "nautical": False, "astro": False, "daylight": False}
     ics = feed(lat=45.6894, lon=9.56, today="2026-12-01", window_days=0, enabled=civil_only)
-    # The length is the title's: sunrise 07:41:54 and sunset 16:39:19 make 8h 57m, though the times show 8h 58m
-    assert "\n🔆 Daylight 07:41–16:39 (8h 57m)\n" in text(events_of_type(ics, "morning-civil-twilight")[0])
-    assert "\n🌙 Night 16:39–07:43 (15h 04m)\n" in text(events_of_type(ics, "evening-civil-twilight")[0])
+    assert "\n🔆 Daylight 07:41–16:39\n" in text(events_of_type(ics, "morning-civil-twilight")[0])
+    assert "\n🌙 Night 16:39–07:43\n" in text(events_of_type(ics, "evening-civil-twilight")[0])
     # Polar night runs round the clock: no times; on the eve, solar noon ends it
     tromso = {"lat": 69.65, "lon": 18.96, "timezone": "Europe/Oslo", "window_days": 0}
     polar = text(events_of_type(feed(today="2026-12-15", **tromso), "night")[0])
     assert "\n🌙 Night\nPolar night: " in polar
     eve = text(events_of_type(feed(today="2026-11-27", **tromso), "night")[0])
-    assert re.search(r"\n🌙 Night 11:41–11:\d\d \(23h \d\dm\)\nThe sun stays below the horizon all day tomorrow", eve)
+    assert re.search(r"\n🌙 Night 11:41–11:\d\d\nThe sun stays below the horizon all day tomorrow", eve)
 
 
 def test_daylight_only_calendar_still_lists_every_twilight() -> None:
@@ -396,7 +395,7 @@ def test_daylight_shows_change_and_place_in_the_year() -> None:
         "Sunrise 06:59, 1m 13s later\n"
         "Noon 11:54, 30° high\n"
         "Sunset 16:49, 53s earlier\n\n"
-        "🔆 Daylight 06:59–16:49 (9h 50m)\n"
+        "🔆 Daylight 06:59–16:49\n"
         "2m 07s shorter than yesterday (−0.4%)\n"
         "Year: 9h 08m –●–––––––– 15h 14m\n"
         "Shortest Dec 21: +42m (+7.7%)\n"
@@ -598,7 +597,7 @@ def test_a_sunset_that_crosses_midnight_moves_the_short_way() -> None:
     ics = feed(lat=78.2232, lon=15.6267, timezone="Arctic/Longyearbyen", today="2026-04-17", window_days=0)
 
     daylight = text(events_of_type(ics, "daylight")[0])
-    assert "🔆 Daylight 02:07–00:12 (22h 05m)\n48m longer than yesterday (+3.8%)\n" in daylight
+    assert "🔆 Daylight 02:07–00:12\n48m longer than yesterday (+3.8%)\n" in daylight
     # From ten minutes, to the minute
     assert "Sunrise 02:07, 20m earlier\n" in daylight
     assert "Sunset 00:12, 28m later\n" in daylight
