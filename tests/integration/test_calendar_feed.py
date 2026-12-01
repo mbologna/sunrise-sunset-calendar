@@ -197,7 +197,7 @@ def test_midnight_sun_has_all_day_daylight_and_no_twilight() -> None:
     daylight = events_of_type(ics, "daylight")[0]
     length = ical_timestamp(daylight["DTEND"]) - ical_timestamp(daylight["DTSTART"])
     assert length == 86400
-    assert r"\n\n🔆 Day length\nMidnight sun: the sun doesn't set today." in daylight["DESCRIPTION"]
+    assert r"\n\n🔆 Daylight\nMidnight sun: the sun doesn't set today." in daylight["DESCRIPTION"]
     assert "of the year" not in daylight["DESCRIPTION"], "No rank among tied 24-hour days"
 
     types = [
@@ -259,7 +259,10 @@ def test_supplemental_schedule_lists_only_disabled_types() -> None:
         r"^\d\d:\d\d–\d\d:\d\d 🌌 Astronomical\n\u00a0\u00a0Full dark gives way to a faint glow$", dawn, re.M
     )
     assert re.search(r"^\d\d:\d\d–\d\d:\d\d ⚓ Nautical\n\u00a0\u00a0Horizon appears as stars fade$", dawn, re.M)
-    assert re.search(r"\n\n🔆 Day length\n\d+m \d\ds shorter than yesterday \(−0\.\d%\)\nYear: ", dawn)
+    assert re.search(
+        r"\n\n🔆 Daylight \d\d:\d\d–\d\d:\d\d \(\d+h \d\dm\)\n\d+m \d\ds shorter than yesterday \(−0\.\d%\)\nYear: ",
+        dawn,
+    )
     # The event itself, with where its light is and what ends it, then the sunrise it leads to
     assert re.search(
         r"^(\d\d:\d\d)–(\d\d:\d\d) 🌅 Civil\n\u00a0\u00a0Light grows in the [NESW]+ \(\d+°\)\n"
@@ -297,6 +300,20 @@ def test_own_entry_notes_need_a_sun_crossing_and_an_end() -> None:
     # A white night: the sun sets, but solar midnight comes before last light
     dusk = text(events_of_type(feed(today="2026-05-05", enabled=civil_only, **tromso), "evening-civil-twilight")[0])
     assert "22:28 ☀️ Sunset\n22:28–00:40 🌇 Civil\n\u00a0\u00a0Light lingers in the NNW (329°)\n\n" in dusk
+
+
+def test_day_and_night_lengths_say_when_they_run() -> None:
+    civil_only = {"civil": True, "nautical": False, "astro": False, "daylight": False}
+    ics = feed(lat=45.6894, lon=9.56, today="2026-12-01", window_days=0, enabled=civil_only)
+    # The length is the title's: sunrise 07:41:54 and sunset 16:39:19 make 8h 57m, though the times show 8h 58m
+    assert "\n🔆 Daylight 07:41–16:39 (8h 57m)\n" in text(events_of_type(ics, "morning-civil-twilight")[0])
+    assert "\n🌙 Night 16:39–07:43 (15h 04m)\n" in text(events_of_type(ics, "evening-civil-twilight")[0])
+    # Polar night runs round the clock: no times; on the eve, solar noon ends it
+    tromso = {"lat": 69.65, "lon": 18.96, "timezone": "Europe/Oslo", "window_days": 0}
+    polar = text(events_of_type(feed(today="2026-12-15", **tromso), "night")[0])
+    assert "\n🌙 Night\nPolar night: " in polar
+    eve = text(events_of_type(feed(today="2026-11-27", **tromso), "night")[0])
+    assert re.search(r"\n🌙 Night 11:41–11:\d\d \(23h \d\dm\)\nThe sun stays below the horizon all day tomorrow", eve)
 
 
 def test_daylight_only_calendar_still_lists_every_twilight() -> None:
@@ -379,7 +396,7 @@ def test_daylight_shows_change_and_place_in_the_year() -> None:
         "Sunrise 06:59, 1m 13s later\n"
         "Noon 11:54, 30° high\n"
         "Sunset 16:49, 53s earlier\n\n"
-        "🔆 Day length\n"
+        "🔆 Daylight 06:59–16:49 (9h 50m)\n"
         "2m 07s shorter than yesterday (−0.4%)\n"
         "Year: 9h 08m –●–––––––– 15h 14m\n"
         "Shortest Dec 21: +42m (+7.7%)\n"
@@ -581,7 +598,7 @@ def test_a_sunset_that_crosses_midnight_moves_the_short_way() -> None:
     ics = feed(lat=78.2232, lon=15.6267, timezone="Arctic/Longyearbyen", today="2026-04-17", window_days=0)
 
     daylight = text(events_of_type(ics, "daylight")[0])
-    assert "🔆 Day length\n48m longer than yesterday (+3.8%)\n" in daylight
+    assert "🔆 Daylight 02:07–00:12 (22h 05m)\n48m longer than yesterday (+3.8%)\n" in daylight
     # From ten minutes, to the minute
     assert "Sunrise 02:07, 20m earlier\n" in daylight
     assert "Sunset 00:12, 28m later\n" in daylight
@@ -733,10 +750,10 @@ def test_blue_and_golden_hour_come_with_the_daylight_block_without_a_daylight_ev
     assert re.search(
         r"⚓ Nautical\n.+\n\S+ 🌅 Civil\n(?:\u00a0\u00a0.+\n)+\d\d:\d\d–(\d\d:\d\d) 📷 Blue hour\n\u00a0\u00a0Deep, even blue sky\n"
         r"\1–\d\d:\d\d 📷 Golden hour\n\u00a0\u00a0Warm, low light, long shadows\n\d\d:\d\d ☀️ Sunrise\n\n"
-        r"☀️ Sun\nSunrise \d\d:\d\d, .+\nNoon .+\n\n📊 24 hours, midnight to midnight\n(?:.+\n)+\n🔆 Day length\n",
+        r"☀️ Sun\nSunrise \d\d:\d\d, .+\nNoon .+\n\n📊 24 hours, midnight to midnight\n(?:.+\n)+\n🔆 Daylight .+\n",
         dawn,
     )
-    assert "📷 Golden hour" not in dawn[dawn.find("🔆 Day length") :], "Only the morning"
+    assert "📷 Golden hour" not in dawn[dawn.find("🔆 Daylight") :], "Only the morning"
 
     # Evening light opens the evening schedule, the sunset and the event itself inside it, before
     # nautical twilight; the sun follows it
@@ -747,7 +764,7 @@ def test_blue_and_golden_hour_come_with_the_daylight_block_without_a_daylight_ev
         dusk,
     )
     assert re.search(
-        r"\n\n☀️ Sun\nSunset \d\d:\d\d, .+\n\n📊 24 hours, midnight to midnight\n(?:.+\n)+\n🌙 Night length\n", dusk
+        r"\n\n☀️ Sun\nSunset \d\d:\d\d, .+\n\n📊 24 hours, midnight to midnight\n(?:.+\n)+\n🌙 Night .+\n", dusk
     )
 
     # Without evening civil twilight, the evening light stays in the morning schedule, and the
@@ -779,12 +796,12 @@ def test_daylight_and_night_blocks_appear_once_on_the_nearest_twilight() -> None
 
     # Daylight on the last twilight before sunrise, Night on the first one after sunset, where it starts;
     # the dark sky on the last evening twilight, which it follows
-    assert count("morning-civil-twilight", "🔆 Day length") == 1
-    assert count("morning-nautical-twilight", "🔆 Day length") == 0
-    assert count("morning-astronomical-twilight", "🔆 Day length") == 0
-    assert count("evening-civil-twilight", "🌙 Night length") == 1
-    assert count("evening-nautical-twilight", "🌙 Night length") == 0
-    assert count("evening-astronomical-twilight", "🌙 Night length") == 0
+    assert count("morning-civil-twilight", "🔆 Daylight") == 1
+    assert count("morning-nautical-twilight", "🔆 Daylight") == 0
+    assert count("morning-astronomical-twilight", "🔆 Daylight") == 0
+    assert count("evening-civil-twilight", "🌙 Night") == 1
+    assert count("evening-nautical-twilight", "🌙 Night") == 0
+    assert count("evening-astronomical-twilight", "🌙 Night") == 0
     assert "✨ Dark sky" in text(events_of_type(ics, "evening-astronomical-twilight")[0])
     assert "✨ Dark sky" not in text(events_of_type(ics, "evening-civil-twilight")[0])
     # Sunrise on the twilight nearest it, sunset on the one nearest it (by its time: the sequence line
@@ -806,7 +823,7 @@ def test_deep_polar_night_lasts_around_the_clock() -> None:
     for i in range(1, len(nights)):
         assert nights[i - 1]["DTEND"] == nights[i]["DTSTART"], "Nights join up without gaps"
     assert all(" 24h 00m night (100%)" in n["SUMMARY"] for n in nights)
-    assert r"🌙 Night length\nPolar night: the sun stays below the horizon all day" in nights[3]["DESCRIPTION"]
+    assert r"🌙 Night\nPolar night: the sun stays below the horizon all day" in nights[3]["DESCRIPTION"]
     assert "this year's nights" not in nights[3]["DESCRIPTION"]
     # The sun climbs past 18° below for 38 minutes, 23:33 to 00:11, then stays under it
     assert "01:41–23:33 ✨ Dark sky" in text(nights[1])

@@ -20,6 +20,7 @@ from .describe import (
     daylight_details,
     format_light_block,
     grouped_light_periods,
+    length_header,
     location_facts,
     lunar_eclipse_text,
     meteorological_fact,
@@ -356,7 +357,7 @@ def daylight_event(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
     parts = [
         c["hours"],
         sun_section(c, "day"),
-        S["headers"]["day_length"] + "\n" + daylight_details(c).rstrip(),
+        length_header("day", span, c["daylight"]["seconds"]) + "\n" + daylight_details(c).rstrip(),
         "" if photo else format_light_block(c["ev"]),
         daylight_about(c["ev"], o.elev, photo),
     ]
@@ -375,7 +376,7 @@ def night_event(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
         return []
     parts = [
         c["hours"],
-        night_details(c, S["headers"]["night_length"]).rstrip(),
+        night_details(c, length_header("night", span, c["night"]["seconds"])).rstrip(),
         build_night_schedule(c),
         night_about(),
     ]
