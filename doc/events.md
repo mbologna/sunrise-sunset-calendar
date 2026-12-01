@@ -72,7 +72,7 @@ Each section has an emoji that means the same thing in every event:
 |-------|---------|
 | 📊 | The date's 24 hours |
 | ☀️ | What the sun does: sunrise and sunset with how far each moved on the clock (`Sunrise 07:40, 1m 13s later`; on the day the clocks change, the hour shows), and solar noon with the sun's height |
-| 🔆 / 🌙 | The period's numbers: `Day length` or `Night length` |
+| 🔆 / 🌙 | The period's numbers, headed by when it runs and its length: `🔆 Daylight 07:41–16:39 (8h 57m)` |
 | 📷 | Blue and golden hour |
 | 🌔 | The moon (the emoji is tonight's phase) |
 | 🕒 | A schedule of times, in time order, each twilight with a short note |
@@ -80,7 +80,7 @@ Each section has an emoji that means the same thing in every event:
 
 Daylight and Night run in that order. A twilight opens with how it changes the sky ("Horizon appears as stars fade"), then its schedule, the sun, and the hours and numbers of the period it carries, if any. The schedule lists the twilight itself, with where its light is (the compass point and bearing of today's sunrise or sunset, `Light grows in the ESE (121°)`) and what ends it (`Ends as the sun's edge appears`), and the sunrise it leads to or the sunset it starts from (`07:41 ☀️ Sunrise`). When other twilights of the same half-day are events of their own, which its schedule can't list, a second line gives its place among them: `Astro → [Nautical] → Civil → Sunrise`.
 
-**The numbers** open with the change since yesterday (`1m 50s shorter than yesterday (−0.3%)`), then:
+**The numbers** come under a header with the period's times and length (`🔆 Daylight 07:41–16:39 (8h 57m)`; none when polar day or night lasts around the clock). The length is the title's; the times show whole minutes, so subtracting them can be a minute off. They open with the change since yesterday (`1m 50s shorter than yesterday (−0.3%)`), then:
 - a `Year:` line with today as a marker on a track from the year's shortest to its longest, linear, both ends labelled (`9h 08m –●–––––––– 15h 14m`); a marker, not a fill, reads the same in light and dark mode;
 - the comparison with each extreme (`Shortest Dec 21: +29m (+5.2%)`);
 - the rank among the year's days (`Longer than 58 of 365 days (16%)`).

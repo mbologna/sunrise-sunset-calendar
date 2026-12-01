@@ -531,6 +531,18 @@ def sun_peak_lines(ev: dict) -> list[str]:
     return [labels["sun_peak"].format(format_local(ev["solar_noon"]), noon)]
 
 
+def length_header(kind: str, span: Span, seconds: int) -> str:
+    """🔆 Daylight or 🌙 Night ("day" or "night"), with the times the period runs and its length:
+    "🌙 Night 16:39–07:43 (15h 04m)". A period that solar noon or midnight bounds at both ends,
+    polar day or night, runs around the clock and gets neither; its first line says so."""
+    header = S["headers"][f"{kind}_length"]
+    turns = ("solar_noon", "solar_midnight")
+    if span[2] in turns and span[3] in turns:
+        return header
+    start, end = format_local(span[0]), format_local(span[1])
+    return S["headers"]["length_range"].format(header, start, end, format_duration(seconds))
+
+
 def night_details(c: DayContext, header: str | None = None) -> str:
     """Night facts with the moon, shared by the Night event and the evening schedule; the facts go
     under header when given."""
@@ -696,11 +708,11 @@ def build_supplemental(
     details = ""
     span = c["spans"][period]
     if with_period and not c["enabled"]["daylight"] and span is not None:
-        # The same headers as on the Daylight and Night events: the sun gives the times, 📊 the lengths
+        # The same headers as on the Daylight and Night events, with the times; 📊 gives the lengths
         if period == "daylight":
-            text = S["headers"]["day_length"] + "\n" + daylight_details(c)
+            text = length_header("day", span, c["daylight"]["seconds"]) + "\n" + daylight_details(c)
         else:
-            text = night_details(c, S["headers"]["night_length"])
+            text = night_details(c, length_header("night", span, c["night"]["seconds"]))
         details = c["hours"] + "\n\n" + text.rstrip("\n")
     entries.sort(key=lambda e: e[0])
     schedule = "" if not entries else S["headers"][header] + "\n" + "".join(e[1] for e in entries).rstrip("\n")
