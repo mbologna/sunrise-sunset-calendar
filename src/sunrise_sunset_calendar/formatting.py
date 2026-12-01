@@ -174,17 +174,21 @@ def format_clock_shift(shift_seconds: int) -> str:
     return texts["later" if shift_seconds > 0 else "earlier"].format(length)
 
 
-def schedule_entry(start: int | None, end: int | None, label: str, note: str | None, whole: str = "all_day") -> str:
-    """One schedule entry, time first, then an optional indented note. Without either end it lasts the
-    whole of its day, or its night when whole is "all_night"."""
+def format_when(start: int | None, end: int | None, whole: str = "all_day") -> str:
+    """When a period runs: "06:37–06:49", "until 06:49" or "from 06:37" with one end missing, and without
+    either the whole of its day, or its night when whole is "all_night"."""
     texts = S["schedule"]
     if start is None:
-        when = texts[whole] if end is None else texts["until"].format(format_local(end))
-    elif end is None:
-        when = texts["from"].format(format_local(start))
-    else:
-        when = format_local(start) + "–" + format_local(end)
-    line = texts["entry"].format(when, label)
+        return texts[whole] if end is None else texts["until"].format(format_local(end))
+    if end is None:
+        return texts["from"].format(format_local(start))
+    return format_local(start) + "–" + format_local(end)
+
+
+def schedule_entry(start: int | None, end: int | None, label: str, note: str | None, whole: str = "all_day") -> str:
+    """One schedule entry, time first (format_when()), then an optional indented note."""
+    texts = S["schedule"]
+    line = texts["entry"].format(format_when(start, end, whole), label)
     return line + "\n" + ("" if note is None else texts["indent"] + note + "\n")
 
 

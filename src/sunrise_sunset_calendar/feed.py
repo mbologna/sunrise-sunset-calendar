@@ -27,6 +27,8 @@ from .describe import (
     moon_phase_text,
     night_about,
     night_details,
+    photo_groups,
+    photo_notes,
     photo_text,
     season_description,
     sun_section,
@@ -319,7 +321,9 @@ def twilight_events(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
                 sun = sun_section(c, "morning")
             elif key == c["carriers"]["evening"]:
                 sun = sun_section(c, "evening")
-        desc = "\n\n".join(part for part in [schedule, sun, period, twilight_about(key, span, c["ev"])] if part)
+        light = any(photo_notes(c["ev"], photo_groups(c, key)).values())
+        about = twilight_about(key, span, c["ev"], light)
+        desc = "\n\n".join(part for part in [schedule, sun, period, about] if part)
         events.append(f.event(band["uid"], day, timed(span[0], span[1]), S["summaries"][key], desc))
     return events
 

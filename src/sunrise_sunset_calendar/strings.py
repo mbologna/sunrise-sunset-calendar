@@ -350,9 +350,12 @@ STRINGS: Strings = {
         "blue": "Blue hour",
         "golden": "Golden hour",
         "all_day": "Golden hour all day: the sun stays between 4° below and 6° above the horizon.",
-        # As schedule entries, on calendars without a Daylight event, with a note each
+        # As notes in a twilight's schedule, on calendars without a Daylight event or events of their
+        # own: blue hour under civil twilight, golden hour under the sunrise or sunset ("📷 Blue hour 06:46–06:58")
         "blue_entry": "📷 Blue hour",
         "golden_entry": "📷 Golden hour",
+        "note_all_day": "📷 Golden hour all day: the sun stays between 4° below and 6° above the horizon.",
+        # What the light does, on the events of their own
         "blue_note": "Deep, even blue sky",
         "golden_note": "Warm, low light, long shadows",
     },
@@ -462,9 +465,9 @@ STRINGS: Strings = {
         "to_midnight": "{:d}° below at solar midnight, its lowest tonight",
         "to_midnight_skimming": "just below the horizon at solar midnight, its lowest tonight",
         "polar_night": "Polar night: ",
-        # What the photo-light times mean
+        # What the photo-light times mean, on the Daylight event or the twilights noting them
         "light": "Blue hour (sun 6° to 4° below) and golden hour (4° below to 6° above) are photographers' "
-        "rules of thumb: a deep, even blue sky, then warm, low light, if the weather allows.",
+        "rules of thumb: a deep, even blue sky and warm, low light, if the weather allows.",
     },
     # When the sun stays below the horizon all day (polar night), solar noon bounds the night
     "no_crossing": {
