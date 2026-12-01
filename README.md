@@ -4,7 +4,7 @@
 [![Python](https://img.shields.io/badge/Python-3.15-blue.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](#licence)
 
-An [iCalendar](https://en.wikipedia.org/wiki/ICalendar) feed of daylight, night, twilight and the moon for any coordinates, computed from NASA JPL's [DE442 ephemeris](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de442_tech-comments.txt) with [skyfield](https://rhodesmill.org/skyfield/). Google Calendar, Apple Calendar and Outlook subscribe to it; a web page builds the URL. Unlike printable sun tables or city-only apps, it is a feed for any place, polar days and nights included.
+An [iCalendar](https://en.wikipedia.org/wiki/ICalendar) feed of daylight, night, twilight, golden and blue hour and the moon for any coordinates, computed from NASA JPL's [DE442 ephemeris](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de442_tech-comments.txt) with [skyfield](https://rhodesmill.org/skyfield/). Google Calendar, Apple Calendar and Outlook subscribe to it; a web page builds the URL. Unlike printable sun tables or city-only apps, it is a feed for any place, polar days and nights included.
 
 ## What you get
 
