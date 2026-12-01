@@ -75,10 +75,10 @@ Each section has an emoji that means the same thing in every event:
 | 🔆 / 🌙 | The period's numbers, headed by when it runs: `🔆 Daylight 07:41–16:39` |
 | 📷 | Blue and golden hour |
 | 🌔 | The moon (the emoji is tonight's phase) |
-| 🕒 | A schedule of times, in time order, each twilight with a short note; on a twilight event, the twilight itself and the sunrise or sunset |
+| 🕒 | A schedule of times, in time order, each twilight with a short note; on a twilight event, every twilight of its half-day, its own marked 👉, and the sunrise or sunset |
 | ℹ️ | A closing explanation in a sentence or two |
 
-Daylight and Night run in that order. A twilight opens with how it changes the sky ("Horizon appears as stars fade"), then its schedule, the sun, and the hours and numbers of the period it carries, if any. The schedule lists the twilight itself, with where its light is (the compass point and bearing of today's sunrise or sunset, `Light grows in the ESE (121°)`) and what ends it (`Ends as the sun's edge appears`), and the sunrise it leads to or the sunset it starts from (`07:41 ☀️ Sunrise`). When other twilights of the same half-day are events of their own, which its schedule can't list, a second line gives its place among them: `Astro → [Nautical] → Civil → Sunrise`.
+Daylight and Night run in that order. A twilight opens with its schedule, then the sun, and the hours and numbers of the period it carries, if any. The schedule lists every twilight of its half-day, each with how it changes the sky ("Horizon appears as stars fade"), and the sunrise it leads to or the sunset it starts from (`07:41 ☀️ Sunrise`). 👉 marks the twilight whose event it is, which adds where its light is: the compass point and bearing of today's sunrise or sunset, `Light grows in the ESE (121°)`.
 
 **The numbers** come under a header with the period's times (`🔆 Daylight 07:41–16:39`; none when polar day or night lasts around the clock). The 📊 block and the title give the length. They open with the change since yesterday (`1m 50s shorter than yesterday (−0.3%)`), then:
 - a `Year:` line with today as a marker on a track from the year's shortest to its longest, linear, both ends labelled (`9h 08m –●–––––––– 15h 14m`); a marker, not a fill, reads the same in light and dark mode;
@@ -118,7 +118,7 @@ Any selection of event types still carries every time. A period without its own 
 
 ## Polar day, polar night, white nights
 
-When the sun never crosses a boundary, an event runs to or from solar noon or solar midnight, and its description says why.
+When the sun never crosses a boundary, an event runs to or from solar noon or solar midnight, and its description says why; a twilight's About gives the sun's path that day.
 
 - **Midnight sun:** daylight lasts 24 hours and no twilight or night events appear. On the day it begins or ends, the sun crosses the horizon once, so daylight runs from sunrise to solar midnight or from solar midnight to sunset; twilight boundaries work the same way. The first sunset after the midnight sun can come after local midnight, and its day of change is the date it happens on.
 - **Polar night:** the sun doesn't rise, and night runs from solar noon to solar noon. Such a night counts as 24 hours, as daylight under the midnight sun does, though solar days run up to half a minute long or short. Civil twilight then peaks at solar noon. Above about 84.6° the winter noon sun can stay more than 18° below the horizon, and the dark sky lasts around the clock.

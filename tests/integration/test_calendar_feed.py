@@ -180,12 +180,15 @@ def test_polar_night_has_midday_twilight_and_no_daylight() -> None:
         in dawn["DESCRIPTION"]
     )
     assert "to sunrise" not in dawn["DESCRIPTION"]
-    assert "Astro → Nautical → [Civil] → Noon\\n" in dawn["DESCRIPTION"]
+    # Every morning twilight, up to noon: no sunrise to end at; the sun's path goes in About
+    assert re.search(
+        r"🌌 Astronomical\n.+\n\S+ ⚓ Nautical\n.+\n👉 \S+ 🌅 Civil\n.+\n\nℹ️ About\nPolar night: ", text(dawn)
+    )
     assert (
         r"Polar night: today the sun sinks from 3° below the horizon at solar noon\, its highest today\, to 6° below."
         in dusk["DESCRIPTION"]
     )
-    assert "Noon → [Civil] → Nautical → Astro\\n" in dusk["DESCRIPTION"]
+    assert re.search(r"🕒 This evening\n👉 \S+ 🌇 Civil\n.+\n\S+ ⚓ Nautical\n.+\n\S+ 🌌 Astronomical\n", text(dusk))
 
     solstice = events_of_type(ics, "winter-solstice")[0]
     assert "The sun stays 3° below the horizon even at noon." in solstice["DESCRIPTION"]
@@ -225,8 +228,8 @@ def test_white_night_twilight_runs_through_solar_midnight() -> None:
     night = events_of_type(ics, "night")[0]
     assert "✨ Dark sky" not in text(night) and "Moonless" not in text(night)
 
-    # The sequence stops at the twilight; the data line says the sun turns at solar midnight
-    assert "Sunset → Civil → [Nautical]\\n" in dusk["DESCRIPTION"]
+    # The schedule stops at the twilight; About says the sun turns at solar midnight
+    assert re.search(r"☀️ Sunset\n\S+ 🌇 Civil\n.+\n👉 \S+ ⚓ Nautical\n(?:\u00a0\u00a0.+\n)+\nℹ️ About\n", text(dusk))
     assert (
         r"Today the sun sinks from 6° below the horizon to 7° below at solar midnight\, its lowest tonight."
         in dusk["DESCRIPTION"]
@@ -250,7 +253,7 @@ def test_night_duration_matches_event_span() -> None:
     assert f" {format_duration(minutes * 60)} night (" in night["SUMMARY"]
 
 
-def test_supplemental_schedule_lists_only_disabled_types() -> None:
+def test_a_twilight_schedule_lists_the_other_twilights() -> None:
     ics = feed(window_days=0, enabled={"civil": True, "nautical": False, "astro": False, "daylight": False})
     dawn = text(events_of_type(ics, "morning-civil-twilight")[0])
 
@@ -263,10 +266,10 @@ def test_supplemental_schedule_lists_only_disabled_types() -> None:
         r"\n\n🔆 Daylight \d\d:\d\d–\d\d:\d\d\n\d+m \d\ds shorter than yesterday \(−0\.\d%\)\nYear: ",
         dawn,
     )
-    # The event itself, with where its light is and what ends it, then the sunrise it leads to
+    # The event itself, marked, with how it changes the sky and where its light is, then the sunrise
     assert re.search(
-        r"^(\d\d:\d\d)–(\d\d:\d\d) 🌅 Civil\n\u00a0\u00a0Light grows in the [NESW]+ \(\d+°\)\n"
-        r"\u00a0\u00a0Ends as the sun's edge appears\n(?:.+\n)*\2 ☀️ Sunrise$",
+        r"^👉 (\d\d:\d\d)–(\d\d:\d\d) 🌅 Civil\n\u00a0\u00a0No lamps needed from first light\n"
+        r"\u00a0\u00a0Light grows in the [NESW]+ \(\d+°\)\n(?:.+\n)*\2 ☀️ Sunrise$",
         dawn,
         re.M,
     )
@@ -279,27 +282,32 @@ def test_a_twilight_schedule_lists_the_event_itself_and_the_sun_crossing() -> No
     dawn = text(events_of_type(ics, "morning-astronomical-twilight")[0])
     dusk = text(events_of_type(ics, "evening-astronomical-twilight")[0])
     assert re.search(
-        r"🕒 This morning\n\d\d:\d\d–\d\d:\d\d 🌌 Astronomical\n\u00a0\u00a0Light grows in the ESE \(\d+°\)\n"
-        r"\u00a0\u00a0Ends as the horizon starts to show\n(?:.+\n)+\d\d:\d\d ☀️ Sunrise\n",
+        r"🕒 This morning\n👉 \d\d:\d\d–\d\d:\d\d 🌌 Astronomical\n\u00a0\u00a0Full dark gives way to a faint glow\n"
+        r"\u00a0\u00a0Light grows in the ESE \(\d+°\)\n(?:.+\n)+\d\d:\d\d ☀️ Sunrise\n",
         dawn,
     ), "Its own entry opens the morning, the sunrise follows the morning's light"
     assert re.search(
-        r"🕒 This evening\n(?:.+\n)*\d\d:\d\d ☀️ Sunset\n(?:.+\n)+\d\d:\d\d–\d\d:\d\d 🌌 Astronomical\n"
-        r"\u00a0\u00a0Light lingers in the WSW \(\d+°\)\n\u00a0\u00a0Ends at full night\n",
+        r"🕒 This evening\n(?:.+\n)*\d\d:\d\d ☀️ Sunset\n(?:.+\n)+👉 \d\d:\d\d–\d\d:\d\d 🌌 Astronomical\n"
+        r"\u00a0\u00a0The last glow fades to full dark\n\u00a0\u00a0Light lingers in the WSW \(\d+°\)\n",
         dusk,
     )
 
 
-def test_own_entry_notes_need_a_sun_crossing_and_an_end() -> None:
+def test_own_entry_points_to_the_light_only_with_a_sun_crossing() -> None:
     tromso = {"lat": 69.65, "lon": 18.96, "timezone": "Europe/Oslo", "window_days": 0}
     civil_only = {"civil": True, "nautical": False, "astro": False, "daylight": False}
     # Polar night: no sunrise to look towards or to end at
     dawn = text(events_of_type(feed(today="2026-12-15", enabled=civil_only, **tromso), "morning-civil-twilight")[0])
-    assert re.search(r"^\d\d:\d\d–11:39 🌅 Civil\n\d\d:\d\d–", dawn, re.M)
+    assert re.search(
+        r"^👉 \d\d:\d\d–11:39 🌅 Civil\n\u00a0\u00a0No lamps needed from first light\n\d\d:\d\d–", dawn, re.M
+    )
     assert "☀️ Sunrise" not in dawn
     # A white night: the sun sets, but solar midnight comes before last light
     dusk = text(events_of_type(feed(today="2026-05-05", enabled=civil_only, **tromso), "evening-civil-twilight")[0])
-    assert "22:28 ☀️ Sunset\n22:28–00:40 🌇 Civil\n\u00a0\u00a0Light lingers in the NNW (329°)\n\n" in dusk
+    assert (
+        "22:28 ☀️ Sunset\n👉 22:28–00:40 🌇 Civil\n\u00a0\u00a0Enough light without lamps\n"
+        "\u00a0\u00a0Light lingers in the NNW (329°)\n\n"
+    ) in dusk
 
 
 def test_day_and_night_say_when_they_run() -> None:
@@ -410,8 +418,8 @@ def test_civil_twilight_runs_from_first_light_and_to_last_light() -> None:
     civil twilight, with the sun 6° below the horizon."""
     ics = feed(today="2026-11-15", window_days=0)
 
-    # Every twilight event opens with how it changes the sky; the civil ones name first and last light
-    firsts = {
+    # Every twilight event's own entry says how it changes the sky; the civil ones name first and last light
+    notes = {
         "morning-astronomical-twilight": "Full dark gives way to a faint glow",
         "morning-nautical-twilight": "Horizon appears as stars fade",
         "morning-civil-twilight": "No lamps needed from first light",
@@ -419,11 +427,16 @@ def test_civil_twilight_runs_from_first_light_and_to_last_light() -> None:
         "evening-nautical-twilight": "Horizon fades as more stars appear",
         "evening-astronomical-twilight": "The last glow fades to full dark",
     }
-    for kind, line in firsts.items():
-        assert text(events_of_type(ics, kind)[0]).startswith(line + "\n"), kind
+    for kind, line in notes.items():
+        assert re.search(rf"^👉 .+\n\u00a0\u00a0{line}\n", text(events_of_type(ics, kind)[0]), re.M), kind
     assert "first light" not in text(events_of_type(ics, "daylight")[0]).lower()
     assert "Weather apps call its start first light." in text(events_of_type(ics, "morning-civil-twilight")[0])
-    assert "first light" not in text(events_of_type(ics, "morning-nautical-twilight")[0]).lower()
+    # Nautical twilight's own entry and About don't call it first light; its schedule lists civil's
+    nautical_own = re.search(
+        r"^👉 .+\n((?:\u00a0\u00a0.+\n)+)", text(events_of_type(ics, "morning-nautical-twilight")[0]), re.M
+    )
+    nautical_about = text(events_of_type(ics, "morning-nautical-twilight")[0]).split("ℹ️ About")[1]
+    assert nautical_own and "first light" not in (nautical_own[1] + nautical_about).lower()
 
     # In a schedule, the civil twilight that starts at first light and the one that ends at last light
     first = local_time(
@@ -447,8 +460,10 @@ def test_civil_twilight_runs_from_first_light_and_to_last_light() -> None:
 def test_first_and_last_light_without_astronomical_night() -> None:
     """London in June never gets 18° dark, but civil twilight still starts and ends 6° below."""
     ics = feed(lat=51.5074, lon=-0.1278, timezone="Europe/London", today="2026-06-21", window_days=0)
-    assert text(events_of_type(ics, "morning-civil-twilight")[0]).startswith("No lamps needed from first light")
-    assert text(events_of_type(ics, "evening-civil-twilight")[0]).startswith("No lamps needed until last light")
+    dawn = text(events_of_type(ics, "morning-civil-twilight")[0])
+    dusk = text(events_of_type(ics, "evening-civil-twilight")[0])
+    assert re.search(r"👉 \S+ 🌅 Civil\n\u00a0\u00a0No lamps needed from first light\n", dawn)
+    assert re.search(r"👉 \S+ 🌇 Civil\n\u00a0\u00a0No lamps needed until last light\n", dusk)
 
 
 def test_no_first_or_last_light_when_the_sun_stays_above_6_below() -> None:
@@ -457,8 +472,8 @@ def test_no_first_or_last_light_when_the_sun_stays_above_6_below() -> None:
     ics = feed(lat=68.9585, lon=33.0827, timezone="Europe/Moscow", today="2026-07-25", window_days=1)
     dusk = text(events_of_type(ics, "evening-civil-twilight")[0])
     dawn = text(events_of_type(ics, "morning-civil-twilight")[1])
-    assert dusk.startswith("Enough light without lamps\n")
-    assert dawn.startswith("Enough light without lamps\n")
+    assert re.search(r"👉 \S+ 🌇 Civil\n\u00a0\u00a0Enough light without lamps\n", dusk)
+    assert re.search(r"👉 \S+ 🌅 Civil\n\u00a0\u00a0Enough light without lamps\n", dawn)
 
 
 def test_no_first_or_last_light_under_the_midnight_sun() -> None:
@@ -665,7 +680,7 @@ def test_no_meteorological_seasons_in_the_tropics() -> None:
     assert [e for e in events(ics) if e["UID"].startswith("meteorological-")] == []
 
 
-def test_twilight_data_comes_before_the_explanation() -> None:
+def test_twilight_events_open_at_their_schedule() -> None:
     dawn = text(
         events_of_type(
             feed(window_days=0, enabled={"civil": True, "nautical": False, "astro": False, "daylight": True}),
@@ -673,22 +688,35 @@ def test_twilight_data_comes_before_the_explanation() -> None:
         )[0]
     )
 
-    # With only civil twilight as an event, its schedule lists the other twilights: no sequence line
-    assert dawn.startswith("No lamps needed from first light\n\n🕒 This morning\n")
+    assert dawn.startswith("🕒 This morning\n")
     assert dawn.find("🕒 This morning") < dawn.find("ℹ️ About")
-    # With every twilight an event, the sequence says where this one sits among them
+    # With every twilight an event, the schedule still lists them all in order, its own entry marked
     nautical = text(events_of_type(feed(window_days=0), "morning-nautical-twilight")[0])
-    # and its schedule holds only itself and the sunrise
     assert re.match(
-        r"Horizon appears as stars fade\nAstro → \[Nautical\] → Civil → Sunrise\n\n🕒 This morning\n"
-        r"\d\d:\d\d–\d\d:\d\d ⚓ Nautical\n\u00a0\u00a0Light grows in the \w+ \(\d+°\)\n"
-        r"\u00a0\u00a0Ends as colours return\n\d\d:\d\d ☀️ Sunrise\n\nℹ️ About\n",
+        r"🕒 This morning\n\d\d:\d\d–\d\d:\d\d 🌌 Astronomical\n\u00a0\u00a0Full dark gives way to a faint glow\n"
+        r"👉 \d\d:\d\d–\d\d:\d\d ⚓ Nautical\n\u00a0\u00a0Horizon appears as stars fade\n"
+        r"\u00a0\u00a0Light grows in the \w+ \(\d+°\)\n\d\d:\d\d–\d\d:\d\d 🌅 Civil\n"
+        r"\u00a0\u00a0No lamps needed from first light\n\d\d:\d\d ☀️ Sunrise\n\nℹ️ About\n",
         nautical,
     )
-    # With civil and astronomical as events, nautical's schedule can't show them: the sequence stays
-    both = {"civil": True, "nautical": False, "astro": True, "daylight": False}
-    civil = text(events_of_type(feed(window_days=0, enabled=both), "morning-civil-twilight")[0])
-    assert "\nAstro → Nautical → [Civil] → Sunrise\n" in civil
+
+
+@pytest.mark.parametrize(
+    "enabled",
+    [
+        ALL_TYPES,
+        {"civil": True, "nautical": False, "astro": False, "daylight": False},
+        {"civil": False, "nautical": True, "astro": True, "daylight": True},
+    ],
+)
+def test_every_twilight_event_points_at_itself_in_its_schedule(enabled: dict[str, bool]) -> None:
+    ics = feed(today="2026-11-15", window_days=1, enabled=enabled)
+    twilights = [e for e in events(ics) if "-twilight-" in e["UID"]]
+    assert twilights
+    for event in twilights:
+        description = text(event)
+        assert description.startswith("🕒 "), event["UID"]
+        assert description.count("👉 ") == 1, event["UID"]
 
 
 def test_night_gives_the_moonless_window() -> None:
@@ -747,7 +775,7 @@ def test_blue_and_golden_hour_come_with_the_daylight_block_without_a_daylight_ev
 
     # Morning light ends the morning schedule, each with its note; then the sun, then the daylight
     assert re.search(
-        r"⚓ Nautical\n.+\n\S+ 🌅 Civil\n(?:\u00a0\u00a0.+\n)+\d\d:\d\d–(\d\d:\d\d) 📷 Blue hour\n\u00a0\u00a0Deep, even blue sky\n"
+        r"⚓ Nautical\n.+\n👉 \S+ 🌅 Civil\n(?:\u00a0\u00a0.+\n)+\d\d:\d\d–(\d\d:\d\d) 📷 Blue hour\n\u00a0\u00a0Deep, even blue sky\n"
         r"\1–\d\d:\d\d 📷 Golden hour\n\u00a0\u00a0Warm, low light, long shadows\n\d\d:\d\d ☀️ Sunrise\n\n"
         r"☀️ Sun\nSunrise \d\d:\d\d, .+\nNoon .+\n\n📊 24 hours, midnight to midnight\n(?:.+\n)+\n🔆 Daylight .+\n",
         dawn,
@@ -757,8 +785,8 @@ def test_blue_and_golden_hour_come_with_the_daylight_block_without_a_daylight_ev
     # Evening light opens the evening schedule, the sunset and the event itself inside it, before
     # nautical twilight; the sun follows it
     assert re.search(
-        r"^No lamps needed until last light\n\n🕒 This evening\n\d\d:\d\d–(\d\d:\d\d) 📷 Golden hour\n.+\n"
-        r"(\d\d:\d\d) ☀️ Sunset\n\2–\d\d:\d\d 🌇 Civil\n(?:\u00a0\u00a0.+\n)+\1–(\d\d:\d\d) 📷 Blue hour\n.+\n"
+        r"^🕒 This evening\n\d\d:\d\d–(\d\d:\d\d) 📷 Golden hour\n.+\n"
+        r"(\d\d:\d\d) ☀️ Sunset\n👉 \2–\d\d:\d\d 🌇 Civil\n(?:\u00a0\u00a0.+\n)+\1–(\d\d:\d\d) 📷 Blue hour\n.+\n"
         r"\3–\d\d:\d\d ⚓ Nautical\n",
         dusk,
     )
