@@ -50,10 +50,11 @@ def format_time(timestamp: int | None) -> str:
 
 
 def format_range_bar(seconds: int, shortest: int, longest: int, width: int = 10) -> str:
-    """Where a length sits in the year's range, as a marker on a track: "9h 08m ─●──────── 15h 14m".
+    """Where a length sits in the year's range, as a marker on a track: "9h 08m –●–––––––– 15h 14m".
 
     A marker rather than a fill: a filled bar needs an "empty" colour, and in dark mode a white square
-    glows while a black one vanishes, so a fill reads backwards. Both characters take one column.
+    glows while a black one vanishes, so a fill reads backwards. The track is en dashes, narrow enough
+    for the line to fit a macOS Calendar popover.
     """
     span = longest - shortest
     cell = round_int((seconds - shortest) / span * (width - 1)) if span > 0 else (width - 1) // 2
@@ -65,7 +66,7 @@ def format_range_bar(seconds: int, shortest: int, longest: int, width: int = 10)
 
 def format_hours_block(timeline: dict, day: LocalDate) -> str:
     """The date's hours as a bar of two-hour cells from midnight to midnight, then each kind of light
-    with its length and share: "00 🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦 24", "🟨 Daylight: 8h 59m (37%)".
+    with its length and share: "🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦", "🟨 Daylight: 8h 59m (37%)".
 
     A cell shows the light that fills most of it, the brighter on a tie, so an hour of polar daylight
     gets no cell and shows only in the list. Kinds the date lacks are left out of the list: under the
@@ -126,13 +127,15 @@ def format_extremes(
 def format_comparison(diff_seconds: int, referent: str, base: int) -> str:
     """A length against an earlier one, the change first and in words: "1m 50s shorter than yesterday
     (−0.3%)", the percentage of base. From ten minutes (near the poles) to the minute, as sunrise's shift,
-    which also keeps "59m shorter than last night" within a popup line."""
+    which also keeps "59m shorter than last night" within a popup line. A change of an hour or more, which
+    only happens near the poles, leaves the percentage out: against a short day it runs to hundreds, and
+    the line would no longer fit."""
     texts = S["comparisons"]
     if diff_seconds == 0:
         return texts["same"].format(referent)
     length = format_duration(diff_seconds, abs(diff_seconds) < 600)
     line = texts["longer" if diff_seconds > 0 else "shorter"].format(length, referent)
-    percent = format_percent(diff_seconds, base)
+    percent = format_percent(diff_seconds, base) if abs(diff_seconds) < 3600 else None
     return line if percent is None else texts["percent"].format(line, percent)
 
 

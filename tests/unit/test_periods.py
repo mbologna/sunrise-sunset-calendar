@@ -75,7 +75,7 @@ def test_an_ordinary_day_runs_through_every_period_in_order() -> None:
 def test_dst_days_have_23_and_25_hours() -> None:
     assert sum(timeline(MAPELLO, "2026-03-29")[0]["seconds"].values()) == 23 * 3600
     assert sum(timeline(MAPELLO, "2026-10-25")[0]["seconds"].values()) == 25 * 3600
-    assert block(MAPELLO, "2026-03-29").startswith("📊 23 hours\n")
+    assert block(MAPELLO, "2026-03-29").startswith("📊 23 hours, midnight to midnight\n")
 
 
 def test_polar_extremes() -> None:
@@ -104,13 +104,14 @@ def test_shares_add_up_to_100_within_a_point_of_exact() -> None:
 
 def test_block_draws_two_hour_cells_and_lists_the_lights() -> None:
     assert block(MAPELLO, "2026-11-30") == (
-        "📊 24 hours\n00 🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦 24\n🟨 Daylight: 8h 59m (37%)\n🟦 Night: 15h 01m (63%)"
+        "📊 24 hours, midnight to midnight\n🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦\n🟨 Daylight: 8h 59m (37%)\n🟦 Night: 15h 01m (63%)"
     )
 
 
 def test_block_leaves_out_lights_the_date_lacks() -> None:
     assert (
-        block(LONGYEARBYEN, "2026-06-10") == "📊 24 hours\n00 🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨 24\n🟨 Daylight: 24h 00m (100%)"
+        block(LONGYEARBYEN, "2026-06-10")
+        == "📊 24 hours, midnight to midnight\n🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨\n🟨 Daylight: 24h 00m (100%)"
     )
 
 
@@ -129,13 +130,13 @@ def test_a_tied_cell_shows_the_brighter_light() -> None:
             "length": 24 * hour,
             "percent": {"daylight": 4, "night": 96},
         }
-        assert format_hours_block(t, day).split("\n")[1] == "00 🟨" + "🟦" * 11 + " 24"
+        assert format_hours_block(t, day).split("\n")[1] == "🟨" + "🟦" * 11
 
 
 def test_a_light_that_fills_no_cell_most_shows_only_in_the_list() -> None:
     """Tromsø on Jan 16, 2027: 1h 15m of daylight fills no two-hour cell most."""
     lines = block((69.65, 18.96, "Europe/Oslo"), "2027-01-16").split("\n")
-    assert lines[1] == "00 " + "🟦" * 12 + " 24"
+    assert lines[1] == "🟦" * 12
     assert lines[2].startswith("🟨 Daylight: 1h 15m")
 
 

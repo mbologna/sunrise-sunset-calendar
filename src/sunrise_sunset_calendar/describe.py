@@ -142,9 +142,6 @@ def moonless_line(window: list[int], after_set: bool, until_rise: bool) -> str:
     """A moonless part of the dark sky, naming the moonset or moonrise that bounds it."""
     texts = S["moon"]
     start, end = format_local(window[0]), format_local(window[1])
-    if after_set and until_rise:
-        # "moonset … to moonrise …" would not fit a popup line
-        return texts["window_set_rise"].format(start, end)
     return texts["window"].format(
         texts["from_set"].format(start) if after_set else start,
         texts["to_rise"].format(end) if until_rise else end,

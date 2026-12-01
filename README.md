@@ -13,21 +13,21 @@ A Night event, as an iPhone or Google Calendar shows it:
 ```
 🌘 15h 04m night (63%)
 
-📊 24 hours
-00 🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦 24
+📊 24 hours, midnight to midnight
+🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦
 🟨 Daylight: 8h 57m (37%)
 🟦 Night: 15h 03m (63%)
 
 🌙 Night length
 1m 35s longer than last night (+0.2%)
-Year: 8h 17m ─────────● 15h 20m
+Year: 8h 17m –––––––––● 15h 20m
 Shortest Jun 20: +6h 46m (+82%)
 Longest Dec 21: −16m (−1.7%)
 Longer than 325 of 365 nights (89%)
 
 🌘 Moon
 Waning Crescent, 43% lit
-Moonless from 18:25 to moonrise 00:44
+Moonless from 18:25 to rise 00:44
 While up, it washes out the faintest stars.
 
 🕒 Tonight

@@ -25,7 +25,6 @@ class MoonStrings(TypedDict):
     window: str
     from_set: str
     to_rise: str
-    window_set_rise: str
     moonless_all: str
     moonless_none: str
     impact: dict[str, str]
@@ -273,7 +272,7 @@ STRINGS: Strings = {
     # Section headers. Each emoji means one thing in every event: 📊 the date's hours, ☀️ the sun,
     # 🔆 daylight, 🌙 night, the phase emoji the moon, 🕒 a schedule, 📷 photo light
     "headers": {
-        "hours": "📊 {} hours",  # {} = the date's hours: 24, or 23 or 25 across a DST change
+        "hours": "📊 {} hours, midnight to midnight",  # {} = the date's hours: 24, or 23 or 25 across a DST change
         "day_length": "🔆 Day length",  # the numbers on the Daylight event
         "night_length": "🌙 Night length",  # the numbers on the Night event
         "about": "ℹ️ About",
@@ -291,7 +290,7 @@ STRINGS: Strings = {
     # The 📊 block: the date as two-hour cells from midnight to midnight, then the sun up (daylight) and
     # down (night)
     "hours": {
-        "bar": "00 {} 24",  # the cells
+        "bar": "{}",  # the cells; the header says where they run, as hour labels would not fit
         "line": "{} {}: {} ({})",  # cell, name, length, share: "🟨 Daylight: 8h 59m (37%)"
         # Blue, not black, for the night: black vanishes on a dark-mode background, and yellow and blue
         # stay apart for most colour-blind readers
@@ -311,7 +310,8 @@ STRINGS: Strings = {
     # Data lines
     "labels": {
         "over_year": "Year: {}",  # today on a track from the year's shortest to its longest
-        "year_track": "─",
+        # An en dash, not "─": a box-drawing line is twice as wide, and the line wrapped in macOS Calendar
+        "year_track": "–",
         "year_marker": "●",
         # Sunrise on the morning event nearest it, sunset on the evening one, both on the Daylight event:
         # the time, then how far it moved since yesterday ("Sunrise 07:40, 1m 13s later")
@@ -547,11 +547,10 @@ STRINGS: Strings = {
         "rise": "Moonrise {}",
         "set": "Moonset {}",
         # The parts of the dark sky without the moon (twilight brightens the rest of the night anyway),
-        # each naming the moonset or moonrise that bounds it: "Moonless from 18:25 to moonrise 00:44"
+        # each naming the moonset or moonrise that bounds it: "Moonless from 18:25 to rise 00:44"
         "window": "Moonless from {} to {}",  # start, end
-        "from_set": "moonset {}",
-        "to_rise": "moonrise {}",
-        "window_set_rise": "Moonless from set {} to rise {}",  # both bounded: the long form won't fit
+        "from_set": "set {}",  # short: "moonset … to moonrise …" would not fit a popup line
+        "to_rise": "rise {}",
         "moonless_all": "Moonless sky: all the dark hours",
         "moonless_none": "Moonless sky: none, moon up",
         # How much the moon brightens the sky while up, by illumination (under 25%, up to 75%, above)

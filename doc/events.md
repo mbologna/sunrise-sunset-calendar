@@ -81,21 +81,21 @@ Each section has an emoji that means the same thing in every event:
 Daylight and Night run in that order. A twilight opens with how it changes the sky ("Horizon appears as stars fade"), then its schedule, the sun, and the hours and numbers of the period it carries, if any. The schedule lists the twilight itself, with where its light is (the compass point and bearing of today's sunrise or sunset, `Light grows in the ESE (121°)`) and what ends it (`Ends as the sun's edge appears`), and the sunrise it leads to or the sunset it starts from (`07:41 ☀️ Sunrise`). When other twilights of the same half-day are events of their own, which its schedule can't list, a second line gives its place among them: `Astro → [Nautical] → Civil → Sunrise`.
 
 **The numbers** open with the change since yesterday (`1m 50s shorter than yesterday (−0.3%)`), then:
-- a `Year:` line with today as a marker on a track from the year's shortest to its longest, linear, both ends labelled (`9h 08m ─●──────── 15h 14m`); a marker, not a fill, reads the same in light and dark mode;
+- a `Year:` line with today as a marker on a track from the year's shortest to its longest, linear, both ends labelled (`9h 08m –●–––––––– 15h 14m`); a marker, not a fill, reads the same in light and dark mode;
 - the comparison with each extreme (`Shortest Dec 21: +29m (+5.2%)`);
 - the rank among the year's days (`Longer than 58 of 365 days (16%)`).
 
 In polar years the extremes last weeks, so the rank and the dated extremes are left out.
 
-**The moon** gives its phase and illumination, a principal phase that falls in the night, and the moonless parts of the dark sky. Each part names the moonset or moonrise that bounds it (`Moonless from 18:25 to moonrise 00:44`), and a rise or set that bounds none gets a line of its own. A last line says how much the moon brightens the sky while up.
+**The moon** gives its phase and illumination, a principal phase that falls in the night, and the moonless parts of the dark sky. Each part names the moonset or moonrise that bounds it (`Moonless from 18:25 to rise 00:44`), and a rise or set that bounds none gets a line of its own. A last line says how much the moon brightens the sky while up.
 
-**Width.** Data lines stay within 38 columns, an emoji counting as two, so they don't wrap in macOS Calendar's popover, on an iPhone or in Google Calendar's popup. Only prose wraps.
+**Width.** Data lines fit macOS Calendar's event popover, the narrowest place the feed is read: 274 points of the system font at 15 pt, where an emoji takes 21 points, nearly three letters, and a digit up to 9.4. So the 📊 bar carries no hour labels, its header says where it runs, and the `Year:` track is drawn with en dashes. Only prose wraps.
 
 ## The 24 hours (📊)
 
 ```
-📊 24 hours
-00 🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦 24
+📊 24 hours, midnight to midnight
+🟦🟦🟦🟦🟨🟨🟨🟨🟦🟦🟦🟦
 🟨 Daylight: 8h 59m (37%)
 🟦 Night: 15h 01m (63%)
 ```
