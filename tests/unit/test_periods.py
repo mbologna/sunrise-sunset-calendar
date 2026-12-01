@@ -132,10 +132,11 @@ def test_a_tied_cell_shows_the_brighter_light() -> None:
         assert format_hours_block(t, day).split("\n")[1] == "00 🟨" + "🟦" * 11 + " 24"
 
 
-def test_a_light_the_date_has_always_gets_a_cell() -> None:
-    """Tromsø on Jan 16, 2027: 1h 15m of daylight fills no two-hour cell most, but still shows."""
-    bar = block((69.65, 18.96, "Europe/Oslo"), "2027-01-16").split("\n")[1]
-    assert bar == "00 🟦🟦🟦🟦🟦🟨🟦🟦🟦🟦🟦🟦 24"
+def test_a_light_that_fills_no_cell_most_shows_only_in_the_list() -> None:
+    """Tromsø on Jan 16, 2027: 1h 15m of daylight fills no two-hour cell most."""
+    lines = block((69.65, 18.96, "Europe/Oslo"), "2027-01-16").split("\n")
+    assert lines[1] == "00 " + "🟦" * 12 + " 24"
+    assert lines[2].startswith("🟨 Daylight · 1h 15m")
 
 
 def test_a_round_the_clock_period_counts_24_hours() -> None:
