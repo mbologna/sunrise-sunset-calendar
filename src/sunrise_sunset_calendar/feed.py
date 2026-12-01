@@ -357,7 +357,7 @@ def daylight_event(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
     parts = [
         c["hours"],
         sun_section(c, "day"),
-        length_header("day", span, c["daylight"]["seconds"]) + "\n" + daylight_details(c).rstrip(),
+        length_header("day", span) + "\n" + daylight_details(c).rstrip(),
         "" if photo else format_light_block(c["ev"]),
         daylight_about(c["ev"], o.elev, photo),
     ]
@@ -376,7 +376,7 @@ def night_event(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
         return []
     parts = [
         c["hours"],
-        night_details(c, length_header("night", span, c["night"]["seconds"])).rstrip(),
+        night_details(c, length_header("night", span)).rstrip(),
         build_night_schedule(c),
         night_about(),
     ]
