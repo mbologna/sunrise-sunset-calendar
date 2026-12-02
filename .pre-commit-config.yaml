@@ -1,14 +1,38 @@
 # Local checks before each commit (CI runs ruff and the tests again).
-# Install once: pre-commit install
+# Install once: uv run pre-commit install
 
 repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+  # ruff, mypy and bandit run in the project's environment (uv run), so the
+  # hooks use the ruff uv.lock pins, the one CI runs, and mypy checks against
+  # the installed dependencies. mypy and bandit join the environment for the
+  # run only (--with), which leaves the dev group and uv.lock as the template
+  # renders them. Type stubs (types-requests and the like) go in the dev group.
+  - repo: local
     hooks:
       - id: ruff-check
+        name: ruff check
+        entry: uv run --frozen ruff check --force-exclude
+        language: system
         types_or: [python, pyi]
+        require_serial: true
       - id: ruff-format
+        name: ruff format
+        entry: uv run --frozen ruff format --force-exclude
+        language: system
         types_or: [python, pyi]
+        require_serial: true
+      - id: mypy
+        name: mypy
+        entry: uv run --frozen --with mypy==2.4.1 mypy
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: bandit
+        name: bandit
+        entry: uv run --frozen --with bandit[toml]==1.9.4 bandit -c pyproject.toml
+        language: system
+        types_or: [python, pyi]
+        exclude: ^tests/
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -26,29 +50,6 @@ repos:
       - id: check-case-conflict
       - id: detect-private-key
         # Test fixtures may hold throwaway keys, or build them at run time.
-        exclude: ^tests/
-
-  - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v2.4.1
-    hooks:
-      - id: mypy
-        # mypy parses with the interpreter it runs on: the image's Python,
-        # so newer syntax isn't a parse error.
-        language_version: python3.15
-        args: [--ignore-missing-imports]
-        additional_dependencies:
-          - types-requests
-
-  - repo: https://github.com/PyCQA/bandit
-    rev: 1.9.4
-    hooks:
-      - id: bandit
-        # Like mypy: on pre-commit's own Python (3.12 with Homebrew), bandit
-        # can't parse newer syntax (`except A, B:`) and skips those files
-        # without failing, so they go unchecked.
-        language_version: python3.15
-        args: ['-c', 'pyproject.toml']
-        additional_dependencies: ['bandit[toml]']
         exclude: ^tests/
 
   - repo: https://github.com/python-jsonschema/check-jsonschema

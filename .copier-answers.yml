@@ -1,7 +1,7 @@
 # Copier's record of this project's template answers. Don't edit by hand:
 # `copier update` (or Renovate's copier manager) reads it to apply
 # template changes.
-_commit: v2.0.0
+_commit: v2.1.0
 _src_path: https://github.com/mbologna/python-app-template.git
 author: Michele Bologna
 base_variant: slim
@@ -14,6 +14,7 @@ description: iCalendar feed of sunrise, sunset, twilight and moon phases for any
     computed from the JPL DE442 ephemeris
 entrypoint: entrypoint
 forge: github
+image_platforms: ''
 image_uid: 1000
 image_user: appuser
 kind: app
@@ -23,8 +24,10 @@ notifications: false
 owned_files: []
 package_name: sunrise_sunset_calendar
 port: 8080
+precommit_exclude: ''
 project_name: sunrise-sunset-calendar
 releases: false
+repo_public: true
 runtime_env: ''
 runtime_packages: ''
 sample_code: false

@@ -8,6 +8,7 @@ version = "0.0.0"
 description = "iCalendar feed of sunrise, sunset, twilight and moon phases for any location, computed from the JPL DE442 ephemeris"
 readme = "README.md"
 license = "MIT"
+# uv_build puts only the files listed here in the wheel's dist-info.
 license-files = ["LICENSE"]
 authors = [{ name = "Michele Bologna" }]
 # The Python the Dockerfile's base image ships; Renovate moves the image,
@@ -82,6 +83,9 @@ indent-style = "space"
 # commit that touches only tests checks them against an unresolved package
 # (every import Any) and leaves a cache that fails the next full run.
 mypy_path = "src"
+# A dependency without type information is Any rather than an error; add
+# its stubs to the dev group to check against it.
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
