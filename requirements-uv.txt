@@ -1,5 +1,5 @@
-# uv for the image build and, on GitLab, ci-templates' python-test job:
-# installed with pip --require-hashes in both.
+# uv, installed with pip --require-hashes by an app's image build and, on
+# GitLab, by ci-templates' python-test job.
 # From PyPI rather than the ghcr.io/astral-sh/uv image, because PyPI gives
 # Renovate a release date: a new uv waits out the age gate and automerges.
 uv==0.13.9 \
