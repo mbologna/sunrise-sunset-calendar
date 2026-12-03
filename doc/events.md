@@ -128,6 +128,15 @@ Any selection of event types still carries every time. A period without its own 
   - The schedules (`🕒 This morning`, `🕒 This evening`) list every twilight of their half of the day and the sunrise or sunset, the event's own twilight marked 👉.
   - Blue and golden hour aren't twilights, so they come as notes rather than entries, on the twilight nearest sunrise for the morning's and nearest sunset for the evening's: blue hour under civil twilight, which holds it (`📷 Blue hour 06:46–06:58`), golden hour under the sunrise or sunset it spans, or under civil twilight on a day without one. That event's About says what they are.
 
+## Alerts
+
+A subscribed calendar is read-only, so its events can't be given a different alert in the calendar app. Without `alert` or `dayalert` the feed has no alarms, and the app's default alert times apply.
+
+- `alert=30` puts an alarm 30 minutes before each sunrise and sunset. Each goes on one event only: the twilight nearest the sunrise or sunset, or Daylight on a calendar without twilights. At 45° latitude civil dawn lasts 30 to 38 minutes, so its alarm comes just after first light. Days without a sunrise or sunset (midnight sun, polar night) get no alarm, and golden and blue hour events never carry one.
+- `dayalert=540` puts an alarm at 9:00 on each all-day event's day: equinoxes and solstices, days of change, seasons, moon phases and eclipses, weekly summaries. A negative value counts back into the day before, so `-900` is 9:00 the day before.
+- Apple Calendar uses the alarms unless the subscription's Remove Alerts setting is on; it is on by default when subscribing on a Mac. Google Calendar ignores alarms in a calendar added by URL.
+- The URL changes with the alerts, so a new choice means subscribing again (a Mac's Calendar can edit a subscription's URL under Get Info).
+
 ## Polar day, polar night, white nights
 
 When the sun never crosses a boundary, an event runs to or from solar noon or solar midnight, and its description says why; a twilight's About gives the sun's path that day.

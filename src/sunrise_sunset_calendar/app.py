@@ -77,6 +77,9 @@ API_NOW = "/api/v2/now"
 GZIP_MIN_SIZE = 1024
 COMPRESSIBLE = ("text/", "application/json")
 POST_MAX_SIZE = 8 * 1024 * 1024
+# Alert parameters, in minutes: up to 3 hours before sunrise or sunset, a day either side of an all-day event's start
+MAX_SUN_ALERT = 180
+MAX_DAY_ALERT = 1440
 
 
 @dataclass(frozen=True)
@@ -165,6 +168,19 @@ def sanitize_float(value: bytes, default: float, low: float, high: float) -> flo
 def sanitize_int(value: bytes, default: int, low: int, high: int) -> int:
     number = parse_int(value)
     return default if number is None or number < low or number > high else number
+
+
+def optional_int(value: bytes, low: int, high: int) -> int | None:
+    """A whole number from low to high, or None when missing or out of range."""
+    number = parse_int(value)
+    return None if number is None or number < low or number > high else number
+
+
+def alert_options(source: dict[str, bytes]) -> tuple[int | None, int | None]:
+    """The alert parameters in minutes: before sunrise and sunset, and from an all-day event's midnight."""
+    return optional_int(param(source, "alert"), 0, MAX_SUN_ALERT), optional_int(
+        param(source, "dayalert"), -MAX_DAY_ALERT, MAX_DAY_ALERT
+    )
 
 
 def sanitize_timezone(value: bytes) -> str:
@@ -380,6 +396,7 @@ def make_app(config: Config | None = None, clock: Callable[[], float] = time.tim
             def flag(key: str) -> bool:
                 return param(query, key) == b"1"
 
+            sun_alert, day_alert = alert_options(query)
             options = Options(
                 lat=sanitize_float(param(query, "lat"), DEFAULT_LAT, -90, 90),
                 lon=sanitize_float(param(query, "lon"), DEFAULT_LON, -180, 180),
@@ -398,6 +415,8 @@ def make_app(config: Config | None = None, clock: Callable[[], float] = time.tim
                 past_days=config.past_days,
                 window_days=config.window_days,
                 refresh_seconds=config.update_interval,
+                sun_alert=None if sun_alert is None else sun_alert * 60,
+                day_alert=None if day_alert is None else day_alert * 60,
                 now=now,
             )
             etag = feed_etag(revision, options, now)
@@ -428,6 +447,11 @@ def make_app(config: Config | None = None, clock: Callable[[], float] = time.tim
                     params.append(("elev", param(form, "elev")))
                 params += [
                     (kind, b"1") for kind in ("civil", "nautical", "astro", "daynight", "moon", "photo") if kind in form
+                ]
+                params += [
+                    (key, str(minutes).encode())
+                    for key, minutes in zip(("alert", "dayalert"), alert_options(form), strict=True)
+                    if minutes is not None
                 ]
                 https = environ.get("HTTPS", "") == "on" or environ.get("HTTP_X_FORWARDED_PROTO", "") == "https"
                 host = public_host(environ)

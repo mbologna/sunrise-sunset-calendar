@@ -142,6 +142,12 @@ class WebStrings(TypedDict):
     event_types: str
     event_types_help: str
     types: dict[str, str]
+    alerts: str
+    alerts_help: str
+    sun_alert: str
+    sun_alert_options: dict[str, str]
+    day_alert: str
+    day_alert_options: dict[str, str]
     note: str
     note_placeholder: str
     submit: str
@@ -770,6 +776,25 @@ STRINGS: Strings = {
             "and the lunar eclipses you can see",
             "photo": "📷 Golden and blue hour: the low, warm light and the deep blue sky around sunrise and "
             "sunset, morning and evening",
+        },
+        # Alerts: the select's values are the URL's alert and dayalert parameters, in minutes
+        "alerts": "Alerts",
+        "alerts_help": "🔔 Subscribed events can't be edited, so their alerts come from here. Apple Calendar "
+        "shows them unless the subscription's Remove Alerts setting is on; Google Calendar ignores them.",
+        "sun_alert": "Before sunrise and sunset",
+        "sun_alert_options": {
+            "": "No alert",
+            "15": "15 minutes before",
+            "30": "30 minutes before",
+            "45": "45 minutes before",
+            "60": "1 hour before",
+        },
+        "day_alert": "On all-day events: solstices, seasons, moon phases",
+        "day_alert_options": {
+            "": "No alert",
+            "540": "On the day at 9:00",
+            "-900": "The day before at 9:00",
+            "-360": "The day before at 18:00",
         },
         "note": "Custom note (optional)",
         "note_placeholder": "Added to daylight and night events",
