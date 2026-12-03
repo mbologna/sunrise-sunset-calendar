@@ -82,6 +82,10 @@ Open the web page (`/?token=…`), pick a place and event types, and tap **Subsc
 | `moon` | no | `1` adds the moon's principal phases and the lunar eclipses visible from the place, as all-day events |
 | `photo` | no | `1` adds golden hour (sun 4° below to 6° above) and blue hour (6° to 4° below) events, morning and evening |
 | `desc` | no | Note appended to daylight and night events |
+| `alert` | no | Minutes (0 to 180) before sunrise and sunset for an alert |
+| `dayalert` | no | Minutes from an all-day event's midnight (-1440 to 1440) for an alert: `540` is 9:00 that day, `-900` 9:00 the day before |
+
+Subscribed events can't be edited, so a different alert has to come from the feed: see [Alerts](doc/events.md#alerts).
 
 ## Run it
 

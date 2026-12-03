@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from zoneinfo import ZoneInfo
 
@@ -68,6 +69,10 @@ class Options:
     past_days: int = 30
     window_days: int = 400
     refresh_seconds: int = 86400
+    # Seconds before sunrise and sunset for an alarm; none when None
+    sun_alert: int | None = None
+    # Seconds from an all-day event's midnight for an alarm (negative: the day before); none when None
+    day_alert: int | None = None
     # 'YYYY-MM-DD'; today in the feed's time zone when None
     today: str | None = None
     # Seconds since the epoch for DTSTAMP and "today"; the current time when None
@@ -105,10 +110,29 @@ class _Feed:
     uid_suffix: str
     dtstamp: str
 
-    def event(self, kind: str, day: LocalDate, dates: list[str], summary: str, description: str) -> str:
-        """One VEVENT, its UID made of its kind, its date and the place."""
+    def event(
+        self, kind: str, day: LocalDate, dates: list[str], summary: str, description: str, alarms: Iterable[int] = ()
+    ) -> str:
+        """One VEVENT, its UID made of its kind, its date and the place. An all-day event gets the day alert."""
         uid = f"{kind}-{day.format(BASIC_DATE)}-{self.uid_suffix}"
-        return ical_event(uid, dates, summary, description, self.dtstamp)
+        if self.o.day_alert is not None and dates[0].startswith("DTSTART;VALUE=DATE:"):
+            alarms = [*alarms, self.o.day_alert]
+        return ical_event(uid, dates, summary, description, self.dtstamp, alarms)
+
+    def sun_alarms(self, c: DayContext, key: str, start: int) -> list[int]:
+        """The alarms before sunrise and sunset that the event `key` carries, in seconds from its start.
+
+        Each goes on the twilight nearest it, or else on Daylight, so a sunrise alarms once
+        whatever events the feed has.
+        """
+        if self.o.sun_alert is None:
+            return []
+        alarms = []
+        carriers = c["carriers"]
+        for at, carrier in ((c["ev"]["sunrise"], carriers["morning"]), (c["ev"]["sunset"], carriers["evening"])):
+            if at is not None and (carrier or "daylight") == key:
+                alarms.append(at - self.o.sun_alert - start)
+        return alarms
 
 
 def timed(start: int, end: int) -> list[str]:
@@ -324,7 +348,8 @@ def twilight_events(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
         light = any(photo_notes(c["ev"], photo_groups(c, key)).values())
         about = twilight_about(key, span, c["ev"], light)
         desc = "\n\n".join(part for part in [schedule, sun, period, about] if part)
-        events.append(f.event(band["uid"], day, timed(span[0], span[1]), S["summaries"][key], desc))
+        alarms = f.sun_alarms(c, key, span[0])
+        events.append(f.event(band["uid"], day, timed(span[0], span[1]), S["summaries"][key], desc, alarms))
     return events
 
 
@@ -367,7 +392,7 @@ def daylight_event(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:
     summary = S["summaries"]["daylight"].format(
         format_duration(c["daylight"]["seconds"]), f"{c['shares']['daylight']}%"
     )
-    return [f.event("daylight", day, timed(span[0], span[1]), summary, desc)]
+    return [f.event("daylight", day, timed(span[0], span[1]), summary, desc, f.sun_alarms(c, "daylight", span[0]))]
 
 
 def night_event(f: _Feed, day: LocalDate, c: DayContext) -> list[str]:

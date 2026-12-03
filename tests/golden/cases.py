@@ -162,6 +162,11 @@ def _cases() -> list[Case]:
         "elev-too-high": {"elev": "9001"},
         "elev-negative": {"elev": "-5"},
         "elev-decimal": {"elev": "12.5"},
+        # Alerts: every type, so each sunrise and sunset alarms once, on the twilight nearest it
+        "alerts": {"alert": "30", "dayalert": "540"},
+        "alerts-day-before": {"alert": "0", "dayalert": "-900"},
+        "alerts-out-of-range": {"alert": "181", "dayalert": "-1441"},
+        "alerts-malformed": {"alert": "30.5", "dayalert": "9:00"},
     }
     for (name, lat, lon, zone), (tag, extra) in product(
         [LOCATIONS[12], LOCATIONS[35], LOCATIONS[0]], option_sets.items()
@@ -260,6 +265,26 @@ def _cases() -> list[Case]:
         if name in ("Rome", "Los Angeles", "Sydney", "Longyearbyen"):
             cases.append(Case(f"moon-{slug(name)}", "moon", feed_query(lat, lon, zone, name, {"moon": "1"})))
 
+    # E2b. Alerts on fewer types, around the June solstice: civil twilight alone, Daylight carrying both
+    # alarms, a nautical twilight that Tromsø's white nights leave out, and golden hour, which carries none
+    for name, lat, lon, zone in LOCATIONS:
+        if name in ("Rome", "Tromsø"):
+            for tag, flags in (
+                ("civil", {"civil": "1"}),
+                ("daynight", {"daynight": "1"}),
+                ("nautical-daynight", {"nautical": "1", "daynight": "1"}),
+                ("photo", {"photo": "1"}),
+            ):
+                cases.append(
+                    Case(
+                        f"alerts-{tag}-{slug(name)}",
+                        "options",
+                        feed_query(lat, lon, zone, name, flags, alert="30", dayalert="540"),
+                        env={"CALENDAR_PAST_DAYS": "2", "CALENDAR_WINDOW_DAYS": "9"},
+                        now="2026-06-20 18:00:00",
+                    )
+                )
+
     # E3. Golden and blue hour as events, on their own and beside twilights or daylight and night (which
     # then leave them out), for a week; and for a year near the pole, through the midnight sun and the
     # polar night
@@ -296,6 +321,8 @@ def _cases() -> list[Case]:
             body="generate_url=1&nautical=&astro=x&civil[]=1&daynight=on&zone=Asia%2FTokyo"
             "&location=~tilde+%2A+%21&description=a%0Ab&elev=30",
         ),
+        Case("page-post-alerts", "page", page, body=f"{form}&alert=30&dayalert=-900"),
+        Case("page-post-alerts-invalid", "page", page, body=f"{form}&alert=999&dayalert=x"),
         Case("page-post-no-submit", "page", page, body="lat=1"),
         Case("page-get-generate", "page", f"{page}&generate_url=1"),
     ]

@@ -1020,3 +1020,62 @@ def test_compass_points() -> None:
     # Each point covers 22.5°: N from 348.75° to 11.25°
     azimuths = (0, 11.2, 11.3, 121, 239, 348.7, 348.8, 359.9)
     assert [compass_point(a) for a in azimuths] == ["N", "N", "NNE", "ESE", "WSW", "NNW", "N", "N"]
+
+
+def alarms(ics: str) -> list[tuple[str, int]]:
+    """Each alarm as its event's UID and the moment it goes off; an all-day event starts at midnight UTC."""
+    units = {"H": 3600, "M": 60, "S": 1}
+    found = []
+    for block in re.findall(r"BEGIN:VEVENT\r\n(.*?)END:VEVENT", ics.replace("\r\n ", ""), re.S):
+        uid = re.search(r"^UID:(.*)\r$", block, re.M)
+        start = re.search(r"^DTSTART[^:]*:(.*)\r$", block, re.M)
+        assert uid is not None and start is not None
+        for sign, number, unit in re.findall(r"^TRIGGER:(-?)PT(\d+)([HMS])\r$", block, re.M):
+            offset = int(number) * units[unit]
+            found.append((uid[1], ical_timestamp(start[1]) + (-offset if sign else offset)))
+    assert len(found) == ics.count("BEGIN:VALARM"), "Every alarm has a trigger relative to the start"
+    return found
+
+
+@pytest.mark.parametrize(
+    "enabled",
+    [
+        pytest.param({"civil": True}, id="civil"),
+        pytest.param({"daylight": True}, id="daylight"),
+        pytest.param({"nautical": True, "daylight": True}, id="nautical-daylight"),
+        pytest.param(ALL_TYPES | {"moon": True, "photo": True}, id="all"),
+    ],
+)
+def test_sun_alarms_go_off_once_before_each_sunrise_and_sunset(enabled: dict[str, bool]) -> None:
+    window = {"today": "2026-10-15", "window_days": 30}
+    # Daylight runs from sunrise to sunset
+    daylight = events_of_type(feed(**window), "daylight")
+    expected = sorted(ical_timestamp(e[edge]) - 1800 for e in daylight for edge in ("DTSTART", "DTEND"))
+    flags = {"civil": False, "nautical": False, "astro": False, "daylight": False} | enabled
+    ics = feed(**window, enabled=flags, sun_alert=1800)
+    assert sorted(at for _, at in alarms(ics)) == expected
+
+
+def test_no_sun_alarms_without_a_twilight_or_daylight() -> None:
+    photo = {"civil": False, "nautical": False, "astro": False, "daylight": False, "photo": True}
+    assert "BEGIN:VALARM" not in feed(enabled=photo, today="2026-10-15", window_days=30, sun_alert=1800)
+
+
+def test_no_sun_alarms_without_a_sunrise() -> None:
+    """Tromsø in June: the midnight sun has no sunrise or sunset to warn of."""
+    ics = feed(lat=69.65, lon=18.96, timezone="Europe/Oslo", today="2026-06-15", window_days=10, sun_alert=1800)
+    assert "BEGIN:VALARM" not in ics
+
+
+def test_all_day_events_alarm_at_the_set_time() -> None:
+    ics = feed(today="2026-12-01", window_days=30, day_alert=9 * 3600)
+    all_day = [e["UID"] for e in events(ics) if len(e["DTSTART"]) == 8]
+    assert "winter-solstice-20261221-41.9028-12.4964@sun-calendar" in all_day
+    assert [uid for uid, _ in alarms(ics)] == all_day
+    assert ics.count("TRIGGER:PT9H\r\n") == len(all_day)
+    # The day before at 18:00
+    assert feed(today="2026-12-01", window_days=30, day_alert=-6 * 3600).count("TRIGGER:-PT6H\r\n") == len(all_day)
+
+
+def test_no_alarms_unless_asked_for() -> None:
+    assert "VALARM" not in feed(enabled=ALL_TYPES | {"moon": True, "photo": True}, window_days=60)

@@ -42,15 +42,40 @@ def ical_duration(seconds: int) -> str:
     return f"PT{seconds // 3600}H" if seconds % 3600 == 0 else f"PT{seconds}S"
 
 
-def ical_event(uid: str, dates: list[str], summary: str, description: str, dtstamp: str) -> str:
-    """One VEVENT."""
+def ical_trigger(seconds: int) -> str:
+    """An alarm's offset from its event's start: a duration in hours or minutes when whole, negative before it."""
+    sign = "-" if seconds < 0 else ""
+    seconds = abs(seconds)
+    # Zero as PT0S, the usual way to say "at the start"
+    if seconds and seconds % 3600 == 0:
+        return f"{sign}PT{seconds // 3600}H"
+    if seconds and seconds % 60 == 0:
+        return f"{sign}PT{seconds // 60}M"
+    return f"{sign}PT{seconds}S"
+
+
+def ical_alarm(trigger: int, description: str) -> str:
+    """One VALARM, shown `trigger` seconds after the event starts (before it when negative)."""
+    return (
+        f"BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:{ical_trigger(trigger)}\r\n"
+        + ical_text_property("DESCRIPTION", description)
+        + "END:VALARM\r\n"
+    )
+
+
+def ical_event(
+    uid: str, dates: list[str], summary: str, description: str, dtstamp: str, alarms: Iterable[int] = ()
+) -> str:
+    """One VEVENT, with an alarm for each trigger in `alarms`."""
     return (
         f"BEGIN:VEVENT\r\nUID:{uid}\r\nDTSTAMP:{dtstamp}\r\n"
         + "\r\n".join(dates)
         + "\r\n"
         + ical_text_property("SUMMARY", summary)
         + ical_text_property("DESCRIPTION", description)
-        + "TRANSP:TRANSPARENT\r\nEND:VEVENT\r\n"
+        + "TRANSP:TRANSPARENT\r\n"
+        + "".join(ical_alarm(trigger, summary) for trigger in alarms)
+        + "END:VEVENT\r\n"
     )
 
 

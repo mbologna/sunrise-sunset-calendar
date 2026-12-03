@@ -172,6 +172,7 @@ def test_the_etag_follows_what_the_feed_depends_on(config: Config, monkeypatch: 
     assert etag(now=NOW + 3600) == base, "Same local date"
     assert etag(now=NOW + 86400) != base, "Next day"
     assert etag(FEED.replace("lat=41.9", "lat=45")) != base, "Another place"
+    assert etag(FEED + "&alert=30") != base, "Alerts"
     assert etag(cfg=Config(auth_token=TOKEN, window_days=4, past_days=1, update_interval=7200)) != base
     other = Config(auth_token=b"other", window_days=3, past_days=1, update_interval=7200)
     assert etag(FEED.replace(TOKEN.decode(), "other"), cfg=other) == base, "The token isn't part of it"
@@ -336,6 +337,14 @@ def test_form_generates_urls(config: Config) -> None:
     google = re.search(rb'href="https://calendar\.google\.com/calendar/render\?cid=([^"]+)"', page)
     assert google is not None
     assert unquote(google[1].decode()) == html.unescape(webcal)
+
+
+def test_form_adds_the_alerts_it_can_read(config: Config) -> None:
+    body = b"generate_url=1&alert=30&dayalert=-900"
+    _, _, page = form_post(config, body, "application/x-www-form-urlencoded")
+    assert b"&amp;alert=30&amp;dayalert=-900</div>" in page
+    _, _, page = form_post(config, b"generate_url=1&alert=999&dayalert=", "application/x-www-form-urlencoded")
+    assert b"alert=" not in page.split(b"<form")[0]
 
 
 def test_form_over_plain_http(config: Config) -> None:

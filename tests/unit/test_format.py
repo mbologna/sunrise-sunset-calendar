@@ -12,6 +12,7 @@ from sunrise_sunset_calendar.formatting import (
     format_percent,
     format_range_bar,
 )
+from sunrise_sunset_calendar.ical import ical_alarm, ical_trigger
 from sunrise_sunset_calendar.year import day_runs
 
 
@@ -147,6 +148,29 @@ def test_sanitize_int_out_of_range_returns_default() -> None:
 
 def test_sanitize_int_negative_valid() -> None:
     assert app.sanitize_int(b"-60", 0, -1440, 1440) == -60
+
+
+def test_alert_options_are_minutes_in_range() -> None:
+    assert app.alert_options({"alert": b"30", "dayalert": b"-900"}) == (30, -900)
+    assert app.alert_options({"alert": b"0", "dayalert": b"1440"}) == (0, 1440)
+    assert app.alert_options({}) == (None, None)
+    assert app.alert_options({"alert": b"181", "dayalert": b"-1441"}) == (None, None)
+    assert app.alert_options({"alert": b"", "dayalert": b"9:00"}) == (None, None)
+
+
+def test_ical_trigger_in_the_largest_whole_unit() -> None:
+    assert ical_trigger(-1800) == "-PT30M"
+    assert ical_trigger(9 * 3600) == "PT9H"
+    assert ical_trigger(-15 * 3600) == "-PT15H"
+    assert ical_trigger(229) == "PT229S"
+    assert ical_trigger(-90) == "-PT90S"
+    assert ical_trigger(0) == "PT0S"
+
+
+def test_ical_alarm_repeats_the_title() -> None:
+    assert ical_alarm(-1800, "🌇 Civil dusk") == (
+        "BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT30M\r\nDESCRIPTION:🌇 Civil dusk\r\nEND:VALARM\r\n"
+    )
 
 
 def test_sanitize_timezone_valid() -> None:

@@ -93,6 +93,12 @@ def render_page(
         "                </div>"
         for name, label in _W["types"].items()
     )
+    alerts = {
+        name: "\n".join(
+            f'                    <option value="{e(value)}">{e(label)}</option>' for value, label in _W[name].items()
+        )
+        for name in ("sun_alert_options", "day_alert_options")
+    }
     footer = "\n".join(
         f"            <strong>{e(heading)}</strong>\n            <p>{e(text)}</p>" for heading, text in _W["footer"]
     )
@@ -107,6 +113,7 @@ def render_page(
         default_lon=DEFAULT_LON_TEXT,
         zone_options=options,
         types=types,
+        **alerts,
         footer=footer,
         strings_json=json_for_html(_W["js"]),
         # For the script to pick the zone of a place from its country, where that is enough

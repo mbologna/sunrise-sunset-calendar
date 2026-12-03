@@ -24,6 +24,8 @@ WIDTH = 274.4
 PROSE = 60
 
 _DESCRIPTION = re.compile(r"^DESCRIPTION:(.*?)\r\n(?! )", re.M | re.S)
+# An alarm's description repeats the event's title, which the apps draw as a title
+_ALARM = re.compile(r"BEGIN:VALARM\r\n.*?END:VALARM\r\n", re.S)
 
 
 def glyphs(line: str) -> list[str]:
@@ -43,9 +45,9 @@ def points(line: str) -> float:
 
 
 def description_lines(ics: str) -> list[str]:
-    """The lines of every DESCRIPTION, unfolded and unescaped."""
+    """The lines of every event's DESCRIPTION, unfolded and unescaped."""
     lines = []
-    for folded in _DESCRIPTION.findall(ics):
+    for folded in _DESCRIPTION.findall(_ALARM.sub("", ics)):
         value = folded.replace("\r\n ", "")
         for escaped, plain in (("\\n", "\n"), ("\\,", ","), ("\\;", ";"), ("\\\\", "\\")):
             value = value.replace(escaped, plain)

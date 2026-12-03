@@ -39,11 +39,11 @@ uv run pre-commit run --all-files  # ruff, mypy, bandit, hadolint, workflow and 
 
 ## Golden corpus
 
-`tests/golden/` holds 409 recorded responses:
+`tests/golden/` holds 431 recorded responses:
 - 46 locations: polar day and night, both hemispheres, the equator, the date line, and every kind of DST rule, including changes at midnight;
 - the full default window, and extra dates (DST changes, New Year, a leap day);
 - every combination of event types for six representative places;
-- notes, heights above the horizon, malformed input and environment settings;
+- notes, heights above the horizon, alerts, malformed input and environment settings;
 - the moon's events, eclipses included, in four places, and golden and blue hour events;
 - the web page and its form, and the JSON endpoint.
 
