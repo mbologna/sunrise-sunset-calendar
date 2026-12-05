@@ -21,7 +21,11 @@ jobs:
   # ruff, the tests with the coverage gate (fail_under in pyproject.toml)
   # and pip-audit on the locked runtime dependencies.
   python:
+<<<<<<< before updating
     uses: mbologna/.github/.github/workflows/python-ci.yml@12290f80688721504108e80f635adcd1b1f8659f # main
+=======
+    uses: mbologna/.github/.github/workflows/python-ci.yml@c64d48fb3a550e2427047d3717f3b2d89cd061ec # main
+>>>>>>> after updating
     with:
       python_version: "3.15"
       enable_codecov: false
@@ -36,7 +40,11 @@ jobs:
       id-token: write
       attestations: write
       security-events: write
+<<<<<<< before updating
     uses: mbologna/.github/.github/workflows/docker-ci.yml@12290f80688721504108e80f635adcd1b1f8659f # main
+=======
+    uses: mbologna/.github/.github/workflows/docker-ci.yml@c64d48fb3a550e2427047d3717f3b2d89cd061ec # main
+>>>>>>> after updating
     with:
       image_name: sunrise-sunset-calendar
       # Every push to main publishes the image, tagged latest and
@@ -70,7 +78,11 @@ jobs:
     # contents: push the tag and create the Release.
     permissions:
       contents: write
+<<<<<<< before updating
     uses: mbologna/.github/.github/workflows/auto-release.yml@12290f80688721504108e80f635adcd1b1f8659f # main
+=======
+    uses: mbologna/.github/.github/workflows/auto-release.yml@c64d48fb3a550e2427047d3717f3b2d89cd061ec # main
+>>>>>>> after updating
     with:
       strategy: conventional
       # The security strategy compares this Dockerfile's base image at the
