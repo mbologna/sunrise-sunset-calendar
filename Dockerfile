@@ -1,7 +1,7 @@
 # Build stage: a pinned uv installs exactly what uv.lock pins into
 # /opt/venv. Same base image and digest as the runtime stage, so compiled
 # wheels match the Python they run on.
-FROM python:3.15.2-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS build
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS build
 
 # uv from PyPI, hash-checked (requirements-uv.txt says why).
 COPY requirements-uv.txt /tmp/
@@ -21,7 +21,7 @@ COPY README.md LICENSE ./
 COPY src/ src/
 RUN uv sync --locked --no-dev --no-editable
 
-FROM python:3.15.2-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
 # The CI pipeline adds org.opencontainers.image.source and .revision; the
 # release tags are a changelog and build nothing, so no .version
 # (pyproject.toml's is a placeholder).
