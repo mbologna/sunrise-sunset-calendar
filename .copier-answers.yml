@@ -1,7 +1,7 @@
 # Copier's record of this project's template answers. Don't edit by hand:
 # `copier update` (or Renovate's copier manager) reads it to apply
 # template changes.
-_commit: v2.3.0
+_commit: v2.4.2
 _src_path: https://github.com/mbologna/python-app-template.git
 author: Michele Bologna
 base_variant: slim
@@ -20,6 +20,7 @@ image_user: appuser
 kind: app
 license: MIT
 main_module: true
+mr_tests: github
 notifications: false
 owned_files: []
 package_name: sunrise_sunset_calendar
