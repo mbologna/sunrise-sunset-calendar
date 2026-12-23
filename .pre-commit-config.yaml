@@ -1,5 +1,6 @@
-# Local checks before each commit (CI runs ruff and the tests again).
-# Install once: uv run pre-commit install
+# Local checks: lint before each commit, the tests before each push. CI runs
+# the same again. The dotfiles' global hooks run both stages from this file;
+# elsewhere install once: uv run pre-commit install
 
 repos:
   # ruff, mypy and bandit run in the project's environment (uv run), so the
@@ -33,6 +34,15 @@ repos:
         language: system
         types_or: [python, pyi]
         exclude: ^tests/
+      # The tests with the coverage gate, as CI runs them, before a push
+      # leaves: only when the pushed commits change Python or its locks.
+      - id: pytest
+        name: pytest (pre-push)
+        entry: uv run --frozen pytest -q --cov
+        language: system
+        files: \.(py|pyi|toml|lock)$
+        pass_filenames: false
+        stages: [pre-push]
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -69,5 +79,5 @@ repos:
 # No commit-msg hook here: the commit rules (commitlint-config-mbologna) are
 # checked locally by the dotfiles' global commit-msg hook and in CI on every
 # pull or merge request commit, so a second, weaker local check only drifts.
-default_install_hook_types: [pre-commit]
+default_install_hook_types: [pre-commit, pre-push]
 default_stages: [pre-commit]
