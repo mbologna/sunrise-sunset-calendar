@@ -70,7 +70,7 @@ repos:
         additional_dependencies: ['json5']
 
   - repo: https://github.com/hadolint/hadolint
-    rev: v2.15.1
+    rev: v2.16.1
     hooks:
       - id: hadolint
         # A Dockerfile under tests/ is a fixture, never built into an image.
